@@ -1,5 +1,7 @@
 # Sunflow Light
 
+[Galeria de técnicas e bastidores no Postbit](https://postbit.com/@rsiqueira/sunflow-light/) · [Código e comandos de cada imagem](docs/galeria.md)
+
 Sunflow Light é uma reimplementação independente e parcial do Sunflow em Rust. Renderiza cenas do [Structure Synth](https://structuresynth.sourceforge.net/) e do
 [Sunflow](https://sunflow.sourceforge.net/) sem precisar de Java. Escrevi em 2026 para renderizar de novo as
 composições que fiz em 2010 com essas duas ferramentas. As imagens estão em
@@ -127,7 +129,7 @@ O `sunflow-light kite` gera uma grade de cubos pretos e brancos que se desfaz em
 BinaryKite do Structure Synth e na
 [versão em Cinema 4D do smart-page.net](https://www.smart-page.net/blog/2010/06/25/the-binary-kite-even-more-cubes-with-py4d/).
 
-### Binary Kite em quatro vistas
+### Binary Kite
 
 | [Frontal · 16×16](docs/3d/data/kite-frontal.png) | [Nove fitas · 3×3](docs/3d/data/kite-3x3.png) | [Structure Synth · 10×10](docs/3d/data/kite-ss.png) |
 | --- | --- | --- |
@@ -144,7 +146,7 @@ A sequência de cubos pode variar entre versões do interpretador.
 <a href="docs/3d/data/kite-reflexo.png"><img src="docs/3d/data/kite-reflexo.png" width="440" alt="Binary Kite com cem fitas curvas em preto e branco sobre um piso refletor"></a>
 
 A vista vertical usa 100 fitas com 132 cubos cada. A escala diminui em progressão
-geométrica até 4,5% do tamanho inicial. A [imagem de referência](https://live.staticflickr.com/3001/2638460623_027e46a200_b.jpg)
+geométrica até 4,5% do tamanho inicial. A [imagem de referência de Simon Chorley](https://www.flickr.com/photos/mylaboratory/2638460623/)
 inspirou o ângulo da câmera e o reflexo difuso.
 
 Em cenas com oclusão de ambiente, `--floor Z` coloca um piso horizontal na altura Z,
@@ -158,6 +160,29 @@ para gerar os PNGs em `renders/demos/`. Para atualizar as cenas interativas, use
 
 Para conferir a reprodução: `sunflow-light compare a.png b.png --diff d.png` mede a diferença entre duas imagens, e
 `sunflow-light es-vs-sc x.es x.sc` compara os cubos gerados pelo script com os de uma exportação.
+
+#### Grão fotográfico
+
+| [Dupla](docs/img/dupla.png) | [Ascensão](docs/img/ascensao.png) |
+| --- | --- |
+| ![Dois Binary Kites com grades 5×5 em planos diferentes](docs/img/dupla.png) | ![Binary Kite visto de baixo com fitas curvas](docs/img/ascensao.png) |
+
+Estudos inspirados em duas composições de Syntopia no Flickr,
+[a dupla](https://www.flickr.com/photos/syntopia/2060892830/) e
+[a vista de baixo](https://www.flickr.com/photos/syntopia/2060113009/).
+Para renderizar, use `sh tools/demos.sh dupla ascensao` após compilar em modo release.
+
+`--grain 0.32` acrescenta grão monocromático à imagem final, mais visível nos meios-tons.
+A intensidade vai de 0 (padrão) a 1. A distribuição é repetível e independente da
+semente que define a geometria. Para comparar, retire `--grain` e seu valor.
+
+#### Maré
+
+Com o servidor da [galeria local](#explorar-em-3d) em execução, abra
+[Maré](http://127.0.0.1:8310/3d/mare.html). A animação WebGL usa as 100 fitas da
+cena Reflexo. Uma onda percorre cada fita da base à ponta. A câmera acompanha a
+estrutura, enquanto as partículas em suspensão se deslocam ao redor dela.
+Arraste para girar ou pause para observar as curvas.
 
 ## Sol, vidro e desfoque
 
@@ -193,6 +218,8 @@ Além da oclusão de ambiente de 2010, o `sunflow-light` tem estes recursos para
 
 Para reproduzir a segunda imagem, use `sh tools/demos.sh porcelana` após compilar em modo release.
 Para a primeira, retire as opções `--material` do mesmo comando.
+
+[Receita da vista interna da esponja de Menger](docs/menger-tunel.md) com câmera, sol e cores do céu.
 
 Os scripts de `exemplos/novos/` usam esses recursos, e `tools/demos.sh` tem as linhas de comando completas
 (cidade: 16 mil cubos em 1,5 min; esponja de Menger: 160 mil cubos; kite: 410 mil cubos em 4K, 5 min num

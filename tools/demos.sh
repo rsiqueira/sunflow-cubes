@@ -53,3 +53,17 @@ roda porcelana render exemplos/novos/porcelana.es --eye 1 -8.6 3.6 --look .5 .5 
   --fov 41 --sun 125 35 --sun-size 7 --light-samples 8 --bounces 1 --size 1280x720 \
   --material '#405467=shiny:0.7' --material '#ed925c=shiny:0.35' \
   --material '#8bc6bd=shiny:0.42' --material '#ece5d1=shiny:0.25'
+
+# Dois estudos com grão fotográfico, em preto e branco.
+roda dupla render exemplos/novos/dupla.es --eye -32 .5 .5 --look 0 .5 .5 --up 0 0 1 \
+  --fov 41 --size 1920x1440 --seed 14 --bg '#999999' --linear --grain .32 --ao .5
+roda ascensao render exemplos/novos/ascensao.es --eye -32 .5 .5 --look 0 .5 .5 --up 0 0 1 \
+  --fov 49 --size 1600x1520 --seed 28 --bg '#bbbbbb' --linear --grain .38 --ao .5
+
+roda fosca render exemplos/novos/porcelana.es --eye 1 -8.6 3.6 --look .5 .5 .8 --up 0 0 1 \
+  --fov 41 --sun 125 35 --sun-size 7 --light-samples 8 --bounces 1 --size 1280x720
+roda observatorio render exemplos/novos/observatorio.sc
+
+roda caos-40 render "exemplos/Master Cube chaos-40.es" --size 1920x1080 \
+  --eye -1.0436 5.41484 -1.30581 --look 5.10415 -11.7233 7.24862 \
+  --up .17213 -.390217 -.90449 --fov 55.1814

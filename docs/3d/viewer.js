@@ -4,7 +4,7 @@ import { OrbitControls } from './node_modules/three/examples/jsm/controls/OrbitC
 let renderer
 
 // Mesmo layout de src/preview.rs. Agrupa por geometria para desenhar em até três chamadas.
-function decode(buffer, floorIndex) {
+export function decode(buffer, floorIndex) {
   const bytes = new Uint8Array(buffer)
   if (String.fromCharCode(...bytes.slice(0,4)) !== 'CUB1' ||
       buffer.byteLength <= 48 || (buffer.byteLength-48)%52) throw Error('CUB1 inválido')

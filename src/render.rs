@@ -832,6 +832,23 @@ pub struct Image {
     pub rgb: Vec<u8>,
 }
 
+impl Image {
+    /// Grão fotográfico após o mapeamento de tons. Mesmo desvio nos três canais,
+    /// atenuado em sombras e altas luzes. A semente é independente da geometria.
+    pub fn film_grain(&mut self, amount: f64) {
+        let mut rng = Rng(0xcafedecaf);
+        for pixel in self.rgb.chunks_exact_mut(3) {
+            let y = (0.2126 * pixel[0] as f64 + 0.7152 * pixel[1] as f64
+                + 0.0722 * pixel[2] as f64) / 255.;
+            let noise = rng.next() + rng.next() + rng.next() - 1.5;
+            let delta = (noise * amount * 48. * (4. * y * (1. - y))).round();
+            for c in pixel {
+                *c = (*c as f64 + delta).clamp(0., 255.) as u8;
+            }
+        }
+    }
+}
+
 pub fn render(scene: &Scene, cam: &Camera, accel: &Accel, opts: &RenderOpts, progress: bool) -> Image {
     let lens = scene.lens.map(|l| {
         let f = l.focus.or_else(|| auto_focus(cam, accel)).unwrap_or((cam.target - cam.eye).len());
@@ -989,6 +1006,23 @@ pub fn read_png(path: &std::path::Path) -> Result<Image, String> {
 mod tests {
     use super::*;
     use crate::scene::Prim;
+
+    #[test]
+    fn grain_is_repeatable_neutral_and_preserves_black_and_white() {
+        let sample = |amount| {
+            let mut img = Image { width: 64, height: 1, rgb: [0,0,0, 255,255,255, 110,120,130, 128,128,128].repeat(16) };
+            img.film_grain(amount);
+            img.rgb
+        };
+        let pixels = sample(0.5);
+        assert_eq!(pixels, sample(0.5));
+        assert_ne!(pixels, sample(0.));
+        for group in pixels.chunks_exact(12) {
+            assert_eq!(&group[..6], &[0,0,0,255,255,255]);
+            assert_eq!(group[8] - group[6], 20);
+            assert_eq!(group[9], group[11]);
+        }
+    }
 
     #[test]
     fn shiny_retains_diffuse_and_reflects_background_and_sky() {

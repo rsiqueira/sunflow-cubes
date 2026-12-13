@@ -1,0 +1,366 @@
+{
+ "handle": "rsiqueira",
+ "title": "Cubos de 2010, renderizados de novo",
+ "summary": "Composições de cubos que criei em 2010 com o Structure Synth e o Sunflow, renderizadas de novo dezesseis anos depois, sem Java.",
+ "tags": [
+  "fractais",
+  "Structure Synth",
+  "Sunflow",
+  "galeria",
+  "arte digital"
+ ],
+ "area": "fractais",
+ "doc": {
+  "v": 1,
+  "blocks": [
+   {
+    "t": "p",
+    "c": [
+     {
+      "s": "Em 2010 eu desenhava fractais de cubos com o Structure Synth. Cada cena é um pequeno programa em EisenScript, com regras que chamam a si mesmas, e o Structure Synth exportava o resultado para o Sunflow, um renderizador em Java que dava a essas formas a luz suave da oclusão de ambiente. Uma dessas imagens virou "
+     },
+     {
+      "s": "Da Ordem ao Caos",
+      "a": "https://postbit.com/@rsiqueira/da-ordem-ao-caos/"
+     },
+     {
+      "s": "."
+     }
+    ]
+   },
+   {
+    "t": "p",
+    "c": [
+     {
+      "s": "Os arquivos ficaram guardados desde então, e o Java foi sumindo do meu computador. Em dezembro de 2026, com a ajuda do Claude, reescrevi em Rust só o que essas cenas usam: o leitor das cenas do Sunflow, um interpretador de EisenScript que gera os mesmos cubos que o Structure Synth gerava e o renderizador. Comparadas às imagens de 2010, as novas diferem em média 2 tons em 255 por pixel: são as mesmas imagens."
+     }
+    ]
+   },
+   {
+    "t": "p",
+    "c": [
+     {
+      "s": "Aqui estão 32 delas: as cenas que exportei na época e alguns scripts que nunca tinham passado pelo Sunflow."
+     }
+    ]
+   },
+   {
+    "t": "h",
+    "l": 2,
+    "c": [
+     {
+      "s": "Do cubo mestre ao caos"
+     }
+    ]
+   },
+   {
+    "t": "p",
+    "c": [
+     {
+      "s": "Todas partem da mesma regra: um cubo com cubos menores ao redor, que por sua vez têm os seus, nove gerações abaixo. Mudar um ângulo ou uma distância no script basta para levar a grade ordenada ao caos."
+     }
+    ]
+   },
+   {
+    "t": "img",
+    "file": "master-cube.jpg",
+    "alt": "Um cubo alaranjado no centro de uma grade de cubos claros que diminuem em direção às bordas.",
+    "cap": "Master Cube"
+   },
+   {
+    "t": "img",
+    "file": "master-cube-caos-20.jpg",
+    "alt": "A mesma grade de cubos, com as bordas levemente onduladas.",
+    "cap": "Master Cube · Caos 20"
+   },
+   {
+    "t": "img",
+    "file": "master-cube-angulo-10.jpg",
+    "alt": "Grade de cubos em torno de um cubo alaranjado, com os cubos menores girados e desalinhados nas bordas.",
+    "cap": "Master Cube · Ângulo 10"
+   },
+   {
+    "t": "img",
+    "file": "master-cube-caos-40.jpg",
+    "alt": "Cubos claros girados em vários ângulos se amontoam ao redor de um cubo alaranjado.",
+    "cap": "Master Cube · Caos 40"
+   },
+   {
+    "t": "img",
+    "file": "master-cube-caos-90.jpg",
+    "alt": "Cubos inclinados se espalham em várias direções a partir de um cubo alaranjado.",
+    "cap": "Master Cube · Caos 90"
+   },
+   {
+    "t": "img",
+    "file": "master-cube-caos-95.jpg",
+    "alt": "Uma nuvem irregular de cubos claros cerca um cubo alaranjado, com grandes blocos tombados.",
+    "cap": "Master Cube · Caos 95"
+   },
+   {
+    "t": "img",
+    "file": "master-cube-placas.jpg",
+    "alt": "Placas finas e quadradas, alaranjadas e claras, formam uma grade plana vista de cima.",
+    "cap": "Master Cube · Placas"
+   },
+   {
+    "t": "img",
+    "file": "master-cube-quatro-pernas.jpg",
+    "alt": "Um cubo alaranjado grande sobre degraus de cubos claros que diminuem até uma base plana.",
+    "cap": "Master Cube · Quatro pernas"
+   },
+   {
+    "t": "h",
+    "l": 2,
+    "c": [
+     {
+      "s": "Outras formas da mesma regra"
+     }
+    ]
+   },
+   {
+    "t": "p",
+    "c": [
+     {
+      "s": "Com outras distâncias, outra direção de crescimento ou esferas no lugar dos cubos, a regra gera pirâmides, tapetes e cachos."
+     }
+    ]
+   },
+   {
+    "t": "img",
+    "file": "master-cube-de-cima.jpg",
+    "alt": "Visto do alto, um cubo alaranjado sobre losangos de cubos claros que se repetem em escalas menores.",
+    "cap": "Master Cube · De cima"
+   },
+   {
+    "t": "img",
+    "file": "master-sphere.jpg",
+    "alt": "Uma esfera laranja no centro de um tapete de esferas claras, cada vez menores.",
+    "cap": "Master Sphere"
+   },
+   {
+    "t": "img",
+    "file": "master-pyramid.jpg",
+    "alt": "Uma pirâmide invertida de cubos claros, com cavidades em forma de pirâmide alaranjadas.",
+    "cap": "Master Pyramid"
+   },
+   {
+    "t": "img",
+    "file": "master-cube-035.jpg",
+    "alt": "Um cubo alaranjado grande com quadrados claros encaixados uns nos outros em duas faces.",
+    "cap": "Master Cube 035"
+   },
+   {
+    "t": "h",
+    "l": 2,
+    "c": [
+     {
+      "s": "Espirais"
+     }
+    ]
+   },
+   {
+    "t": "p",
+    "c": [
+     {
+      "s": "Uma lâmina gira um pouco e encolhe a cada passo; repetida em leque, forma conchas, florestas e redemoinhos."
+     }
+    ]
+   },
+   {
+    "t": "img",
+    "file": "spiral-over-plane.jpg",
+    "alt": "Lâminas claras e azuladas se curvam em espirais que nascem de um centro e se abrem como uma concha.",
+    "cap": "Spiral over Plane"
+   },
+   {
+    "t": "img",
+    "file": "spiral-over-plane-30-graus.jpg",
+    "alt": "Dezenas de arcos claros, cada um terminando num gancho, giram em torno de um funil.",
+    "cap": "Spiral over Plane · 30 graus"
+   },
+   {
+    "t": "img",
+    "file": "spiral-forest-deep.jpg",
+    "alt": "Uma espiral de blocos rosados e cremes, coberta de pequenos pinheiros escalonados.",
+    "cap": "Spiral Forest · Deep"
+   },
+   {
+    "t": "img",
+    "file": "spiral-forest-dentro.jpg",
+    "alt": "Vista de perto, a espiral de blocos e pinheiros se enrola até um centro pequeno.",
+    "cap": "Spiral Forest · Dentro"
+   },
+   {
+    "t": "img",
+    "file": "spiral-forest.jpg",
+    "alt": "Um caminho de tábuas rosadas sobe em espiral, ladeado por pinheiros escalonados.",
+    "cap": "Spiral Forest"
+   },
+   {
+    "t": "img",
+    "file": "blocos-em-convergencia.jpg",
+    "alt": "Blocos azulados grandes giram em espiral e diminuem até um centro escuro.",
+    "cap": "Blocos em convergência"
+   },
+   {
+    "t": "img",
+    "file": "spiral-flower.jpg",
+    "alt": "Camadas de lâminas claras formam uma flor aberta sobre uma base de placas azuis.",
+    "cap": "Spiral Flower"
+   },
+   {
+    "t": "h",
+    "l": 2,
+    "c": [
+     {
+      "s": "Mandalas"
+     }
+    ]
+   },
+   {
+    "t": "img",
+    "file": "spiral-mandala.jpg",
+    "alt": "Uma mandala circular de ripas cremes, verdes e alaranjadas que se cruzam em polígonos concêntricos.",
+    "cap": "Spiral Mandala"
+   },
+   {
+    "t": "img",
+    "file": "spiral-mandala-zoom.jpg",
+    "alt": "Vista de cima, as ripas se entrelaçam em anéis de muitos lados em torno de um centro rosado.",
+    "cap": "Spiral Mandala · Zoom"
+   },
+   {
+    "t": "img",
+    "file": "spiral-mandala-asteca.jpg",
+    "alt": "Lâminas escalonadas verdes e alaranjadas formam um disco de pontas, como uma roseta asteca.",
+    "cap": "Spiral Mandala · Asteca"
+   },
+   {
+    "t": "img",
+    "file": "spiral-over-plane-mandala.jpg",
+    "alt": "Placas azuis em camadas formam uma flor da qual saem braços claros enrolados nas pontas.",
+    "cap": "Spiral over Plane · Mandala"
+   },
+   {
+    "t": "img",
+    "file": "tentacular.jpg",
+    "alt": "Tentáculos finos verdes e rosados saem de um centro e se torcem em todas as direções.",
+    "cap": "Tentacular"
+   },
+   {
+    "t": "h",
+    "l": 2,
+    "c": [
+     {
+      "s": "Caixas dentro de caixas"
+     }
+    ]
+   },
+   {
+    "t": "p",
+    "c": [
+     {
+      "s": "A cena que deu origem a Think inside the box: molduras de cubo, cada uma girada e menor que a anterior."
+     }
+    ]
+   },
+   {
+    "t": "img",
+    "file": "caixa-na-caixa.jpg",
+    "alt": "Molduras de cubo alaranjadas, uma dentro da outra, cada uma girada em relação à anterior.",
+    "cap": "Caixa na caixa"
+   },
+   {
+    "t": "img",
+    "file": "cube-spiral.jpg",
+    "alt": "Molduras de cubo alaranjadas saem de uma caixa grande e se enrolam numa espiral cada vez menor.",
+    "cap": "Cube Spiral"
+   },
+   {
+    "t": "img",
+    "file": "cube-top.jpg",
+    "alt": "Vista de dentro, molduras alaranjadas giradas formam um túnel que se afunila até um ponto.",
+    "cap": "Cube Top"
+   },
+   {
+    "t": "img",
+    "file": "caixa-no-escuro.jpg",
+    "alt": "Uma moldura de cubo alaranjada inclinada, com outras menores dentro, sobre fundo preto.",
+    "cap": "Caixa no escuro"
+   },
+   {
+    "t": "h",
+    "l": 2,
+    "c": [
+     {
+      "s": "Toros"
+     }
+    ]
+   },
+   {
+    "t": "img",
+    "file": "toro.jpg",
+    "alt": "Anéis de blocos azuis, lilases e verdes formam uma rosca vista de lado.",
+    "cap": "Toro"
+   },
+   {
+    "t": "img",
+    "file": "toro-de-dentro.jpg",
+    "alt": "Vista pelo furo da rosca: anéis verdes e amarelos concêntricos cercados de blocos.",
+    "cap": "Toro · De dentro"
+   },
+   {
+    "t": "h",
+    "l": 2,
+    "c": [
+     {
+      "s": "Binary Kite"
+     }
+    ]
+   },
+   {
+    "t": "p",
+    "c": [
+     {
+      "s": "O Binary Kite é um dos exemplos que acompanham o Structure Synth: uma grade de cubos pretos e brancos que se desfaz em tentáculos. Em 2010, o smart-page.net mostrou "
+     },
+     {
+      "s": "uma versão com 450 mil cubos",
+      "a": "https://www.smart-page.net/blog/2010/06/25/the-binary-kite-even-more-cubes-with-py4d/"
+     },
+     {
+      "s": ", feita no Cinema 4D. Fiz uma parecida, com 80 mil cubos, vista de perto."
+     }
+    ]
+   },
+   {
+    "t": "img",
+    "file": "binary-kite.jpg",
+    "alt": "Um bloco de cubos pretos e brancos se desfaz em dezenas de fitas que ondulam para a direita.",
+    "cap": "Binary Kite"
+   },
+   {
+    "t": "img",
+    "file": "binary-kite-de-perto.jpg",
+    "alt": "De perto, uma parede de cubos brancos e pretos se curva e se desfaz em fitas ao fundo.",
+    "cap": "Binary Kite · De perto"
+   },
+   {
+    "t": "p",
+    "c": [
+     {
+      "s": "Outras séries estão na "
+     },
+     {
+      "s": "Galeria de fractais",
+      "a": "https://postbit.com/@rsiqueira/galeria-de-fractais/"
+     },
+     {
+      "s": "."
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -24,6 +24,8 @@ pub enum Material {
     },
     /// Shader `diffuse`: cor * oclusão global (gi ambocc).
     Diffuse { color: V3 },
+    /// Shiny Diffuse do Sunflow: base difusa mais reflexão com Fresnel.
+    Shiny { color: V3, refl: f64 },
     /// Objeto sem shader válido: sai preto.
     Black,
     /// Shader `glass` do Sunflow: refrata com índice `eta`; `color` tinge a luz que atravessa.
@@ -37,7 +39,7 @@ impl Material {
     pub fn albedo(&self) -> V3 {
         let c = match *self {
             Material::AmbOcc { bright, .. } => bright,
-            Material::Diffuse { color } => color,
+            Material::Diffuse { color } | Material::Shiny { color, .. } => color,
             _ => v3(0.0, 0.0, 0.0),
         };
         // albedo 1 faz a luz rebater sem perda: limita a 0.9 mantendo a tonalidade
@@ -49,6 +51,13 @@ impl Material {
         }
     }
 
+    pub fn shiny(color: V3, refl: f64) -> Result<Self, String> {
+        if !(0.0..=1.0).contains(&refl) {
+            return Err("shiny requer reflexão entre 0 e 1".into());
+        }
+        Ok(Self::Shiny { color, refl })
+    }
+
     pub fn is_transparent(&self) -> bool {
         matches!(self, Material::Glass { .. })
     }
@@ -58,7 +67,7 @@ impl Material {
         let to8 = |c: f64| (c.clamp(0.0, 1.0) * 255.0).round() as u8;
         match *self {
             Material::AmbOcc { bright, .. } => Some([to8(bright.x), to8(bright.y), to8(bright.z)]),
-            Material::Diffuse { color } => Some([
+            Material::Diffuse { color } | Material::Shiny { color, .. } => Some([
                 to8(linear_to_srgb(color.x)),
                 to8(linear_to_srgb(color.y)),
                 to8(linear_to_srgb(color.z)),

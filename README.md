@@ -161,7 +161,7 @@ Para conferir a reprodução: `sunflow-light compare a.png b.png --diff d.png` m
 
 ## Sol, vidro e desfoque
 
-Além da oclusão de ambiente de 2010, o `sunflow-light` tem três recursos para cenas novas:
+Além da oclusão de ambiente de 2010, o `sunflow-light` tem estes recursos para cenas novas:
 
 - **Sol e céu** (`--sun AZ EL`): luz direta com sombra suave, céu azul e luz rebatida entre os cubos, no
   lugar da oclusão de ambiente. `AZ` é o ângulo do sol em relação à câmera (0 = atrás dela, 90 = à direita,
@@ -169,6 +169,10 @@ Além da oclusão de ambiente de 2010, o `sunflow-light` tem três recursos para
 - **Vidro e espelho** (`--material "#rrggbb=glass"`, `--material "#rrggbb=mirror"`): os objetos daquela
   cor viram vidro (que deixa passar a luz, tingida pela cor) ou espelho. No `.sc`, os shaders `glass` e
   `mirror`. Se a cor não existir na cena, o aviso lista as cores mais usadas.
+- **Shiny Diffuse** (`--material "#ed925c=shiny:0.35"`) soma o reflexo à cor difusa.
+  O coeficiente é de 0 a 1 (padrão 0,5). A reflexão fica mais forte em ângulos rasantes.
+  Funciona com oclusão de ambiente ou sol e céu. Em arquivos `.sc`, use
+  `shader { name esmalte type shiny diff 0.8 0.3 0.1 refl 0.35 }`. Não há suporte a texturas.
 - **Profundidade de campo** (`--dof 1`): a abertura da lente em % da distância de foco; o foco fica no que
   estiver no centro da imagem, ou em `--focus D`. No `.sc`, a câmera `thinlens`.
 
@@ -182,6 +186,13 @@ Além da oclusão de ambiente de 2010, o `sunflow-light` tem três recursos para
 <td><img src="docs/img/novo-kite-4k.jpg" alt="Parede de cubos pretos e brancos que se curva e se desfaz em tentáculos desfocados"></td>
 </tr>
 </table>
+
+| Porcelana fosca | Shiny Diffuse |
+| --- | --- |
+| ![Esferas foscas](docs/img/fosca.png) | ![Esferas esmaltadas sobre piso azul refletor](docs/img/porcelana.png) |
+
+Para reproduzir a segunda imagem, use `sh tools/demos.sh porcelana` após compilar em modo release.
+Para a primeira, retire as opções `--material` do mesmo comando.
 
 Os scripts de `exemplos/novos/` usam esses recursos, e `tools/demos.sh` tem as linhas de comando completas
 (cidade: 16 mil cubos em 1,5 min; esponja de Menger: 160 mil cubos; kite: 410 mil cubos em 4K, 5 min num

@@ -590,6 +590,26 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    // O Sunflow soma a reflexão à base difusa. A incidência rasante tende
+    // ao branco e a normal reflete a cor do material multiplicada por refl.
+    fn shiny(&self, mat: &Material, p: V3, d: V3, n: V3, depth: u32, rng: &mut Rng) -> V3 {
+        let zero = v3(0., 0., 0.);
+        let Material::Shiny { color, refl } = *mat else { return zero };
+        if depth >= MAX_SPECULAR {
+            return zero;
+        }
+        let cos = (-d.dot(n)).clamp(0., 1.);
+        let base = color * refl;
+        let weight = base + (v3(1., 1., 1.) - base) * (1. - cos).powi(5);
+        let origin = p + n * (1e-7 * (1. + p.max_abs()));
+        let dir = (d + n * (2. * cos)).norm();
+        let reflected = match &self.scene.light {
+            Some(l) => self.radiance(l, origin, dir, rng, 0, depth + 1),
+            None => self.shade(origin, dir, rng, depth + 1),
+        };
+        reflected.mul_elem(weight)
+    }
+
     // Piso de estúdio. Amostra uma direção perto da reflexão perfeita por
     // raio de câmera. O desfoque cresce com a distância ao ponto refletido.
     fn floor(&self, p: V3, d: V3, rng: &mut Rng) -> V3 {
@@ -644,10 +664,10 @@ impl<'a> Ctx<'a> {
                 let f = self.ao(p, n, scale(samples), dist, rng);
                 bright * f + dark * (1.0 - f)
             }
-            Material::Diffuse { color } => {
+            Material::Diffuse { color } | Material::Shiny { color, .. } => {
                 let g = &self.scene.gi;
                 let f = self.ao(p, n, scale(g.samples), g.maxdist, rng);
-                (g.bright * f + g.dark * (1.0 - f)).mul_elem(color)
+                (g.bright * f + g.dark * (1.0 - f)).mul_elem(color) + self.shiny(mat, p, d, n, depth, rng)
             }
             _ => v3(0.0, 0.0, 0.0),
         }
@@ -695,7 +715,7 @@ impl<'a> Ctx<'a> {
             return c;
         }
         let a = mat.albedo();
-        if a.x + a.y + a.z <= 0.0 {
+        if a.x + a.y + a.z <= 0.0 && !matches!(mat, Material::Shiny { .. }) {
             return v3(0.0, 0.0, 0.0);
         }
         let mut n = hit.n.norm();
@@ -738,7 +758,13 @@ impl<'a> Ctx<'a> {
                 };
         }
         acc = acc + ind / k as f64;
-        acc.mul_elem(a)
+        let diffuse = acc.mul_elem(a);
+        // Um caminho de iluminação indireta já amostrou o lobo difuso.
+        if bounce == 0 {
+            diffuse + self.shiny(mat, p, d, n, depth, rng)
+        } else {
+            diffuse
+        }
     }
 
     /// Cor de uma amostra na posição contínua (sx, sy), y para baixo.
@@ -963,6 +989,37 @@ pub fn read_png(path: &std::path::Path) -> Result<Image, String> {
 mod tests {
     use super::*;
     use crate::scene::Prim;
+
+    #[test]
+    fn shiny_retains_diffuse_and_reflects_background_and_sky() {
+        let mut scene = Scene::default();
+        let color = v3(0.2, 0.3, 0.4);
+        scene.background = v3(1., 1., 1.);
+        scene.materials.push(Material::Diffuse { color });
+        scene.prims.push(Prim {
+            shape: Shape::Sphere { c: v3(0., 0., 0.), r: 1. },
+            mat: 0,
+        });
+        let camera = Camera {
+            eye: v3(0., -3., 0.), target: v3(0., 0., 0.), up: v3(0., 0., 1.),
+            fov: 4., aspect: 1.,
+        };
+        let opts = RenderOpts {
+            floor: None, aa_side: 1, ao_mul: 1., srgb_output: false,
+            width: 9, height: 9, pixel_offset: (0., 0.), light_bg: false,
+        };
+        let center = |s: &Scene| {
+            let (accel, _) = Accel::build(s);
+            render(s, &camera, &accel, &opts, false).rgb[120]
+        };
+        assert_eq!(center(&scene), 51);
+        scene.materials[0] = Material::shiny(color, 0.5).unwrap();
+        assert!((76..=77).contains(&center(&scene)));
+        scene.light = Some(Light::sunsky(camera.up, v3(0., 0., 1.)));
+        let glazed = center(&scene);
+        scene.materials[0] = Material::Diffuse { color };
+        assert!(glazed > center(&scene));
+    }
 
     #[test]
     fn floor_reflects_an_object_outside_the_camera_view() {

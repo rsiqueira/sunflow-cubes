@@ -45,6 +45,7 @@ LUZ, MATERIAIS E LENTE
   --exposure X          exposição (padrão 0.6)
   --material #rrggbb=glass[:índice]   objetos dessa cor viram vidro (índice padrão 1.5)
   --material #rrggbb=mirror           objetos dessa cor viram espelho (pode repetir --material)
+  --material #rrggbb=shiny[:reflexão]  base difusa e reflexo (0 a 1, padrão 0.5)
   --dof P               profundidade de campo: abertura = P% da distância de foco
   --aperture R          o mesmo, com o raio da lente em unidades da cena
   --focus D|auto        distância de foco (auto: o que estiver no centro da imagem)
@@ -241,8 +242,16 @@ fn apply_materials(a: &Args, scene: &mut Scene) -> Result<(), String> {
                 color: tint,
                 eta: parts.next().map(|e| e.parse::<f64>()).transpose().map_err(|_| format!("índice inválido: {}", spec))?.unwrap_or(1.5),
             },
+            "shiny" => {
+                let refl = parts.next().unwrap_or("0.5").parse::<f64>()
+                    .map_err(|_| format!("reflexão inválida: {}", spec))?;
+                if parts.next().is_some() {
+                    return Err(format!("esperado shiny[:reflexão]: {}", spec));
+                }
+                Material::shiny(tint, refl)?
+            }
             "mirror" | "espelho" => Material::Mirror { color: tint },
-            other => return Err(format!("material desconhecido '{}' (use glass ou mirror)", other)),
+            other => return Err(format!("material desconhecido '{}' (use glass, mirror ou shiny)", other)),
         };
         let mut n = 0;
         for m in scene.materials.iter_mut() {

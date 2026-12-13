@@ -395,6 +395,7 @@ pub fn parse(src: &str) -> Result<ScOutput, String> {
                 let mut dist = 0.0;
                 let mut diff = v3(0.8, 0.8, 0.8);
                 let mut eta = 1.5;
+                let mut shiny = 0.5;
                 let mut diff_given = false;
                 let mut refl = v3(1.0, 1.0, 1.0);
                 let mut depth = 1;
@@ -408,6 +409,8 @@ pub fn parse(src: &str) -> Result<ScOutput, String> {
                         "samples" if depth == 1 => samples = t.i()? as u32,
                         "dist" | "maxdist" if depth == 1 => dist = t.f()?,
                         "eta" if depth == 1 => eta = t.f()?,
+                        "refl" if depth == 1 && ty == "shiny" => shiny = t.f()?,
+                        "texture" if depth == 1 && ty == "shiny" => return Err("shiny com textura não suportado".into()),
                         "refl" if depth == 1 && ty == "mirror" => refl = t.color()?,
                         "diff" | "color" if depth == 1 => {
                             if t.peek() == Some("{") || t.is_number_next() {
@@ -425,6 +428,7 @@ pub fn parse(src: &str) -> Result<ScOutput, String> {
                         samples: samples.max(1),
                         dist: if dist <= 0.0 { f64::INFINITY } else { dist },
                     },
+                    "shiny" => Material::shiny(diff, shiny)?,
                     "diffuse" => Material::Diffuse { color: diff },
                     "glass" => Material::Glass { color: if diff_given { diff } else { v3(1.0, 1.0, 1.0) }, eta },
                     "mirror" => Material::Mirror { color: refl },
@@ -652,6 +656,22 @@ fn make_shape(g: &Geom, m: &M4) -> Option<Shape> {
             let center = m.point(*c);
             let s = m.col(0).len();
             Some(Shape::Sphere { c: center, r: r * s })
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shiny_diffuse_reads_scalar_reflectivity() {
+        let scene = parse("shader { name glaze type shiny diff 0.2 0.4 0.6 refl 0.35 }").unwrap();
+        assert!(scene.warnings.is_empty());
+        assert!(matches!(scene.scene.materials[1], Material::Shiny { color, refl }
+            if color == v3(0.2, 0.4, 0.6) && refl == 0.35));
+        for invalid in ["1.1", "-0.1", "NaN"] {
+            assert!(parse(&format!("shader {{ name glaze type shiny diff 1 1 1 refl {invalid} }}")).is_err());
         }
     }
 }

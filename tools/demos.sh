@@ -42,3 +42,9 @@ roda kite-3x3 kite --grid 3 --seed 6 --length 32 --twist 15 --freq-across .29 \
 roda kite-ss render exemplos/novos/BinaryKite.es --seed 2 --bg '#aaaaaa' \
   --eye -36.712 -22.742 38.516 --look -5.933 -6.726 18.614 --up .3271 .422 .8455 \
   --fov 30 --size 1920x1338 --aa 4 --ao .5
+
+# Binary Kite vertical, com fitas afiladas e piso acetinado.
+roda kite-reflexo kite --grid 10 --length 132 --seed 70 --cube .99 --white .46 \
+  --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 \
+  --eye -13.076 29.544 29.691 --look 12.076 9.664 5.771 --up .41756 -.43293 .79889 \
+  --fov 48 --floor -9 --linear --bg '#f9f9f9' --size 1280x1920 --aa 6 --ao .75

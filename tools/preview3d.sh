@@ -14,4 +14,4 @@ exportar master-sphere scenes/sc/rods-output4.sc
 exportar spiral-mandala scenes/sc/spiral-mandala.sc
 exportar spiral-forest scenes/sc/spiral-forest.sc
 exportar binary-kite scenes/es/BinaryKite.es --no-grid --seed 2 --bg "#aaaaaa" --zoom 1.6 --az -50 --el 25
-PREVIEW3D=1 sh tools/demos.sh kite-frontal kite-3x3 kite-ss
+PREVIEW3D=1 sh tools/demos.sh kite-frontal kite-3x3 kite-ss kite-reflexo

@@ -472,6 +472,7 @@ fn basis(n: V3) -> (V3, V3) {
 }
 
 pub struct RenderOpts {
+    pub floor: Option<f64>,
     /// Amostras de câmera por pixel (lado da grade: 4 => 16 amostras).
     pub aa_side: u32,
     /// Multiplicador do número de raios de oclusão de cada shader.
@@ -589,10 +590,32 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    // Piso de estúdio. Amostra uma direção perto da reflexão perfeita por
+    // raio de câmera. O desfoque cresce com a distância ao ponto refletido.
+    fn floor(&self, p: V3, d: V3, rng: &mut Rng) -> V3 {
+        let normal = v3(0., 0., 1.);
+        let reflected = v3(d.x, d.y, -d.z);
+        let (u, v) = basis(reflected);
+        let phi = std::f64::consts::TAU * rng.next();
+        let radius = 0.022 * rng.next().sqrt();
+        let dir = (reflected + (u * phi.cos() + v * phi.sin()) * radius).norm();
+        let color = self.shade(p, v3(dir.x, dir.y, dir.z.abs()), rng, 1);
+        let samples = (8.0 * self.opts.ao_mul).round().max(1.) as u32;
+        let visibility = self.ao(p, normal, samples, f64::INFINITY, rng);
+        self.scene.background * (0.66 * visibility) + color * 0.34
+    }
+
     fn shade(&self, o: V3, d: V3, rng: &mut Rng, depth: u32) -> V3 {
-        let Some(hit) = self.accel.closest(o, d) else {
-            return self.scene.background;
-        };
+        let hit = self.accel.closest(o, d);
+        if depth == 0 && d.z < -1e-8 {
+            if let Some(z) = self.opts.floor {
+                let t = (z - o.z) / d.z;
+                if t > 0.0 && t < hit.as_ref().map_or(f64::INFINITY, |h| h.t) {
+                    return self.floor(o + d * t, d, rng);
+                }
+            }
+        }
+        let Some(hit) = hit else { return self.scene.background };
         let p = o + d * hit.t;
         let mat = &self.scene.materials[hit.mat as usize];
         if let Some(rays) = self.specular(mat, p, d, hit.n.norm(), depth, rng) {
@@ -934,4 +957,38 @@ pub fn read_png(path: &std::path::Path) -> Result<Image, String> {
         height: info.height,
         rgb,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::scene::Prim;
+
+    #[test]
+    fn floor_reflects_an_object_outside_the_camera_view() {
+        let mut scene = Scene::default();
+        scene.background = v3(1., 1., 1.);
+        scene.materials.push(Material::AmbOcc {
+            bright: v3(1., 0., 0.), dark: v3(1., 0., 0.), samples: 1, dist: 1.,
+        });
+        scene.prims.push(Prim {
+            shape: Shape::Sphere { c: v3(0., 2., 2.), r: 0.7 },
+            mat: 0,
+        });
+        let (accel, _) = Accel::build(&scene);
+        let camera = Camera {
+            eye: v3(0., -2., 2.), target: v3(0., 0., 0.), up: v3(0., 0., 1.),
+            fov: 4., aspect: 1.,
+        };
+        let mut opts = RenderOpts {
+            floor: None, aa_side: 2, ao_mul: 1., srgb_output: false,
+            width: 9, height: 9, pixel_offset: (0., 0.), light_bg: false,
+        };
+        let plain = render(&scene, &camera, &accel, &opts, false);
+        assert!(plain.rgb.iter().all(|&v| v == 255));
+        opts.floor = Some(0.);
+        let reflected = render(&scene, &camera, &accel, &opts, false);
+        let center = &reflected.rgb[120..123];
+        assert!(center[0] > center[1] && center[1] == center[2]);
+    }
 }

@@ -6,7 +6,8 @@ const works = [
   ['binary-kite','Binary Kite',-1],
   ['kite-frontal','Binary Kite · Frontal',-1],
   ['kite-3x3','Binary Kite · 3×3',-1],
-  ['kite-ss','Binary Kite · Structure Synth',-1]
+  ['kite-ss','Binary Kite · Structure Synth',-1],
+  ['kite-reflexo','Binary Kite · Reflexo',-1]
 ]
 const imagePath = id => './data/'+id+(id.startsWith('kite-') ? '.png' : '.jpg')
 const $ = selector => document.querySelector(selector)

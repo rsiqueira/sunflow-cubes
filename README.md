@@ -31,7 +31,7 @@ em 2010, as imagens diferem em média 2 tons em 255 por pixel, que é o ruído d
 ## Explorar em 3D
 
 A galeria local contém Master Cube · Caos 40, Master Sphere, Spiral Mandala, Spiral Forest
-e quatro vistas do Binary Kite. As fotos e as cenas compactadas já estão no Git. Para abrir a galeria,
+e cinco vistas do Binary Kite. As fotos e as cenas compactadas já estão no Git. Para abrir a galeria,
 rode na raiz do projeto com npm e Python 3 instalados:
 
 ```sh
@@ -127,7 +127,7 @@ O `sunflow-light kite` gera uma grade de cubos pretos e brancos que se desfaz em
 BinaryKite do Structure Synth e na
 [versão em Cinema 4D do smart-page.net](https://www.smart-page.net/blog/2010/06/25/the-binary-kite-even-more-cubes-with-py4d/).
 
-### Binary Kite em três vistas
+### Binary Kite em quatro vistas
 
 | [Frontal · 16×16](docs/3d/data/kite-frontal.png) | [Nove fitas · 3×3](docs/3d/data/kite-3x3.png) | [Structure Synth · 10×10](docs/3d/data/kite-ss.png) |
 | --- | --- | --- |
@@ -139,9 +139,22 @@ A [captura original](https://structuresynth.sourceforge.net/images/ss1.jpg) most
 Estimei a câmera pelos cantos da grade, abri um pouco o campo de visão e ajustei o contraste das arestas.
 A sequência de cubos pode variar entre versões do interpretador.
 
-Depois de `cargo build --release`, rode `sh tools/demos.sh kite-frontal kite-3x3 kite-ss`
+#### Reflexo
+
+<a href="docs/3d/data/kite-reflexo.png"><img src="docs/3d/data/kite-reflexo.png" width="440" alt="Binary Kite com cem fitas curvas em preto e branco sobre um piso refletor"></a>
+
+A vista vertical usa 100 fitas com 132 cubos cada. A escala diminui em progressão
+geométrica até 4,5% do tamanho inicial. A [imagem de referência](https://live.staticflickr.com/3001/2638460623_027e46a200_b.jpg)
+inspirou o ângulo da câmera e o reflexo difuso.
+
+Em cenas com oclusão de ambiente, `--floor Z` coloca um piso horizontal na altura Z,
+abaixo da câmera. O piso usa a cor de fundo, recebe sombra de oclusão e reflete a
+cena com desfoque crescente conforme a distância. Use um fundo claro e posicione
+o piso abaixo da estrutura. A prévia 3D mostra a geometria sem esse efeito.
+
+Depois de `cargo build --release`, rode `sh tools/demos.sh kite-frontal kite-3x3 kite-ss kite-reflexo`
 para gerar os PNGs em `renders/demos/`. Para atualizar as cenas interativas, use
-`cargo build && PREVIEW3D=1 sh tools/demos.sh kite-frontal kite-3x3 kite-ss`.
+`cargo build && PREVIEW3D=1 sh tools/demos.sh kite-frontal kite-3x3 kite-ss kite-reflexo`.
 
 Para conferir a reprodução: `sunflow-light compare a.png b.png --diff d.png` mede a diferença entre duas imagens, e
 `sunflow-light es-vs-sc x.es x.sc` compara os cubos gerados pelo script com os de uma exportação.

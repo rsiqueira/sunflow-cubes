@@ -68,7 +68,7 @@ export async function openScene(canvas,id,floorIndex,signal) {
   controls.saveState()
 
   renderer.setClearColor(id === 'binary-kite' ? 0xd5d5d5 : id === 'kite-ss' ? 0xaaaaaa :
-    id.startsWith('kite-') ? 0xc4cad0 : 0xe9e7e1)
+    id === 'kite-reflexo' ? 0xf2f2f2 : id.startsWith('kite-') ? 0xc4cad0 : 0xe9e7e1)
   const key = new T.DirectionalLight(0xfff9ef,2.35)
   key.position.set(-4,7,4)
   camera.add(key)

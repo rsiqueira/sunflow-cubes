@@ -32,6 +32,7 @@ OPÇÕES DE RENDER
   --preview3d           exporta instâncias compactadas para o visualizador (requer -o arquivo.cub)
   --linear              grava sem a curva sRGB (o padrão é sRGB, como os PNGs do Sunflow)
   --bg #rrggbb          cor de fundo
+  --floor Z             piso horizontal com reflexo suave no modo de oclusão de ambiente
   --sky K               céu com gradiente: o horizonte escurece K (0..1)
 
 LUZ, MATERIAIS E LENTE
@@ -76,7 +77,7 @@ struct Args {
 impl Args {
     fn parse(raw: Vec<String>) -> Args {
         let takes: &[(&str, usize)] = &[
-            ("-o", 1), ("--size", 1), ("--aa", 1), ("--ao", 1), ("--bg", 1), ("--sky", 1),
+            ("--floor", 1), ("-o", 1), ("--size", 1), ("--aa", 1), ("--ao", 1), ("--bg", 1), ("--sky", 1),
             ("--camera-from", 1), ("--view", 1), ("--az", 1), ("--el", 1), ("--zoom", 1),
             ("--target-shift", 3), ("--fov", 1), ("--seed", 1), ("--max-objects", 1), ("--grid", 1),
             ("--length", 1), ("--twist", 1), ("--end-scale", 1), ("--ramp", 1), ("--white", 1),
@@ -358,7 +359,12 @@ fn do_render(a: &Args, mut scene: Scene, cam: Camera, w: u32, h: u32, out: &Path
         scene.sky = Some((cam.up.norm(), k.clamp(0.0, 1.0)));
     }
     let quick = a.has("--quick");
+    let floor = a.f("--floor")?;
+    if a.has("--floor") && !floor.is_some_and(|z| z.is_finite() && z < cam.eye.z && scene.light.is_none()) {
+        return Err("--floor requer Z finito abaixo da câmera, sem iluminação solar".into());
+    }
     let opts = RenderOpts {
+        floor,
         aa_side: a.f("--aa")?.map(|v| v as u32).unwrap_or(if quick { 2 } else { 4 }),
         ao_mul: a.f("--ao")?.unwrap_or(if quick { 0.5 } else { 1.0 }),
         srgb_output: !a.has("--linear"),

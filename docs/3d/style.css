@@ -24,7 +24,7 @@ small { font:12px monospace; color:#9e380f; letter-spacing:.05em }
 h1 { margin:4px 0 0; font:normal clamp(23px,3vw,40px)/1.08 Georgia,serif; letter-spacing:-.04em }
 #controls { flex-wrap:wrap; font-size:14px; padding-bottom:14px }
 span { color:#595952; margin-left:auto; font-size:13px }
-nav { border-top:1px solid #cfcdc5; padding-top:18px; display:grid; grid-template-columns:repeat(4,1fr); gap:14px }
+nav { border-top:1px solid #cfcdc5; padding-top:18px; display:grid; grid-template-columns:repeat(3,1fr); gap:14px }
 nav button { border:none; text-align:left; padding:0; border-radius:6px; font-size:14px }
 nav img { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:6px; margin-bottom:9px }
 nav button[aria-current=true] img { outline:2px solid #b63d12; outline-offset:3px }
@@ -36,5 +36,5 @@ nav button:hover,nav button[aria-current=true],#status { color:#a53811 }
   #controls,nav { gap:7px }
   span { margin:4px auto 0 0 }
   nav button { font-size:0 }
-  nav img { aspect-ratio:1 }
+  nav img { aspect-ratio:1.6 }
 }

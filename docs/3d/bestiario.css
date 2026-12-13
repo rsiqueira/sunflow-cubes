@@ -71,3 +71,5 @@ dialog p{color:var(--muted);font-size:13px;margin:18px 0 0}
   nav{width:auto}
 }
 @media(prefers-reduced-motion:reduce){canvas{transition:none}}
+.tools{display:flex;gap:8px}
+#language{pointer-events:auto;color:inherit;background:#041729;border:1px solid var(--line);border-radius:32px;padding:6px;cursor:pointer}

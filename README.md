@@ -1,80 +1,84 @@
 # Sunflow Light
 
-[Galeria de técnicas e bastidores no Postbit](https://postbit.com/@rsiqueira/sunflow-light/) · [Código e comandos de cada imagem](docs/galeria.md)
+**English** · [Português](README.pt-BR.md)
 
-Sunflow Light é uma reimplementação independente e parcial do Sunflow em Rust. Renderiza cenas do [Structure Synth](https://structuresynth.sourceforge.net/) e do
-[Sunflow](https://sunflow.sourceforge.net/) sem precisar de Java. Escrevi em 2026 para renderizar de novo as
-composições que fiz em 2010 com essas duas ferramentas. As imagens estão em
-[Cubos de 2010, renderizados de novo](https://postbit.com/@rsiqueira/cubos-de-2010/).
+[Rendering showcase and project notes on Postbit (Portuguese)](https://postbit.com/@rsiqueira/sunflow-light/) · [Scene files and commands](docs/gallery.md)
+
+Sunflow Light is an independent Rust implementation of a subset of [Sunflow](https://sunflow.sourceforge.net/).
+It renders [Structure Synth](https://structuresynth.sourceforge.net/) scripts and Sunflow scenes without Java.
+I wrote it in 2026 to revisit compositions I made with both tools in 2010.
+See the results in [Cubes from 2010, rendered again](https://postbit.com/@rsiqueira/cubos-de-2010/) (in Portuguese).
 
 <table>
 <tr>
-<td><img src="docs/img/master-cube-caos-40.jpg" alt="Cubo alaranjado cercado de cubos claros girados"></td>
-<td><img src="docs/img/master-cube-caos-95.jpg" alt="Nuvem irregular de cubos em torno de um cubo alaranjado"></td>
-<td><img src="docs/img/master-sphere.jpg" alt="Esfera laranja sobre um tapete de esferas menores"></td>
+<td><img src="docs/img/master-cube-caos-40.jpg" alt="Orange cube surrounded by smaller rotated ivory cubes"></td>
+<td><img src="docs/img/master-cube-caos-95.jpg" alt="Irregular cloud of cubes around an orange cube"></td>
+<td><img src="docs/img/master-sphere.jpg" alt="Orange sphere on a carpet of smaller spheres"></td>
 </tr>
 <tr>
-<td><img src="docs/img/spiral-over-plane.jpg" alt="Lâminas claras curvadas em espiral, como uma concha"></td>
-<td><img src="docs/img/spiral-forest.jpg" alt="Espiral de blocos rosados coberta de pequenos pinheiros"></td>
-<td><img src="docs/img/spiral-mandala.jpg" alt="Mandala de ripas coloridas entrelaçadas"></td>
+<td><img src="docs/img/spiral-over-plane.jpg" alt="Pale slats winding into a shell"></td>
+<td><img src="docs/img/spiral-forest.jpg" alt="Spiral of pink blocks covered in tiny pine trees"></td>
+<td><img src="docs/img/spiral-mandala.jpg" alt="Mandala of interwoven colored slats"></td>
 </tr>
 <tr>
-<td><img src="docs/img/caixa-na-caixa.jpg" alt="Molduras de cubo alaranjadas, uma dentro da outra"></td>
-<td><img src="docs/img/tentacular.jpg" alt="Tentáculos verdes e rosados saindo de um centro"></td>
-<td><img src="docs/img/binary-kite.jpg" alt="Parede de cubos pretos e brancos que se desfaz em fitas"></td>
+<td><img src="docs/img/caixa-na-caixa.jpg" alt="Nested orange cube frames"></td>
+<td><img src="docs/img/tentacular.jpg" alt="Green and pink tentacles radiating from a common center"></td>
+<td><img src="docs/img/binary-kite.jpg" alt="Wall of black and white cubes unraveling into ribbons"></td>
 </tr>
 </table>
 
-O renderizador suporta cubos, esferas e triângulos, oclusão de ambiente
-(o shader `amb-occ`), câmera pinhole, filtro Mitchell e saída em sRGB. Para cenas novas, também tem sol e
-céu, vidro, espelho e profundidade de campo (veja [Sol, vidro e desfoque](#sol-vidro-e-desfoque)). Comparadas aos PNGs que o Sunflow gerou
-em 2010, as imagens diferem em média 2 tons em 255 por pixel, que é o ruído da oclusão.
+The renderer supports boxes, spheres, triangles, ambient occlusion (the `amb-occ` shader),
+a pinhole camera, Mitchell filtering and sRGB output. For new scenes, it also supports
+sun and sky lighting, glass, mirrors and [depth of field](#sun-glass-and-depth-of-field).
+Compared with the original 2010 Sunflow PNGs, the new renders differ by about
+2 levels out of 255 per pixel on average, consistent with ambient occlusion noise.
 
-## Explorar em 3D
+## Explore in 3D
 
-A galeria local contém Master Cube · Caos 40, Master Sphere, Spiral Mandala, Spiral Forest
-e cinco vistas do Binary Kite. As fotos e as cenas compactadas já estão no Git. Para abrir a galeria,
-rode na raiz do projeto com npm e Python 3 instalados:
+The local gallery includes Master Cube · Chaos 40, Master Sphere, Spiral Mandala, Spiral Forest
+and five views of Binary Kite. The repository includes both the images and the compressed scenes.
+With npm and Python 3 installed, run these commands from the repository root.
 
 ```sh
 npm ci --prefix docs/3d
 python3 -m http.server 8310 --bind 127.0.0.1 --directory docs
 ```
 
-Abra [a galeria local](http://127.0.0.1:8310/3d/) em um navegador com WebGL 2.
-Selecione uma foto e clique em **Explorar em 3D**. Arraste para girar, use a roda ou
-a pinça para aproximar e arraste com o botão direito ou dois dedos para deslocar.
-Desative **Piso** para olhar por baixo. **Restaurar câmera** interrompe o giro
-e volta ao enquadramento inicial.
+Open the [local gallery](http://127.0.0.1:8310/3d/) in a WebGL 2 browser.
+Choose an image and click **Explore in 3D**. Drag to orbit, scroll or pinch to zoom,
+and drag with the right mouse button or two fingers to pan. Turn off **Floor** to look
+underneath. **Reset camera** stops the rotation and restores the original framing.
+The gallery, Maré and the bestiary follow your browser language. Use the language menu to switch between English and Portuguese.
 
-O Three.js carrega sob demanda e desenha as instâncias com iluminação simples.
-Nas duas vistas geradas por EisenScript, a prévia do Binary Kite omite as 96 mil barras de contorno e mantém os 8 mil cubos.
-O exportador aceita caixas e esferas. Por exemplo:
+Three.js loads on demand and draws instanced geometry with simple lighting.
+For the two EisenScript views of Binary Kite, the preview keeps all 8,000 cubes
+and skips the 96,000 bars that outline them. The exporter handles boxes and spheres.
+Try exporting a scene with this command.
 
 ```sh
 cargo run -- render "exemplos/Master Cube chaos-40.es" --preview3d -o cena.cub
 ```
 
-Para regenerar a galeria, use `cargo build && sh tools/preview3d.sh` com o acervo
-local em `scenes/` e os JPEGs gerados por `postbit/gerar.py` em `postbit/post/`.
-O script reproduz as opções de câmera e semente do post. O terceiro campo de cada
-obra em `docs/3d/gallery.js` indica o índice do piso, começando em zero, ou -1 sem piso.
+To rebuild the gallery, run `cargo build && sh tools/preview3d.sh` with the local archive in
+`scenes/` and the JPEGs from `postbit/gerar.py` in `postbit/post/`. The script uses the same
+camera and seed settings as the article. The third field of each entry in `docs/3d/gallery.js`
+is the zero-based floor index, or -1 for scenes without a floor.
 
-## Os dois formatos
+## Scene formats
 
-- **`.es` (EisenScript)** é o programa do Structure Synth: regras que chamam a si mesmas, cada uma movendo,
-  girando, encolhendo e mudando a cor do que vem depois. O `sunflow-light` interpreta o script como o Structure Synth
-  interpretava: mesmas regras, mesma ordem de construção e o mesmo gerador aleatório (Mersenne Twister),
-  então a mesma semente gera os mesmos cubos.
-- **`.sc`** é a cena que o Structure Synth exportava para o Sunflow: câmera, shaders e a lista de cubos já
-  calculados, um `instance` com uma matriz de transformação por cubo.
+- **`.es` (EisenScript)** is the program that Structure Synth runs. Recursive rules move, rotate,
+  shrink and recolor the next generation of shapes. Sunflow Light follows the same rules and
+  construction order and uses the same random number generator (Mersenne Twister).
+  The same seed produces the same cubes.
+- **`.sc`** is the scene that Structure Synth exported to Sunflow. It contains the camera, shaders
+  and the computed geometry, with one `instance` and transformation matrix per cube.
 
-Este é o `exemplos/Master Cube chaos-40.es`:
+This example comes from `exemplos/Master Cube chaos-40.es`.
 
 ```
 set maxdepth 9
 
-// piso
+// floor
 {z 1 s 280 280 1 color #ffffff } box
 
 {hue 18 sat 0.7 } R1
@@ -94,177 +98,174 @@ rule R1 {
 }
 ```
 
-Cada cubo desenha a si mesmo (`box`) e cria oito filhos com metade do tamanho, deslocados para os lados e
-um pouco para cima, girados e com a cor alterada. A regra se repete até o limite de profundidade ou de
-objetos do Structure Synth: aqui, 4.682 cubos contando o piso. A pasta `exemplos/` tem os 29 scripts das
-composições de 2010.
+Each cube draws itself (`box`) and spawns eight children at half its size, shifted sideways
+and slightly upward, rotated and recolored. The process stops at the Structure Synth depth
+or object limit. This scene contains 4,682 cubes including the floor. The `exemplos/` directory
+holds the 29 scripts for the 2010 compositions.
 
-## Instalar
+## Installation
 
-Precisa do Rust ([rustup.rs](https://rustup.rs/)):
+Install [Rust](https://rustup.rs/) first, then run the following command.
 
 ```
 cargo install --git https://github.com/rsiqueira/sunflow-light
 ```
 
-Isso instala `sunflow-light` e mantém `cubos` como comando equivalente para scripts antigos. Para compilar a partir do clone: `cargo build --release` (o binário fica em
-`target/release/sunflow-light`).
+This installs `sunflow-light` and the equivalent `cubos` command for older scripts.
+To build from a local clone, run `cargo build --release`. The binary is at `target/release/sunflow-light`.
 
-## Usar
+## Usage
 
 ```
 sunflow-light render "exemplos/Master Cube chaos-40.es" -o master-cube.png
 sunflow-light render "exemplos/Master Cube chaos-40.es" --az -55 --el 30 --zoom 1.4 --size 3840x2160
-sunflow-light render cena.sc                        # cena exportada para o Sunflow
-sunflow-light render cena.es --camera-from cena.sc  # script com a câmera de uma exportação antiga
-sunflow-light render cena.es --quick                # prévia rápida
-sunflow-light kite --seed 3 --twist 2               # gerador de "binary kite"
+sunflow-light render cena.sc                        # scene exported to Sunflow
+sunflow-light render cena.es --camera-from cena.sc  # reuse the camera from an older export
+sunflow-light render cena.es --quick                # quick preview
+sunflow-light kite --seed 3 --twist 2               # Binary Kite generator
 ```
 
-O `.es` não guarda câmera (ela ficava na tela do Structure Synth). Sem `--camera-from` ou `--eye/--look`, o
-`sunflow-light` enquadra a cena sozinho; `--az`, `--el` e `--zoom` ajustam o ângulo. `sunflow-light` sem argumentos lista
-todas as opções.
+An `.es` file leaves the camera to the Structure Synth viewport. If you omit `--camera-from` and
+the `--eye` and `--look` pair, Sunflow Light frames the scene automatically. Adjust the view with
+`--az`, `--el` and `--zoom`. Run `sunflow-light` without arguments to list the options.
 
-O `sunflow-light kite` gera uma grade de cubos pretos e brancos que se desfaz em tentáculos, inspirada no exemplo
-BinaryKite do Structure Synth e na
-[versão em Cinema 4D do smart-page.net](https://www.smart-page.net/blog/2010/06/25/the-binary-kite-even-more-cubes-with-py4d/).
+The `sunflow-light kite` command turns a grid of black and white cubes into a bundle of tentacles.
+It draws on the Structure Synth BinaryKite example and
+[smart-page.net’s Cinema 4D version](https://www.smart-page.net/blog/2010/06/25/the-binary-kite-even-more-cubes-with-py4d/).
 
 ### Binary Kite
 
-| [Frontal · 16×16](docs/3d/data/kite-frontal.png) | [Nove fitas · 3×3](docs/3d/data/kite-3x3.png) | [Structure Synth · 10×10](docs/3d/data/kite-ss.png) |
+| [Front view · 16×16](docs/3d/data/kite-frontal.png) | [Nine ribbons · 3×3](docs/3d/data/kite-3x3.png) | [Structure Synth · 10×10](docs/3d/data/kite-ss.png) |
 | --- | --- | --- |
-| ![Grade frontal e fitas curvas](docs/3d/data/kite-frontal.png) | ![Nove fitas saindo de um bloco](docs/3d/data/kite-3x3.png) | ![Cubos contornados em preto vistos de cima e de lado](docs/3d/data/kite-ss.png) |
+| ![Front grid and curling ribbons](docs/3d/data/kite-frontal.png) | ![Nine ribbons trailing from a block](docs/3d/data/kite-3x3.png) | ![Black outlines around cubes seen from above and to one side](docs/3d/data/kite-ss.png) |
 
-As duas primeiras imagens usam o gerador Rust. A terceira vem de uma [adaptação](exemplos/novos/BinaryKite.es)
-do exemplo `Examples/BinaryKite.es` do [Structure Synth 1.5.0](https://deb.debian.org/debian/pool/main/s/structure-synth/).
-A [captura original](https://structuresynth.sourceforge.net/images/ss1.jpg) mostra a semente 2.
-Estimei a câmera pelos cantos da grade, abri um pouco o campo de visão e ajustei o contraste das arestas.
-A sequência de cubos pode variar entre versões do interpretador.
+The first two images use the Rust generator. The third uses an [adaptation](exemplos/novos/BinaryKite.es)
+of `Examples/BinaryKite.es` from [Structure Synth 1.5.0](https://deb.debian.org/debian/pool/main/s/structure-synth/).
+The [original screenshot](https://structuresynth.sourceforge.net/images/ss1.jpg) shows seed 2.
+I estimated the camera position from the grid corners, widened the field of view slightly and adjusted
+the contrast of the outlines. The cube sequence can vary across interpreter versions.
 
-#### Reflexo
+#### Reflection
 
-<a href="docs/3d/data/kite-reflexo.png"><img src="docs/3d/data/kite-reflexo.png" width="440" alt="Binary Kite com cem fitas curvas em preto e branco sobre um piso refletor"></a>
+<a href="docs/3d/data/kite-reflexo.png"><img src="docs/3d/data/kite-reflexo.png" width="440" alt="A hundred black and white Binary Kite ribbons curling over a reflective floor"></a>
 
-A vista vertical usa 100 fitas com 132 cubos cada. A escala diminui em progressão
-geométrica até 4,5% do tamanho inicial. A [imagem de referência de Simon Chorley](https://www.flickr.com/photos/mylaboratory/2638460623/)
-inspirou o ângulo da câmera e o reflexo difuso.
+The portrait view uses 100 ribbons of 132 cubes each. Their size decreases geometrically to 4.5%
+of the initial size. [Simon Chorley’s photograph](https://www.flickr.com/photos/mylaboratory/2638460623/)
+inspired the camera angle and soft reflection.
 
-Em cenas com oclusão de ambiente, `--floor Z` coloca um piso horizontal na altura Z,
-abaixo da câmera. O piso usa a cor de fundo, recebe sombra de oclusão e reflete a
-cena com desfoque crescente conforme a distância. Use um fundo claro e posicione
-o piso abaixo da estrutura. A prévia 3D mostra a geometria sem esse efeito.
+In ambient occlusion scenes, `--floor Z` adds a horizontal floor at height Z below the camera.
+The floor takes the background color, receives occlusion shadows and reflects the scene
+with increasing blur over distance. Use a light background and place the floor below the structure.
+The interactive preview shows only the geometry.
 
-Depois de `cargo build --release`, rode `sh tools/demos.sh kite-frontal kite-3x3 kite-ss kite-reflexo`
-para gerar os PNGs em `renders/demos/`. Para atualizar as cenas interativas, use
+After `cargo build --release`, run `sh tools/demos.sh kite-frontal kite-3x3 kite-ss kite-reflexo`
+to write the PNGs to `renders/demos/`. To update the interactive scenes, run
 `cargo build && PREVIEW3D=1 sh tools/demos.sh kite-frontal kite-3x3 kite-ss kite-reflexo`.
 
-Para conferir a reprodução: `sunflow-light compare a.png b.png --diff d.png` mede a diferença entre duas imagens, e
-`sunflow-light es-vs-sc x.es x.sc` compara os cubos gerados pelo script com os de uma exportação.
+To check the results, `sunflow-light compare a.png b.png --diff d.png` measures image differences.
+Use `sunflow-light es-vs-sc x.es x.sc` to compare the generated cubes with an exported scene.
 
-#### Textura na superfície
+#### Surface texture
 
-No [Binary Kite 3 × 3 com textura](docs/galeria.md#kite-3x3-textura), `--texture .38 72`
-varia a cor das peças pretas e brancas. O fundo usa um degradê de `--bg` a `--bg-bottom`.
-Para reproduzir a imagem, execute `sh tools/demos.sh kite-3x3-textura`.
+In [Textured Binary Kite 3 × 3](docs/gallery.md#kite-3x3-textura), `--texture .38 72`
+varies the color of both black and white blocks. The background fades from `--bg` to `--bg-bottom`.
+Run `sh tools/demos.sh kite-3x3-textura` to reproduce the image.
 
-#### Grão fotográfico
+#### Film grain
 
-| [Dupla](docs/img/dupla.png) | [Ascensão](docs/img/ascensao.png) |
+| [Pair](docs/img/dupla.png) | [Ascent](docs/img/ascensao.png) |
 | --- | --- |
-| ![Dois Binary Kites com grades 5×5 em planos diferentes](docs/img/dupla.png) | ![Binary Kite visto de baixo com fitas curvas](docs/img/ascensao.png) |
+| ![Two Binary Kites with 5×5 grids at different distances](docs/img/dupla.png) | ![Binary Kite seen from below with curling ribbons](docs/img/ascensao.png) |
 
-Estudos inspirados em duas composições de Syntopia no Flickr,
-[a dupla](https://www.flickr.com/photos/syntopia/2060892830/) e
-[a vista de baixo](https://www.flickr.com/photos/syntopia/2060113009/).
-Para renderizar, use `sh tools/demos.sh dupla ascensao` após compilar em modo release.
+Two studies inspired by Syntopia’s Flickr compositions,
+[the pair](https://www.flickr.com/photos/syntopia/2060892830/) and
+[the view from below](https://www.flickr.com/photos/syntopia/2060113009/).
+After a release build, run `sh tools/demos.sh dupla ascensao`.
 
-`--grain 0.32` acrescenta grão monocromático à imagem final, mais visível nos meios-tons.
-A intensidade vai de 0 (padrão) a 1. A distribuição é repetível e independente da
-semente que define a geometria. Para comparar, retire `--grain` e seu valor.
+The `--grain 0.32` option adds monochrome grain to the final image, most visible in the midtones.
+Intensity ranges from 0 (default) to 1. The pattern is repeatable and independent of the geometry seed.
+Remove `--grain` and its value to compare.
 
 #### Maré
 
-[Ver o cardume](docs/3d/mare-school.jpg) · [Ver os tentáculos longos](docs/3d/mare-long.jpg)
+[View the school](docs/3d/mare-school.jpg) · [View the long tentacles](docs/3d/mare-long.jpg)
 
-Com o servidor da [galeria local](#explorar-em-3d) em execução, abra
-[Maré](http://127.0.0.1:8310/3d/mare.html). A animação WebGL usa as 100 fitas da
-cena Reflexo. Uma onda percorre cada fita da base à ponta. A câmera acompanha a
-estrutura, enquanto as partículas em suspensão se deslocam ao redor dela.
-Arraste para girar, use a roda ou a pinça para aproximar e pause para observar as curvas.
+With the [local gallery](#explore-in-3d) running, open [Maré](http://127.0.0.1:8310/3d/mare.html).
+This WebGL animation reuses the 100 ribbons from Reflection. A wave travels from the base of each
+ribbon to its tip. The camera follows the body as suspended particles drift past.
+Drag to orbit, scroll or pinch to zoom, and pause to inspect the curves.
 
-Em **Cardume**, o adulto nada com uma criatura de 218 elos por fita, outra com
-grade de 5 × 5 e um filhote de 10 × 10 a 34% da escala do adulto. Selecione
-**Original** ou **Tentáculos longos** para acompanhar uma delas de perto.
-O controle **Superfície – Abismo** muda a iluminação e a névoa. Os raios de luz
-são desenhados na textura de fundo ao mudar a profundidade.
+In **School**, the adult swims alongside a creature with 218 links per ribbon, a 5 × 5 swimmer
+and a 10 × 10 baby at 34% of the adult’s scale. Choose **Original** or **Long tentacles**
+to follow one of them up close. The **Surface – Abyss** slider adjusts lighting and fog.
+Changing depth redraws the light shafts on the background texture.
 
-**Ligar som** inicia a paisagem sonora em estéreo. A Web Audio API sintetiza
-a correnteza, as bolhas e os chamados das criaturas no navegador. A água fica
-mais abafada em profundidade, e o filhote responde quando passa perto.
-O som começa desligado e acompanha a pausa da animação.
-[Ouça uma amostra de 32 segundos em estéreo](docs/3d/mare.mp3).
+**Enable sound** starts the stereo soundscape. The Web Audio API synthesizes currents, bubbles
+and animal calls in the browser. The water sounds more muffled at depth, and the baby calls
+as it approaches. Audio starts muted and pauses with the animation.
+[Listen to a 32-second stereo sample](docs/3d/mare.mp3).
 
-#### O Abismo Algorítmico
+#### The Algorithmic Abyss
 
-[Explorar o bestiário em 3D](https://postbit.com/static/cubos/bestiario.html) · [Caderno de campo com as doze espécies](docs/bestiario.md)
+[Explore the 3D bestiary](https://postbit.com/static/cubos/bestiario.html) · [Field guide to all twelve species](docs/bestiary.md)
 
 | [Menger Medusa](https://postbit.com/static/cubos/bestiario.html#menger-medusa) | [Möbius Ray](https://postbit.com/static/cubos/bestiario.html#mobius-ray) | [Fibonacci Nautilus](https://postbit.com/static/cubos/bestiario.html#fibonacci-nautilus) |
 | --- | --- | --- |
-| ![Medusa com coroa perfurada](docs/img/bestiario/menger-medusa.jpg) | ![Arraia com asa quadriculada](docs/img/bestiario/mobius-ray.jpg) | ![Concha espiral de cubos](docs/img/bestiario/fibonacci-nautilus.jpg) |
+| ![Jellyfish with a perforated bell](docs/img/bestiario/menger-medusa.jpg) | ![Ray with a checkered wing](docs/img/bestiario/mobius-ray.jpg) | ![Spiral shell made of cubes](docs/img/bestiario/fibonacci-nautilus.jpg) |
 
-O Binary Kite ganhou onze companheiros de mergulho. Cada um se move segundo uma regra
-geométrica e tem um chamado próprio. Na galeria local, abra [bestiario.html](http://127.0.0.1:8310/3d/bestiario.html).
+Eleven creatures join Binary Kite. Each follows a geometric rule and has a distinctive call.
+Open [the bestiary](http://127.0.0.1:8310/3d/bestiario.html) in the local gallery.
 
-## Sol, vidro e desfoque
+## Sun, glass and depth of field
 
-Além da oclusão de ambiente de 2010, o `sunflow-light` tem estes recursos para cenas novas:
+For new scenes, Sunflow Light offers these features in addition to the original ambient occlusion renderer.
 
-- **Sol e céu** (`--sun AZ EL`): luz direta com sombra suave, céu azul e luz rebatida entre os cubos, no
-  lugar da oclusão de ambiente. `AZ` é o ângulo do sol em relação à câmera (0 = atrás dela, 90 = à direita,
-  180 = contraluz) e `EL` a altura. No `.sc`, a luz `sunsky` do Sunflow faz o mesmo.
-- **Vidro e espelho** (`--material "#rrggbb=glass"`, `--material "#rrggbb=mirror"`): os objetos daquela
-  cor viram vidro (que deixa passar a luz, tingida pela cor) ou espelho. No `.sc`, os shaders `glass` e
-  `mirror`. Se a cor não existir na cena, o aviso lista as cores mais usadas.
-- **Shiny Diffuse** (`--material "#ed925c=shiny:0.35"`) soma o reflexo à cor difusa.
-  O coeficiente é de 0 a 1 (padrão 0,5). A reflexão fica mais forte em ângulos rasantes.
-  Funciona com oclusão de ambiente ou sol e céu. Em arquivos `.sc`, use
-  `shader { name esmalte type shiny diff 0.8 0.3 0.1 refl 0.35 }`. O campo `texture` do shader no arquivo ainda não é suportado.
-- **Profundidade de campo** (`--dof 1`): a abertura da lente em % da distância de foco; o foco fica no que
-  estiver no centro da imagem, ou em `--focus D`. No `.sc`, a câmera `thinlens`.
+- **Sun and sky** (`--sun AZ EL`) replaces ambient occlusion with direct sunlight, soft shadows,
+  a blue sky and light bouncing between cubes. AZ is relative to the camera (0 behind the camera,
+  90 to the right, 180 for backlighting). EL is elevation. In `.sc` scenes, use the `sunsky` light.
+- **Glass and mirrors** (`--material "#rrggbb=glass"`, `--material "#rrggbb=mirror"`) turn objects
+  of the chosen color into tinted glass or mirrors. Use the `glass` and `mirror` shaders in `.sc` files.
+  If the color is missing, a warning lists the most common colors in the scene.
+- **Shiny Diffuse** (`--material "#ed925c=shiny:0.35"`) adds reflection to a diffuse base.
+  Reflectivity ranges from 0 to 1 (default 0.5) and increases at grazing angles.
+  It works with ambient occlusion and sun and sky lighting. In `.sc` files, use
+  `shader { name esmalte type shiny diff 0.8 0.3 0.1 refl 0.35 }`. The shader’s `texture` field is unsupported.
+- **Depth of field** (`--dof 1`) sets the lens radius as a percentage of the focus distance.
+  Focus defaults to the center of the image. Override it with `--focus D`. In `.sc` files, use the `thinlens` camera.
 
 <table>
 <tr>
-<td><img src="docs/img/novo-cidade.jpg" alt="Cidade de cubos brancos com torres de vidro azul, sombras longas e desfoque de maquete"></td>
-<td><img src="docs/img/novo-menger-tunel.jpg" alt="Dentro de uma esponja de Menger, paredes furadas iluminadas pelo sol e o céu azul ao fundo"></td>
+<td><img src="docs/img/novo-cidade.jpg" alt="White city with blue glass towers, long shadows and miniature-style blur"></td>
+<td><img src="docs/img/novo-menger-tunel.jpg" alt="Sunlit openings inside a Menger sponge under a blue sky"></td>
 </tr>
 <tr>
-<td><img src="docs/img/novo-menger.jpg" alt="Canto de uma esponja de Menger com furos de vários tamanhos, o fundo desfocado"></td>
-<td><img src="docs/img/novo-kite-4k.jpg" alt="Parede de cubos pretos e brancos que se curva e se desfaz em tentáculos desfocados"></td>
+<td><img src="docs/img/novo-menger.jpg" alt="Corner of a Menger sponge with openings at several scales and a blurred background"></td>
+<td><img src="docs/img/novo-kite-4k.jpg" alt="Checkered wall of cubes unraveling into out-of-focus tentacles"></td>
 </tr>
 </table>
 
-#### Vitrais
+#### Stained glass
 
-[![Placas e esferas de vidro projetam luz turquesa, âmbar e coral](docs/img/vitrais.png)](docs/galeria.md#vitrais)
+[![Glass panels and spheres cast turquoise, amber and coral light](docs/img/vitrais.png)](docs/gallery.md#vitrais)
 
-A esfera maior funciona como lente. A placa coral atrás dela ocupa quase toda a
-esfera quando vista desse ângulo. [Veja a cena](exemplos/novos/vitrais.es) e
-[o comando de renderização](docs/galeria.md#vitrais).
+The largest sphere acts as a lens. From this angle, the coral panel behind it fills almost
+the entire sphere. See the [scene file](exemplos/novos/vitrais.es) and
+[render command](docs/gallery.md#vitrais).
 
-#### Porcelana
+#### Porcelain
 
-| Porcelana fosca | Shiny Diffuse |
+| Matte porcelain | Shiny Diffuse |
 | --- | --- |
-| ![Esferas foscas](docs/img/fosca.png) | ![Esferas esmaltadas sobre piso azul refletor](docs/img/porcelana.png) |
+| ![Matte spheres](docs/img/fosca.png) | ![Glazed spheres on a reflective blue floor](docs/img/porcelana.png) |
 
-Para reproduzir a segunda imagem, use `sh tools/demos.sh porcelana` após compilar em modo release.
-Para a primeira, retire as opções `--material` do mesmo comando.
+After a release build, run `sh tools/demos.sh porcelana` to reproduce the second image.
+For the first, omit the `--material` options from the render command.
 
-[Receita da vista interna da esponja de Menger](docs/menger-tunel.md) com câmera, sol e cores do céu.
+[Inside the Menger sponge](docs/menger-tunnel.md) covers the camera, sunlight and sky colors.
 
-Os scripts de `exemplos/novos/` usam esses recursos, e `tools/demos.sh` tem as linhas de comando completas
-(cidade: 16 mil cubos em 1,5 min; esponja de Menger: 160 mil cubos; kite: 410 mil cubos em 4K, 5 min num
-notebook de 8 núcleos):
+The scripts in `exemplos/novos/` use these features. See `tools/demos.sh` for the full commands.
+On an eight-core laptop, the 16,000-cube city took about 1.5 minutes and the 410,000-cube kite
+took 5 minutes at 4K. The Menger sponge contains 160,000 cubes.
 
 ```
 sunflow-light render exemplos/novos/cidade.es --az -40 --el 24 --zoom 1.8 \
@@ -274,16 +275,16 @@ sunflow-light render exemplos/novos/menger.es --eye 0.38 0.40 0.47 --look 1.0 0.
 sunflow-light kite --grid 32 --length 400 --size 3840x2160 --dof 1
 ```
 
-## O que não está implementado
+## Limitations
 
-Luzes pontuais e de área, metal, texturas, fótons e cáusticas do Sunflow: shaders desconhecidos viram
-difusos, com aviso. Do Structure Synth, `grid` vira arestas finas e `line` e `point` são ignorados. Scripts com escolhas
-aleatórias feitos em versões antigas do Structure Synth podem gerar cubos diferentes, porque essas versões
-usavam outro gerador aleatório.
+Sunflow point and area lights, metal shaders, image textures, photons and caustics are unsupported.
+Unknown shaders fall back to diffuse shading with a warning. For Structure Synth, `grid` produces thin
+edges and the renderer skips `line` and `point`. Older Structure Synth versions used a different random
+number generator, so scripts with random choices can produce different cubes.
 
-## Créditos e licença
+## Credits and license
 
-O interpretador de EisenScript (`src/es.rs`) é uma tradução para Rust do código do Structure Synth, de
-Mikael Hvidtfeldt Christensen, distribuído sob GPL 3; `src/mt.rs` reproduz o MTRand de Richard J. Wagner, o
-Mersenne Twister que o Structure Synth usa. O formato das cenas e a
-renderização seguem o Sunflow, de Christopher Kulla. Este projeto é distribuído sob a [GPL 3](LICENSE).
+The EisenScript interpreter (`src/es.rs`) is a Rust port of Mikael Hvidtfeldt Christensen’s
+GPL 3 Structure Synth code. The implementation in `src/mt.rs` reproduces Richard J. Wagner’s MTRand,
+the Mersenne Twister used by Structure Synth. The scene format and rendering follow Christopher Kulla’s
+Sunflow. This project is licensed under the [GPL 3](LICENSE).

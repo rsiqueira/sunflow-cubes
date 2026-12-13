@@ -27,3 +27,5 @@ main.mare [role=status] {position:absolute; bottom:calc(100% + 12px); left:0; fo
   .mare .dive button,.mare select {font-size:13px; padding:8px 10px}
 }
 @media(max-height:500px){main.mare [role=status] {display:none} .mare h1 {font-size:25px}}
+.mare #language{min-height:36px;padding:5px 6px}
+@media(max-width:480px){.mare header{gap:5px;font-size:13px;flex-wrap:wrap}.mare h1{font-size:27px}.mare small{font-size:9px}}

@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#041623">
-<title>O Abismo Algorítmico · Bestiário de Maré</title>
+<title data-pt="O Abismo Algorítmico · Bestiário de Maré">The Algorithmic Abyss · Maré Bestiary</title>
 <link rel="stylesheet" href="bestiario.css">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
 <main>
-  <canvas aria-label="Criatura em 3D. Arraste para girar, use a roda ou a pinça para aproximar."></canvas>
+  <canvas aria-label="3D creature. Drag to orbit, scroll or pinch to zoom." data-pt-aria-label="Criatura em 3D. Arraste para girar, use a roda ou a pinça para aproximar."></canvas>
   <header>
-    <a href="mare.html" title="Voltar à Maré">← Maré</a>
-    <div class="brand">O Abismo Algorítmico</div>
-    <button id="open" aria-haspopup="dialog">☷　Bestiário</button>
+    <a href="mare.html" title="Back to Maré" data-pt-title="Voltar à Maré">← Maré</a>
+    <div class="brand" data-pt="O Abismo Algorítmico">The Algorithmic Abyss</div>
+    <div class="tools"><select id="language" aria-label="Language" data-pt-aria-label="Idioma"><option value="en" lang="en">EN</option><option value="pt" lang="pt-BR">PT</option></select><button id="open" aria-haspopup="dialog" data-pt="☷　Bestiário">☷　Bestiary</button></div>
   </header>
   <section class="identity" aria-live="polite">
     <div class="eyebrow" id="label"></div>
@@ -19,28 +19,28 @@
     <div id="rule"></div>
   </section>
   <aside><span id="meters"></span><div class="gauge"></div><span>m</span></aside>
-  <p role="status">Mergulhando…</p>
+  <p role="status" data-pt="Mergulhando…">Diving…</p>
   <footer>
     <div id="field"><div id="description"></div></div>
-    <nav aria-label="Percorrer espécies">
-      <button id="prev" aria-label="Espécie anterior">←</button>
+    <nav aria-label="Browse species" data-pt-aria-label="Percorrer espécies">
+      <button id="prev" aria-label="Previous species" data-pt-aria-label="Espécie anterior">←</button>
       <div id="ticks"></div>
-      <button id="next" aria-label="Próxima espécie">→</button>
+      <button id="next" aria-label="Next species" data-pt-aria-label="Próxima espécie">→</button>
     </nav>
     <div id="actions">
-      <button id="play" aria-pressed="false">Pausar</button>
-      <button id="audio" aria-pressed="false">Ligar som</button>
-      <button id="dive" aria-pressed="false" title="Visitar as espécies em ordem de profundidade">Mergulho automático</button>
-      <button id="reset" aria-label="Restaurar câmera" title="Restaurar câmera">⟲</button>
+      <button id="play" aria-pressed="false" data-pt="Pausar">Pause</button>
+      <button id="audio" aria-pressed="false" data-pt="Ligar som">Enable sound</button>
+      <button id="dive" aria-pressed="false" title="Visit the species in order of depth" data-pt-title="Visitar as espécies em ordem de profundidade" data-pt="Mergulho automático">Automatic dive</button>
+      <button id="reset" aria-label="Reset camera" data-pt-aria-label="Restaurar câmera" title="Reset camera" data-pt-title="Restaurar câmera">⟲</button>
     </div>
   </footer>
 </main>
 <dialog aria-labelledby="title">
-  <form method="dialog"><button aria-label="Fechar">×</button></form>
-  <div class="eyebrow">Maré　/　12 espécies</div>
-  <h2 id="title">Bestiário</h2>
+  <form method="dialog"><button aria-label="Close" data-pt-aria-label="Fechar">×</button></form>
+  <div class="eyebrow" data-pt="Maré　/　12 espécies">Maré　/　12 species</div>
+  <h2 id="title" data-pt="Bestiário">Bestiary</h2>
   <div id="list"></div>
-  <p>Arraste para girar e use a roda ou a pinça para aproximar. As setas do teclado trocam de espécie. No mergulho automático, a viagem começa a 65 m e termina a 6.200 m.</p>
+  <p data-pt="Arraste para girar e use a roda ou a pinça para aproximar. As setas do teclado trocam de espécie. No mergulho automático, a viagem começa a 65 m e termina a 6.200 m.">Drag to orbit, scroll or pinch to zoom. Use the arrow keys to change species. The automatic dive starts at 65 m and ends at 6,200 m.</p>
 </dialog>
 <script type="module" src="fauna/app.js"></script>
 </html>

@@ -1,5 +1,7 @@
 # Galeria de técnicas do Sunflow Light
 
+[English](gallery.md) · **Português**
+
 [Voltar ao artigo no Postbit](https://postbit.com/@rsiqueira/sunflow-light/)
 
 Com Git e Rust instalados, prepare o projeto uma vez.

@@ -1,34 +1,34 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cubos de 2010 · Rodrigo Siqueira</title>
+<title data-pt="Cubos de 2010 · Rodrigo Siqueira">Cubes from 2010 · Rodrigo Siqueira</title>
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
 <main>
-  <header><strong>Cubos de 2010</strong><a href="https://postbit.com/@rsiqueira/cubos-de-2010/">Rodrigo Siqueira ↗</a></header>
+  <header><strong data-pt="Cubos de 2010">Cubes from 2010</strong><a href="mare.html">Maré</a><a href="https://postbit.com/@rsiqueira/cubos-de-2010/">Rodrigo Siqueira ↗</a><select id="language" aria-label="Language" data-pt-aria-label="Idioma"><option value="en" lang="en">EN</option><option value="pt" lang="pt-BR">PT</option></select></header>
   <section id="viewer">
     <div id="stage">
       <img id="photo" alt="">
-      <canvas hidden aria-label="Cena interativa. Arraste para girar e use a roda ou pinça para aproximar."></canvas>
-      <button id="full" aria-label="Tela cheia" title="Tela cheia">
+      <canvas hidden aria-label="Interactive scene. Drag to orbit, scroll or pinch to zoom." data-pt-aria-label="Cena interativa. Arraste para girar e use a roda ou pinça para aproximar."></canvas>
+      <button id="full" aria-label="Full screen" data-pt-aria-label="Tela cheia" title="Full screen" data-pt-title="Tela cheia">
         <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 6V1H6M12 1H17V6M17 12V17H12M6 17H1V12"/></svg>
       </button>
     </div>
     <div class="caption">
       <div><small id="number"></small><h1></h1></div>
-      <button id="mode">Explorar em 3D</button>
+      <button id="mode" data-pt="Explorar em 3D">Explore in 3D</button>
     </div>
     <div id="controls" hidden>
-      <button id="spin" aria-pressed="false">Giro automático</button>
+      <button id="spin" aria-pressed="false" data-pt="Giro automático">Auto-rotate</button>
       <button id="wire" aria-pressed="false">Wireframe</button>
-      <button id="floor" aria-pressed="true">Piso</button>
-      <button id="reset">Restaurar câmera</button>
-      <span>Arraste para girar · Roda ou pinça para zoom</span>
+      <button id="floor" aria-pressed="true" data-pt="Piso">Floor</button>
+      <button id="reset" data-pt="Restaurar câmera">Reset camera</button>
+      <span data-pt="Arraste para girar · Roda ou pinça para zoom">Drag to orbit · Scroll or pinch to zoom</span>
     </div>
     <div id="status" role="status"></div>
   </section>
-  <nav aria-label="Obras"></nav>
+  <nav aria-label="Works" data-pt-aria-label="Obras"></nav>
 </main>
 <script type="module" src="gallery.js"></script>
 </html>

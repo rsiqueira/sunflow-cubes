@@ -1,3 +1,5 @@
+import {english} from './english.js'
+import {locale,text} from '../language.js'
 import * as T from 'three'
 import {OrbitControls} from '../node_modules/three/examples/jsm/controls/OrbitControls.js'
 import {builders} from './species.js'
@@ -99,7 +101,7 @@ function menu(){
     const number=document.createElement('span'),meters=document.createElement('small')
     number.textContent=item.number
     number.style.color=item.color
-    meters.textContent=item.depth.toLocaleString('pt-BR')+' m'
+    meters.textContent=item.depth.toLocaleString(locale)+' m'
     card.append(number,item.name,meters)
     for(const b of [tick,card]){
       b.dataset.slug=item.slug
@@ -143,11 +145,12 @@ async function load(item){
     document.documentElement.style.setProperty('--accent',item.color)
     document.documentElement.style.setProperty('--depth',100*item.depth/6200+'%')
     $('h1').textContent=item.name
-    document.title=item.name+' · Bestiário de Maré'
-    $('#label').textContent='Espécie '+item.number+' / 12'
-    $('#rule').textContent=item.rule
-    $('#description').textContent=item.description
-    $('#meters').textContent=item.depth.toLocaleString('pt-BR')
+    document.title=item.name+text(' · Maré Bestiary',' · Bestiário de Maré')
+    $('#label').textContent=text('Species ','Espécie ')+item.number+' / 12'
+    const [rule,description]=english[item.slug]
+    $('#rule').textContent=text(rule,item.rule)
+    $('#description').textContent=text(description,item.description)
+    $('#meters').textContent=item.depth.toLocaleString(locale)
     document.querySelectorAll('[data-slug]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.slug===item.slug)))
     elapsed=time=callAt=0
     status.textContent=''
@@ -155,7 +158,7 @@ async function load(item){
     reset();resize()
   }catch(e){
     cleanup(group)
-    if(!job.signal.aborted){console.error(e);status.textContent='Falha ao abrir esta espécie. Escolha outra no bestiário.'}
+    if(!job.signal.aborted){console.error(e);status.textContent=text('Could not load this species. Choose another in the bestiary.','Falha ao abrir esta espécie. Escolha outra no bestiário.')}
   }
 }
 const eye=new T.Vector3(),look=new T.Vector3()
@@ -202,7 +205,7 @@ function running(){
   previous=performance.now()
   renderer.setAnimationLoop(run?tick:null)
   sound?.enable(run&&audible)
-  $('#play').textContent=playing?'Pausar':'Animar'
+  $('#play').textContent=playing?text('Pause','Pausar'):text('Play','Animar')
   $('#play').setAttribute('aria-pressed',String(playing))
   $('#dive').setAttribute('aria-pressed',String(auto))
 }
@@ -210,7 +213,7 @@ function toggleDive(value){
   if(auto&&!value&&active?.index===6)reset()
   auto=value
   if(value)playing=true
-  $('#dive').textContent=value?'Parar mergulho':'Mergulho automático'
+  $('#dive').textContent=value?text('Stop dive','Parar mergulho'):text('Automatic dive','Mergulho automático')
   running()
 }
 function step(dir){select(catalog[(entry.index+dir+catalog.length)%catalog.length])}
@@ -227,9 +230,9 @@ $('#audio').onclick=()=>{
     audible=!audible;callAt=0
     if(audible)playing=true
     $('#audio').setAttribute('aria-pressed',String(audible))
-    $('#audio').textContent=audible?'Som ligado':'Ligar som'
+    $('#audio').textContent=audible?text('Sound on','Som ligado'):text('Enable sound','Ligar som')
     running()
-  }catch{status.textContent='Áudio indisponível.'}
+  }catch{status.textContent=text('Audio unavailable.','Áudio indisponível.')}
 }
 controls.addEventListener('start',()=>{if(auto)toggleDive(false)})
 controls.addEventListener('change',()=>{

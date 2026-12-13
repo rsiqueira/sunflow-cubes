@@ -1,13 +1,14 @@
+import {locale,text} from './language.js'
 const works = [
-  ['master-cube-caos-40','Master Cube · Caos 40',0],
+  ['master-cube-caos-40',text('Master Cube · Chaos 40','Master Cube · Caos 40'),0],
   ['master-sphere','Master Sphere',1],
   ['spiral-mandala','Spiral Mandala',1],
   ['spiral-forest','Spiral Forest',1],
   ['binary-kite','Binary Kite',-1],
-  ['kite-frontal','Binary Kite · Frontal',-1],
+  ['kite-frontal',text('Binary Kite · Front view','Binary Kite · Frontal'),-1],
   ['kite-3x3','Binary Kite · 3×3',-1],
   ['kite-ss','Binary Kite · Structure Synth',-1],
-  ['kite-reflexo','Binary Kite · Reflexo',-1]
+  ['kite-reflexo',text('Binary Kite · Reflection','Binary Kite · Reflexo'),-1]
 ]
 const imagePath = id => './data/'+id+(id.startsWith('kite-') ? '.png' : '.jpg')
 const $ = selector => document.querySelector(selector)
@@ -24,7 +25,7 @@ function select(i) {
   $('h1').textContent = title
   $('#number').textContent = [i+1,works.length].map(n => String(n).padStart(2,'0')).join(' / ')
   $('#status').textContent = ''
-  mode.textContent = 'Explorar em 3D'
+  mode.textContent = text('Explore in 3D','Explorar em 3D')
   mode.disabled = photo.hidden = false
   canvas.hidden = $('#controls').hidden = true
   document.querySelectorAll('nav button').forEach((button,j) => button.ariaCurrent = String(i===j))
@@ -45,7 +46,7 @@ selectHash()
 mode.onclick = async () => {
   if (active) return select(current)
   mode.disabled = true
-  mode.textContent = 'Carregando…'
+  mode.textContent = text('Loading…','Carregando…')
   pending = new AbortController()
   const {signal} = pending
   const [id,,floorIndex] = works[current]
@@ -56,8 +57,8 @@ mode.onclick = async () => {
     canvas.hidden = $('#controls').hidden = false
     mode.disabled = false
     photo.hidden = true
-    mode.textContent = 'Ver fotografia'
-    $('#number').textContent += ' · '+active.count.toLocaleString('pt-BR')+' peças'
+    mode.textContent = text('View render','Ver fotografia')
+    $('#number').textContent += ' · '+active.count.toLocaleString(locale)+text(' objects',' peças')
     $('#floor').hidden = floorIndex < 0
     for (const name of ['spin','floor','wire']) {
       const button = $('#'+name)
@@ -72,7 +73,7 @@ mode.onclick = async () => {
     if (signal.aborted) return
     console.error(error)
     select(current)
-    $('#status').textContent = 'Não foi possível abrir a cena. Verifique a conexão e o suporte a WebGL 2.'
+    $('#status').textContent = text('Could not load the scene. Check your connection and WebGL 2 support.','Não foi possível abrir a cena. Verifique a conexão e o suporte a WebGL 2.')
   }
 }
 $('#reset').onclick = () => {

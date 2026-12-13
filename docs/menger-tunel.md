@@ -1,5 +1,7 @@
 # Por dentro da esponja de Menger
 
+[English](menger-tunnel.md) · **Português**
+
 ![Paredes perfuradas da esponja de Menger vistas de dentro, com céu azul ao fundo](img/novo-menger-tunel.jpg)
 
 Esta é a receita da [imagem publicada no Postbit](https://postbit.com/@rsiqueira/sunflow-light/).

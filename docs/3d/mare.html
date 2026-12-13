@@ -1,23 +1,23 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Maré · Binary Kite</title>
 <link rel="stylesheet" href="mare.css">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
 <main class="mare">
-<canvas aria-label="Binary Kite nadando em água azul"></canvas>
-<header><div><small>BINARY KITE</small><h1>Maré</h1></div><a href="bestiario.html">Bestiário ↗</a><a href="./#kite-reflexo">Galeria ↗</a></header>
+<canvas aria-label="Binary Kite swimming in blue water" data-pt-aria-label="Binary Kite nadando em água azul"></canvas>
+<header><div><small>BINARY KITE</small><h1>Maré</h1></div><a href="bestiario.html" data-pt="Bestiário ↗">Bestiary ↗</a><a href="./#kite-reflexo" data-pt="Galeria ↗">Gallery ↗</a><select id="language" aria-label="Language" data-pt-aria-label="Idioma"><option value="en" lang="en">EN</option><option value="pt" lang="pt-BR">PT</option></select></header>
 <div class="dive">
-<span role="status">Carregando…</span>
-<select aria-label="Criaturas" disabled>
-  <option value="school">Cardume</option>
+<span role="status" data-pt="Carregando…">Loading…</span>
+<select aria-label="Creatures" data-pt-aria-label="Criaturas" disabled>
+  <option value="school" data-pt="Cardume">School</option>
   <option value="solo">Original</option>
-  <option value="long">Tentáculos longos</option>
+  <option value="long" data-pt="Tentáculos longos">Long tentacles</option>
 </select>
-<label>Superfície <input type="range" aria-label="Profundidade" min="0" max="100" value="42" disabled> Abismo</label>
-<button type="button" data-sound aria-pressed="false" disabled>Ligar som</button>
-<footer><button disabled>Pausar</button></footer>
+<label><span data-pt="Superfície">Surface</span> <input type="range" aria-label="Depth" data-pt-aria-label="Profundidade" min="0" max="100" value="42" disabled> <span data-pt="Abismo">Abyss</span></label>
+<button type="button" data-sound aria-pressed="false" disabled data-pt="Ligar som">Enable sound</button>
+<footer><button disabled data-pt="Pausar">Pause</button></footer>
 </div>
 </main>
 <script type="module" src="mare.js"></script>

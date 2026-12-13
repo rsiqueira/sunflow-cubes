@@ -1,5 +1,7 @@
 # O Abismo Algorítmico
 
+[English](bestiary.md) · **Português**
+
 [Entrar no bestiário em 3D](https://postbit.com/static/cubos/bestiario.html) · [Voltar à Maré](https://postbit.com/static/cubos/mare.html)
 
 Selecione uma imagem para abrir a criatura. Arraste para girar e use a roda

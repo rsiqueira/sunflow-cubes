@@ -1,3 +1,4 @@
+import {text} from './language.js'
 import * as T from 'three'
 import {OrbitControls} from './node_modules/three/examples/jsm/controls/OrbitControls.js'
 import {oceanSound} from './mare-sound.js'
@@ -123,8 +124,8 @@ async function start(root) {
   const original = scene.getObjectByName('boxes')
   original.material.side = T.FrontSide
   const move = swimmer(original)
-  const solo = !root.querySelector('select')
-  const mode = root.querySelector('select')
+  const solo = !root.querySelector('.dive select')
+  const mode = root.querySelector('.dive select')
   const depth = root.querySelector('input')
   const sound = root.querySelector('[data-sound]')
   let audio, audible=false, light=.58, family
@@ -247,7 +248,7 @@ async function start(root) {
   }
   function play(value) {
     playing=value
-    button.textContent=value?'Pausar':'Animar'
+    button.textContent=value?text('Pause','Pausar'):text('Play','Animar')
     last=performance.now()
     const active=value && visible && !document.hidden
     renderer.setAnimationLoop(active?frame:null)
@@ -272,18 +273,18 @@ async function start(root) {
         audio ??= oceanSound()
         audible=!audible
         sound.setAttribute('aria-pressed',String(audible))
-        sound.textContent=audible?'Som ligado':'Ligar som'
+        sound.textContent=audible?text('Sound on','Som ligado'):text('Enable sound','Ligar som')
         play(playing || audible)
         pose(true)
       } catch {
-        status.textContent='Áudio indisponível neste navegador.'
+        status.textContent=text('Audio is unavailable in this browser.','Áudio indisponível neste navegador.')
       }
     }
     mode.disabled=depth.disabled=sound.disabled=false
   }
   button.onclick=()=>play(!playing)
   button.disabled=false
-  status.textContent='Arraste para girar · Roda ou pinça para zoom'
+  status.textContent=text('Drag to orbit · Scroll or pinch to zoom','Arraste para girar · Roda ou pinça para zoom')
   pose(true)
   draw()
   play(!matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -291,7 +292,7 @@ async function start(root) {
 function mount(root) {
   start(root).catch(e=>{
     console.error(e)
-    root.querySelector('[role=status]').textContent='Não foi possível abrir a cena em WebGL 2.'
+    root.querySelector('[role=status]').textContent=text('Could not open the WebGL 2 scene.','Não foi possível abrir a cena em WebGL 2.')
   })
 }
 

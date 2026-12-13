@@ -1,0 +1,187 @@
+# Sunflow Light rendering gallery
+
+**English** · [Português](galeria.md)
+
+[Read the article on Postbit (Portuguese)](https://postbit.com/@rsiqueira/sunflow-light/)
+
+With Git and Rust installed, set up the project once.
+
+```sh
+git clone https://github.com/rsiqueira/sunflow-light.git
+cd sunflow-light
+cargo build --release
+```
+
+Run each command from the repository root. The `.es` files contain Structure Synth rules.
+A `.sc` file specifies objects, materials, lighting and camera. Some scenes use the Rust
+`kite` generator directly. The [demo script](../tools/demos.sh) accepts the section names
+below, so you can run a single scene with a command such as `sh tools/demos.sh observatorio`.
+
+## caos-40
+
+**Master Cube · Chaos 40** · [Source](../exemplos/Master%20Cube%20chaos-40.es)
+
+<img src="img/master-cube-caos-40.jpg" width="480" alt="Master Cube · Chaos 40">
+
+```sh
+target/release/sunflow-light render "exemplos/Master Cube chaos-40.es" --size 1920x1080 \
+  --eye -1.0436 5.41484 -1.30581 --look 5.10415 -11.7233 7.24862 \
+  --up .17213 -.390217 -.90449 --fov 55.1814 -o renders/demos/caos-40.png
+```
+
+## menger-tunel
+
+**Inside the Menger sponge** · [Source](../exemplos/novos/menger.es)
+
+<img src="img/novo-menger-tunel.jpg" width="480" alt="Inside the Menger sponge">
+
+```sh
+target/release/sunflow-light render exemplos/novos/menger.es --eye 0.38 0.40 0.47 --look 1.0 0.58 0.42 --up 0 0 1 \
+  --fov 72 --sun 160 25 --sun-size 1 --light-samples 12 --bounces 2 -o renders/demos/menger-tunel.png
+```
+
+## cidade
+
+**City** · [Source](../exemplos/novos/cidade.es)
+
+<img src="img/novo-cidade.jpg" width="480" alt="City">
+
+```sh
+target/release/sunflow-light render exemplos/novos/cidade.es --az -40 --el 24 --zoom 1.8 \
+  --sun 120 30 --material "#d4ecff=glass" --dof 2 --bounces 1 --light-samples 8 -o renders/demos/cidade.png
+```
+
+## menger
+
+**Menger sponge exterior** · [Source](../exemplos/novos/menger.es)
+
+<img src="img/novo-menger.jpg" width="480" alt="Menger sponge exterior">
+
+```sh
+target/release/sunflow-light render exemplos/novos/menger.es --eye 2.4 -1.6 2.1 --look 0.5 0.5 0.5 --up 0 0 1 --fov 30 \
+  --sun 120 30 --sun-size 1 --dof 1 --light-samples 8 --bounces 1 -o renders/demos/menger.png
+```
+
+## fosca
+
+**Matte porcelain** · [Source](../exemplos/novos/porcelana.es)
+
+<img src="img/fosca.png" width="480" alt="Matte porcelain">
+
+```sh
+target/release/sunflow-light render exemplos/novos/porcelana.es --eye 1 -8.6 3.6 --look .5 .5 .8 --up 0 0 1 \
+  --fov 41 --sun 125 35 --sun-size 7 --light-samples 8 --bounces 1 --size 1280x720 -o renders/demos/fosca.png
+```
+
+## porcelana
+
+**Shiny Diffuse** · [Source](../exemplos/novos/porcelana.es)
+
+<img src="img/porcelana.png" width="480" alt="Shiny Diffuse">
+
+```sh
+target/release/sunflow-light render exemplos/novos/porcelana.es --eye 1 -8.6 3.6 --look .5 .5 .8 --up 0 0 1 \
+  --fov 41 --sun 125 35 --sun-size 7 --light-samples 8 --bounces 1 --size 1280x720 \
+  --material '#405467=shiny:0.7' --material '#ed925c=shiny:0.35' \
+  --material '#8bc6bd=shiny:0.42' --material '#ece5d1=shiny:0.25' -o renders/demos/porcelana.png
+```
+
+## observatorio
+
+**Observatory** · [Source](../exemplos/novos/observatorio.sc)
+
+<img src="img/observatorio.png" width="480" alt="Observatory">
+
+```sh
+target/release/sunflow-light render exemplos/novos/observatorio.sc -o renders/demos/observatorio.png
+```
+
+## vitrais
+
+**Stained glass** · [Source](../exemplos/novos/vitrais.es)
+
+<img src="img/vitrais.png" width="600" alt="Light passes through colored glass panels and a sphere magnifies the coral panel.">
+
+The color before `=glass` selects the objects and tints the transmitted light.
+The number after `glass:` is the refractive index. Change just the largest sphere’s
+index from `1.52` to `1.0` and watch how the panels appear through it.
+The renderer computes refraction and Fresnel reflections. For shadows, it estimates
+transmission along straight rays, without focusing light into caustics.
+
+```sh
+target/release/sunflow-light render exemplos/novos/vitrais.es --eye 4 -10 5 --look .36 .55 1.83 --up 0 0 1 --fov 46 \
+  --material '#41c5d9=glass:1.51' --material '#ffc34e=glass:1.51' \
+  --material '#ff7151=glass:1.51' --material '#f4fcff=glass:1.52' \
+  --sun 135 34 --sun-size 7 --sun-power 2.7 --exposure .42 --zenith '#154381' --horizon '#adc4da' \
+  --bounces 1 --aa 6 --light-samples 9 --size 1920x1200 -o renders/demos/vitrais.png
+```
+
+## kite-4k
+
+**Depth of field** · [Source](../src/kite.rs)
+
+<img src="img/novo-kite-4k.jpg" width="480" alt="Depth of field">
+
+```sh
+target/release/sunflow-light kite --grid 32 --length 400 --size 3840x2160 --dof 1 -o renders/demos/kite-4k.png
+```
+
+## dupla
+
+**Pair** · [Source](../exemplos/novos/dupla.es)
+
+<img src="img/dupla.png" width="480" alt="Pair">
+
+```sh
+target/release/sunflow-light render exemplos/novos/dupla.es --eye -32 .5 .5 --look 0 .5 .5 --up 0 0 1 \
+  --fov 41 --size 1920x1440 --seed 14 --bg '#999999' --linear --grain .32 --ao .5 -o renders/demos/dupla.png
+```
+
+## ascensao
+
+**Ascent** · [Source](../exemplos/novos/ascensao.es)
+
+<img src="img/ascensao.png" width="480" alt="Ascent">
+
+```sh
+target/release/sunflow-light render exemplos/novos/ascensao.es --eye -32 .5 .5 --look 0 .5 .5 --up 0 0 1 \
+  --fov 49 --size 1600x1520 --seed 28 --bg '#bbbbbb' --linear --grain .38 --ao .5 -o renders/demos/ascensao.png
+```
+
+## kite-3x3-textura
+
+[Full resolution](img/kite-3x3-textura.png) · [Compare with the original](3d/data/kite-3x3.png)
+
+<img src="img/kite-3x3-textura.png" width="720" alt="Nine ribbons of stone-textured cubes against a blue gradient">
+
+The [Rust generator](../src/kite.rs) keeps the same seed, nine ribbons and framing as the original 3 × 3.
+Side lighting separates the faces. The base stays in focus and the distant tips soften slightly.
+
+```sh
+target/release/sunflow-light kite --grid 3 --seed 6 --length 32 --twist 15 --freq-across .29 \
+  --freq-along .055 --end-scale .16 --ramp 3 --eye -10 -8 6 --look 5 1 .5 --fov 49 \
+  --texture .38 72 --bg '#94bdcb' --bg-bottom '#102c40' --sun -46 44 --sun-size 28 \
+  --sun-power 2.25 --zenith '#a4bdd5' --exposure .54 --dof .43 --focus 14 \
+  --size 2400x1600 --aa 5 --light-samples 9 --bounces 1 \
+  -o renders/demos/kite-3x3-textura.png
+```
+
+In `--texture .38 72`, the first number sets intensity from 0 to 1. The second sets the noise
+frequency per scene unit. Increase it for a finer grain. The pattern varies in three dimensions
+and modulates the diffuse color before lighting. The geometry stays smooth.
+
+The backdrop fades from `--bg` at the top to `--bg-bottom` at the bottom. These colors leave sky
+lighting unchanged. Omit `--dof .43` to keep the tips as sharp as the front.
+
+## kite-reflexo
+
+**Reflection** · [Source](../src/kite.rs)
+
+<img src="3d/data/kite-reflexo.png" width="480" alt="Reflection">
+
+```sh
+target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .99 --white .46 \
+  --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 \
+  --eye -13.076 29.544 29.691 --look 12.076 9.664 5.771 --up .41756 -.43293 .79889 \
+  --fov 48 --floor -9 --linear --bg '#f9f9f9' --size 1280x1920 --aa 6 --ao .75 -o renders/demos/kite-reflexo.png
+```

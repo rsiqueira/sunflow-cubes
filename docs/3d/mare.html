@@ -3,19 +3,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Maré · Binary Kite</title>
-<style>
-body {margin:0; background:#031a28; color:#e8fafc; font:15px system-ui,sans-serif}
-canvas {display:block; width:100%; height:100dvh; touch-action:none; cursor:grab}
-header,footer {position:fixed; display:flex; align-items:center; gap:16px; left:4vw; right:4vw; justify-content:space-between; text-shadow:0 1px 5px #001822}
-header {top:4vh} footer {bottom:4vh}
-a,button {color:inherit; text-decoration:none}
-button {border:1px solid #bdecf888; border-radius:24px; padding:10px 22px; font:inherit; background:#03223388; cursor:pointer}
-small {letter-spacing:.2em; font-size:11px}
-h1 {font:normal 36px Georgia,serif; margin:0}
-</style>
+<link rel="stylesheet" href="mare.css">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<main class="mare">
 <canvas aria-label="Binary Kite nadando em água azul"></canvas>
 <header><div><small>BINARY KITE</small><h1>Maré</h1></div><a href="./#kite-reflexo">Galeria ↗</a></header>
-<footer><span role="status">Carregando…</span><button disabled>Pausar</button></footer>
+<div class="dive">
+<span role="status">Carregando…</span>
+<select aria-label="Criaturas" disabled>
+  <option value="school">Cardume</option>
+  <option value="solo">Original</option>
+  <option value="long">Tentáculos longos</option>
+</select>
+<label>Superfície <input type="range" aria-label="Profundidade" min="0" max="100" value="42" disabled> Abismo</label>
+<button type="button" data-sound aria-pressed="false" disabled>Ligar som</button>
+<footer><button disabled>Pausar</button></footer>
+</div>
+</main>
 <script type="module" src="mare.js"></script>
 </html>

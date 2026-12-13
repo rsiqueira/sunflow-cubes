@@ -178,11 +178,25 @@ semente que define a geometria. Para comparar, retire `--grain` e seu valor.
 
 #### Maré
 
+[Ver o cardume](docs/3d/mare-school.jpg) · [Ver os tentáculos longos](docs/3d/mare-long.jpg)
+
 Com o servidor da [galeria local](#explorar-em-3d) em execução, abra
 [Maré](http://127.0.0.1:8310/3d/mare.html). A animação WebGL usa as 100 fitas da
 cena Reflexo. Uma onda percorre cada fita da base à ponta. A câmera acompanha a
 estrutura, enquanto as partículas em suspensão se deslocam ao redor dela.
-Arraste para girar ou pause para observar as curvas.
+Arraste para girar, use a roda ou a pinça para aproximar e pause para observar as curvas.
+
+Em **Cardume**, o adulto nada com uma criatura de 218 elos por fita, outra com
+grade de 5 × 5 e um filhote de 10 × 10 a 34% da escala do adulto. Selecione
+**Original** ou **Tentáculos longos** para acompanhar uma delas de perto.
+O controle **Superfície – Abismo** muda a iluminação e a névoa. Os raios de luz
+são desenhados na textura de fundo ao mudar a profundidade.
+
+**Ligar som** inicia a paisagem sonora em estéreo. A Web Audio API sintetiza
+a correnteza, as bolhas e os chamados das criaturas no navegador. A água fica
+mais abafada em profundidade, e o filhote responde quando passa perto.
+O som começa desligado e acompanha a pausa da animação.
+[Ouça uma amostra de 32 segundos em estéreo](docs/3d/mare.mp3).
 
 ## Sol, vidro e desfoque
 

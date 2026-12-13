@@ -41,7 +41,15 @@
     "t": "p",
     "c": [
      {
-      "s": "Aqui estão 32 delas: as cenas que exportei na época e alguns scripts que nunca tinham passado pelo Sunflow."
+      "s": "Aqui estão 36 imagens, entre elas as cenas que exportei na época, alguns scripts que nunca tinham passado pelo Sunflow e quatro novas variações do Binary Kite."
+     }
+    ]
+   },
+   {
+    "t": "p",
+    "c": [
+     {
+      "s": "Escolha “Explorar em 3D” em qualquer uma das 36 imagens. Arraste para girar e use a roda do mouse ou dois dedos para aproximar. Para ver a estrutura por baixo, experimente ocultar o piso. “Ver imagem” traz de volta o render original."
      }
     ]
    },
@@ -346,6 +354,135 @@
     "file": "binary-kite-de-perto.jpg",
     "alt": "De perto, uma parede de cubos brancos e pretos se curva e se desfaz em fitas ao fundo.",
     "cap": "Binary Kite · De perto"
+   },
+   {
+    "t": "img",
+    "file": "binary-kite-frontal.jpg",
+    "alt": "Uma grade de 16 por 16 cubos vista de frente, com fitas curvas que se abrem em leque atrás dela.",
+    "cap": "Binary Kite · Frontal"
+   },
+   {
+    "t": "img",
+    "file": "binary-kite-33.jpg",
+    "alt": "Nove fitas de cubos saem de uma grade de três por três e se curvam para a direita.",
+    "cap": "Binary Kite · 3×3"
+   },
+   {
+    "t": "img",
+    "file": "binary-kite-structure-synth.jpg",
+    "alt": "Vista em perspectiva de um bloco quadriculado com cubos contornados de preto e fitas que se abrem à direita.",
+    "cap": "Binary Kite · Structure Synth"
+   },
+   {
+    "t": "img",
+    "file": "binary-kite-reflexo.jpg",
+    "alt": "Cem fitas afiladas se curvam para cima e para a esquerda sobre um piso que reflete os cubos em preto e branco.",
+    "cap": "Binary Kite · Reflexo"
+   },
+   {
+    "t": "h",
+    "l": 2,
+    "c": [
+     {
+      "s": "O código"
+     }
+    ]
+   },
+   {
+    "t": "p",
+    "c": [
+     {
+      "s": "O programa que gerou estas imagens se chama sunflow-light e está no GitHub, com código aberto (GPL 3): "
+     },
+     {
+      "s": "github.com/rsiqueira/sunflow-light",
+      "a": "https://github.com/rsiqueira/sunflow-light"
+     },
+     {
+      "s": ". Ele entende os dois formatos daquela época:"
+     }
+    ]
+   },
+   {
+    "t": "list",
+    "o": false,
+    "items": [
+     [
+      {
+       "s": ".es",
+       "m": [
+        "b"
+       ]
+      },
+      {
+       "s": " (EisenScript) é o programa do Structure Synth: regras que chamam a si mesmas, e cada chamada move, gira, encolhe e muda a cor do que vem depois."
+      }
+     ],
+     [
+      {
+       "s": ".sc",
+       "m": [
+        "b"
+       ]
+      },
+      {
+       "s": " é a cena que o Structure Synth exportava para o Sunflow, com a câmera e os cubos já calculados. A do Master Cube tem 4.682 cubos em quase 75 mil linhas."
+      }
+     ]
+    ]
+   },
+   {
+    "t": "p",
+    "c": [
+     {
+      "s": "Este é o script inteiro do Master Cube · Caos 40:"
+     }
+    ]
+   },
+   {
+    "t": "code",
+    "text": "set maxdepth 9\n\n// floor\n{z 1 s 280 280 1 color #ffffff } box\n\n{hue 18 sat 0.7 } R1\n\nrule R1 {\n  { x  1 y 0 z 0.25 rz 30 s 0.5 sat 0.7 hue 10} R1\n  { x -1 y 0 z 0.25 rz 30 s 0.5 sat 0.7 hue 10} R1\n  { x 0 y  1 z 0.25 rz 30 s 0.5 sat 0.7 hue 10} R1\n  { x 0 y -1 z 0.25 rz 30 s 0.5 sat 0.7 hue 10} R1\n\n  { x 1 y -1 z 0.25 rz 35 s 0.5 sat 0.7 hue 10} R1\n  { x -1 y -1 z 0.25 rz -35 s 0.5 sat 0.7 hue 10} R1\n  { x 1 y 1 z 0.25 rz -35 s 0.5 sat 0.7 hue 10} R1\n  { x -1 y 1 z 0.25 rz 35 s 0.5 sat 0.7 hue 10} R1\n\n   box\n}"
+   },
+   {
+    "t": "p",
+    "c": [
+     {
+      "s": "Cada cubo desenha a si mesmo ("
+     },
+     {
+      "s": "box",
+      "m": [
+       "c"
+      ]
+     },
+     {
+      "s": ") e cria oito filhos com metade do tamanho, deslocados para os lados e um pouco para cima, girados e com a cor alterada. A regra se repete até o limite do Structure Synth: 4.682 cubos, contando o piso. Com "
+     },
+     {
+      "s": "rz 0",
+      "m": [
+       "c"
+      ]
+     },
+     {
+      "s": " em todos os filhos sai a grade ordenada do primeiro Master Cube; com um ângulo diferente em cada filho, o caos."
+     }
+    ]
+   },
+   {
+    "t": "p",
+    "c": [
+     {
+      "s": "Para experimentar o código, veja "
+     },
+     {
+      "s": "Como trouxe meus fractais de 2010 para o Rust com o sunflow-light",
+      "a": "https://postbit.com/@rsiqueira/sunflow-light/"
+     },
+     {
+      "s": ". Lá mostro como gerar um PNG, mudar o ângulo da câmera e explorar cenas novas com sol, vidro e profundidade de campo."
+     }
+    ]
    },
    {
     "t": "p",

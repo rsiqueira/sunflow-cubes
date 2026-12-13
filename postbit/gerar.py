@@ -34,7 +34,8 @@ blocos = [
       'ajuda do Claude, reescrevi em Rust só o que essas cenas usam: o leitor das cenas do Sunflow, um interpretador de '
       'EisenScript que gera os mesmos cubos que o Structure Synth gerava e o renderizador. Comparadas às imagens de '
       '2010, as novas diferem em média 2 tons em 255 por pixel: são as mesmas imagens.'),
-    p('Aqui estão 32 delas: as cenas que exportei na época e alguns scripts que nunca tinham passado pelo Sunflow.'),
+    p('Aqui estão 36 imagens, entre elas as cenas que exportei na época, alguns scripts que nunca tinham passado pelo Sunflow e quatro novas variações do Binary Kite.'),
+    p('Escolha “Explorar em 3D” em qualquer uma das 36 imagens. Arraste para girar e use a roda do mouse ou dois dedos para aproximar. Para ver a estrutura por baixo, experimente ocultar o piso. “Ver imagem” traz de volta o render original.'),
 
     h('Do cubo mestre ao caos'),
     p('Todas partem da mesma regra: um cubo com cubos menores ao redor, que por sua vez têm os seus, nove gerações '
@@ -124,6 +125,16 @@ blocos = [
     img('kite-close.png', 'Binary Kite · De perto',
         'De perto, uma parede de cubos brancos e pretos se curva e se desfaz em fitas ao fundo.'),
 
+    img('kite-frontal.png', 'Binary Kite · Frontal',
+        'Uma grade de 16 por 16 cubos vista de frente, com fitas curvas que se abrem em leque atrás dela.'),
+    img('kite-3x3.png', 'Binary Kite · 3×3',
+        'Nove fitas de cubos saem de uma grade de três por três e se curvam para a direita.'),
+    img('kite-ss.png', 'Binary Kite · Structure Synth',
+        'Vista em perspectiva de um bloco quadriculado com cubos contornados de preto e fitas que se abrem à direita.'),
+    img('kite-reflexo.png', 'Binary Kite · Reflexo',
+        'Cem fitas afiladas se curvam para cima e para a esquerda sobre um piso que reflete os cubos em preto e branco.'),
+
+    *json.loads((RAIZ / 'postbit/codigo.json').read_text()),
     p('Outras séries estão na ', ('Galeria de fractais', BASE + 'galeria-de-fractais/'), '.'),
 ]
 
@@ -143,10 +154,12 @@ nomes = [n for _, n in imagens]
 assert len(nomes) == len(set(nomes)), 'nome repetido'
 for arq, nome in imagens:
     dest = SAIDA / nome
-    origem = FONTE / arq
+    origem = RAIZ / 'docs/3d/data' / arq
+    if not origem.is_file():
+        origem = FONTE / arq
     assert origem.stat().st_size > 10_000, f'render vazio: {arq}'
     if not dest.exists() or dest.stat().st_mtime < origem.stat().st_mtime:
-        subprocess.run(['convert', str(origem), '-resize', '1600x', '-strip', '-sampling-factor', '4:2:0',
+        subprocess.run(['convert', str(origem), '-resize', '1600x>', '-strip', '-sampling-factor', '4:2:0',
                         '-quality', '88', str(dest)], check=True)
 (SAIDA / 'post.json').write_text(json.dumps(post, ensure_ascii=False, indent=1) + '\n')
 print(len(imagens), 'imagens,', sum((SAIDA / n).stat().st_size for n in nomes) // 1024, 'KB')

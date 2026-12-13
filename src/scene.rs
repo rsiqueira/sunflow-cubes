@@ -26,6 +26,111 @@ pub enum Material {
     Diffuse { color: V3 },
     /// Objeto sem shader válido: sai preto.
     Black,
+    /// Shader `glass` do Sunflow: refrata com índice `eta`; `color` tinge a luz que atravessa.
+    Glass { color: V3, eta: f64 },
+    /// Shader `mirror` do Sunflow: reflete, multiplicando por `color`.
+    Mirror { color: V3 },
+}
+
+impl Material {
+    /// Cor difusa usada pela iluminação com sol e céu (o `bright` do amb-occ vira o albedo).
+    pub fn albedo(&self) -> V3 {
+        let c = match *self {
+            Material::AmbOcc { bright, .. } => bright,
+            Material::Diffuse { color } => color,
+            _ => v3(0.0, 0.0, 0.0),
+        };
+        // albedo 1 faz a luz rebater sem perda: limita a 0.9 mantendo a tonalidade
+        let m = c.x.max(c.y).max(c.z);
+        if m > 0.9 {
+            c * (0.9 / m)
+        } else {
+            c
+        }
+    }
+
+    pub fn is_transparent(&self) -> bool {
+        matches!(self, Material::Glass { .. })
+    }
+
+    /// Cor do material em 8 bits como o script a definiu (para `--material #rrggbb=...`).
+    pub fn hex(&self) -> Option<[u8; 3]> {
+        let to8 = |c: f64| (c.clamp(0.0, 1.0) * 255.0).round() as u8;
+        match *self {
+            Material::AmbOcc { bright, .. } => Some([to8(bright.x), to8(bright.y), to8(bright.z)]),
+            Material::Diffuse { color } => Some([
+                to8(linear_to_srgb(color.x)),
+                to8(linear_to_srgb(color.y)),
+                to8(linear_to_srgb(color.z)),
+            ]),
+            _ => None,
+        }
+    }
+}
+
+/// Iluminação com sol e céu (como a luz `sunsky` do Sunflow, simplificada) e luz rebatida.
+#[derive(Clone, Debug)]
+pub struct Light {
+    /// "Para cima" do céu.
+    pub up: V3,
+    /// Direção para o sol (normalizada).
+    pub sun_dir: V3,
+    /// Cor e força do sol.
+    pub sun: V3,
+    /// Cosseno do raio angular do disco do sol (sombras suaves).
+    pub sun_cos: f64,
+    pub zenith: V3,
+    pub horizon: V3,
+    pub ground: V3,
+    /// Rebatidas difusas depois do primeiro ponto.
+    pub bounces: u32,
+    /// Raios de luz rebatida no primeiro ponto visível.
+    pub samples: u32,
+    pub exposure: f64,
+}
+
+/// "#rrggbb" (como na tela) para linear; só para constantes válidas.
+pub fn hex(s: &str) -> V3 {
+    let h = s.trim_start_matches('#');
+    let p = |i: usize| srgb_to_linear(u8::from_str_radix(&h[i..i + 2], 16).unwrap_or(0) as f64 / 255.0);
+    v3(p(0), p(2), p(4))
+}
+
+impl Light {
+    /// Sol e céu com as cores padrão.
+    pub fn sunsky(up: V3, sun_dir: V3) -> Light {
+        Light {
+            up: up.norm(),
+            sun_dir: sun_dir.norm(),
+            sun: hex("#fff0d8") * 3.0,
+            sun_cos: (3.0f64.to_radians() * 0.5).cos(),
+            zenith: hex("#7fa8e6"),
+            horizon: hex("#cfdaec"),
+            ground: hex("#8a8580"),
+            bounces: 2,
+            samples: 16,
+            exposure: 0.6,
+        }
+    }
+
+    pub fn sky(&self, d: V3) -> V3 {
+        let t = d.dot(self.up);
+        if t >= 0.0 {
+            let k = t.sqrt();
+            self.horizon * (1.0 - k) + self.zenith * k
+        } else {
+            let k = (-t).sqrt().min(1.0);
+            self.horizon * (1.0 - k) + self.ground * k
+        }
+    }
+}
+
+/// Lente fina (câmera `thinlens` do Sunflow): raio da abertura e distância de foco
+/// (None: foca no que estiver no centro da imagem).
+#[derive(Clone, Copy, Debug)]
+pub struct Lens {
+    pub radius: f64,
+    pub focus: Option<f64>,
 }
 
 #[derive(Clone, Debug)]
@@ -64,6 +169,8 @@ pub struct Scene {
     /// Céu com gradiente (não existe no Sunflow): direção "para cima" e quanto o horizonte/baixo
     /// escurece (0 = AO uniforme, como no Sunflow).
     pub sky: Option<(V3, f64)>,
+    pub light: Option<Light>,
+    pub lens: Option<Lens>,
 }
 
 impl Default for Scene {
@@ -83,6 +190,8 @@ impl Default for Scene {
             meshes: Vec::new(),
             prims: Vec::new(),
             sky: None,
+            light: None,
+            lens: None,
         }
     }
 }

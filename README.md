@@ -23,8 +23,9 @@ composições que fiz em 2010 com essas duas ferramentas. As imagens estão em
 </tr>
 </table>
 
-Não é um Sunflow completo. Faz só o que essas cenas usam: cubos, esferas e triângulos, oclusão de ambiente
-(o shader `amb-occ`), câmera pinhole, filtro Mitchell e saída em sRGB. Comparadas aos PNGs que o Sunflow gerou
+Não é um Sunflow completo. Faz o que essas cenas usam: cubos, esferas e triângulos, oclusão de ambiente
+(o shader `amb-occ`), câmera pinhole, filtro Mitchell e saída em sRGB. Para cenas novas, também tem sol e
+céu, vidro, espelho e profundidade de campo (veja [Sol, vidro e desfoque](#sol-vidro-e-desfoque)). Comparadas aos PNGs que o Sunflow gerou
 em 2010, as imagens diferem em média 2 tons em 255 por pixel, que é o ruído da oclusão.
 
 ## Os dois formatos
@@ -99,10 +100,33 @@ BinaryKite do Structure Synth e na
 Para conferir a reprodução: `cubos compare a.png b.png --diff d.png` mede a diferença entre duas imagens, e
 `cubos es-vs-sc x.es x.sc` compara os cubos gerados pelo script com os de uma exportação.
 
+## Sol, vidro e desfoque
+
+Além da oclusão de ambiente de 2010, o `cubos` tem três recursos para cenas novas:
+
+- **Sol e céu** (`--sun AZ EL`): luz direta com sombra suave, céu azul e luz rebatida entre os cubos, no
+  lugar da oclusão de ambiente. `AZ` é o ângulo do sol em relação à câmera (0 = atrás dela, 90 = à direita,
+  180 = contraluz) e `EL` a altura. No `.sc`, a luz `sunsky` do Sunflow faz o mesmo.
+- **Vidro e espelho** (`--material "#rrggbb=glass"`, `--material "#rrggbb=mirror"`): os objetos daquela
+  cor viram vidro (que deixa passar a luz, tingida pela cor) ou espelho. No `.sc`, os shaders `glass` e
+  `mirror`. Se a cor não existir na cena, o aviso lista as cores mais usadas.
+- **Profundidade de campo** (`--dof 1`): a abertura da lente em % da distância de foco; o foco fica no que
+  estiver no centro da imagem, ou em `--focus D`. No `.sc`, a câmera `thinlens`.
+
+Os scripts de `exemplos/novos/` usam esses recursos, e `tools/demos.sh` tem as linhas de comando completas:
+
+```
+cubos render exemplos/novos/cidade.es --az -40 --el 24 --zoom 1.8 \
+  --sun 120 30 --material "#d4ecff=glass" --dof 2
+cubos render exemplos/novos/menger.es --eye 0.38 0.40 0.47 --look 1.0 0.58 0.42 --up 0 0 1 \
+  --fov 72 --sun 160 25 --sun-size 1
+cubos kite --grid 32 --length 400 --size 3840x2160 --dof 1
+```
+
 ## O que não está implementado
 
-Luzes, vidro, metal, texturas, fótons e iluminação global do Sunflow: shaders desconhecidos viram difusos, com
-aviso. Do Structure Synth, `grid` vira arestas finas e `line` e `point` são ignorados. Scripts com escolhas
+Luzes pontuais e de área, metal, texturas, fótons e cáusticas do Sunflow: shaders desconhecidos viram
+difusos, com aviso. Do Structure Synth, `grid` vira arestas finas e `line` e `point` são ignorados. Scripts com escolhas
 aleatórias feitos em versões antigas do Structure Synth podem gerar cubos diferentes, porque essas versões
 usavam outro gerador aleatório.
 

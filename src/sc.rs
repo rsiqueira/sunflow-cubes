@@ -239,6 +239,7 @@ pub fn parse(src: &str) -> Result<ScOutput, String> {
     let mut camera_parts: (Option<V3>, Option<V3>, Option<V3>, f64, f64) =
         (None, None, None, 45.0, 4.0 / 3.0);
     let mut have_camera = false;
+    let mut lens: (Option<f64>, Option<f64>) = (None, None);
     sc.materials.push(Material::Black); // 0: shader ausente
 
     let lookup_shader = |name: &str, shaders: &HashMap<String, usize>| -> usize {
@@ -302,7 +303,38 @@ pub fn parse(src: &str) -> Result<ScOutput, String> {
                 t.next()?;
                 t.next()?;
             }
-            "photons" | "trace-depths" | "caustics" | "options" | "light" | "modifier" => {
+            "light" => {
+                while t.peek().map(|s| s != "{").unwrap_or(false) {
+                    t.next()?;
+                }
+                t.expect("{")?;
+                let (mut ty, mut up, mut sundir) = (String::new(), v3(0.0, 0.0, 1.0), None);
+                let mut samples = None;
+                let mut depth = 1;
+                while depth > 0 {
+                    let k = t.next()?.to_lowercase();
+                    match k.as_str() {
+                        "{" => depth += 1,
+                        "}" => depth -= 1,
+                        "type" if depth == 1 => ty = t.next()?.to_lowercase(),
+                        "up" if depth == 1 => up = t.v()?,
+                        "sundir" if depth == 1 => sundir = Some(t.v()?),
+                        "samples" if depth == 1 => samples = Some(t.i()? as u32),
+                        _ => {}
+                    }
+                }
+                match (ty.as_str(), sundir) {
+                    ("sunsky", Some(sd)) => {
+                        let mut l = crate::scene::Light::sunsky(up, sd);
+                        if let Some(n) = samples {
+                            l.samples = n.max(1);
+                        }
+                        sc.light = Some(l);
+                    }
+                    _ => warn(format!("luz '{}' ignorada (só sunsky)", ty), &mut warnings),
+                }
+            }
+            "photons" | "trace-depths" | "caustics" | "options" | "modifier" => {
                 warn(format!("bloco '{}' ignorado", tok), &mut warnings);
                 // "light" e afins podem ter nome antes do bloco
                 while t.peek().map(|s| s != "{").unwrap_or(false) {
@@ -323,7 +355,7 @@ pub fn parse(src: &str) -> Result<ScOutput, String> {
                         "}" => break,
                         "type" => {
                             let ty = t.next()?.to_lowercase();
-                            if ty != "pinhole" {
+                            if ty != "pinhole" && ty != "thinlens" {
                                 warn(format!("câmera '{}' tratada como pinhole", ty), &mut warnings);
                             }
                         }
@@ -336,7 +368,9 @@ pub fn parse(src: &str) -> Result<ScOutput, String> {
                             t.f()?;
                             t.f()?;
                         }
-                        "lensr" | "fdist" | "sides" | "rotation" => {
+                        "lensr" => lens.0 = Some(t.f()?),
+                        "fdist" => lens.1 = Some(t.f()?),
+                        "sides" | "rotation" => {
                             t.f()?;
                         }
                         other => warn(format!("câmera: opção ignorada '{}'", other), &mut warnings),
@@ -360,6 +394,9 @@ pub fn parse(src: &str) -> Result<ScOutput, String> {
                 let mut samples = 32u32;
                 let mut dist = 0.0;
                 let mut diff = v3(0.8, 0.8, 0.8);
+                let mut eta = 1.5;
+                let mut diff_given = false;
+                let mut refl = v3(1.0, 1.0, 1.0);
                 let mut depth = 1;
                 while depth > 0 {
                     let k = t.next()?.to_lowercase();
@@ -370,9 +407,12 @@ pub fn parse(src: &str) -> Result<ScOutput, String> {
                         "dark" if depth == 1 => dark = t.color()?,
                         "samples" if depth == 1 => samples = t.i()? as u32,
                         "dist" | "maxdist" if depth == 1 => dist = t.f()?,
+                        "eta" if depth == 1 => eta = t.f()?,
+                        "refl" if depth == 1 && ty == "mirror" => refl = t.color()?,
                         "diff" | "color" if depth == 1 => {
                             if t.peek() == Some("{") || t.is_number_next() {
                                 diff = t.color()?;
+                                diff_given = true;
                             }
                         }
                         _ => {}
@@ -386,6 +426,8 @@ pub fn parse(src: &str) -> Result<ScOutput, String> {
                         dist: if dist <= 0.0 { f64::INFINITY } else { dist },
                     },
                     "diffuse" => Material::Diffuse { color: diff },
+                    "glass" => Material::Glass { color: if diff_given { diff } else { v3(1.0, 1.0, 1.0) }, eta },
+                    "mirror" => Material::Mirror { color: refl },
                     other => {
                         warn(format!("shader '{}' aproximado como difuso", other), &mut warnings);
                         Material::Diffuse { color: diff }
@@ -591,6 +633,11 @@ pub fn parse(src: &str) -> Result<ScOutput, String> {
                 fov: camera_parts.3,
                 aspect: camera_parts.4,
             });
+        }
+    }
+    if let (Some(r), f) = lens {
+        if r > 0.0 {
+            sc.lens = Some(crate::scene::Lens { radius: r, focus: f });
         }
     }
     Ok(ScOutput { scene: sc, warnings })

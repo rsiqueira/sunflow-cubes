@@ -2,7 +2,7 @@
 //! e filtro Mitchell (raio de 2 pixels), em paralelo por blocos.
 
 use crate::math::{v3, M4, V3};
-use crate::scene::{linear_to_srgb, Camera, Material, Scene, Shape};
+use crate::scene::{linear_to_srgb, Camera, Light, Material, Scene, Shape};
 use rayon::prelude::*;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -48,6 +48,8 @@ enum Geo {
 struct Item {
     geo: Geo,
     mat: u32,
+    /// Vidro: raios que nascem dentro dele saem pela face oposta, e a oclusão o atravessa.
+    clear: bool,
 }
 
 struct Node {
@@ -99,6 +101,7 @@ impl Accel {
                     items.push(Item {
                         geo: Geo::Box { inv },
                         mat: p.mat as u32,
+                        clear: scene.materials[p.mat].is_transparent(),
                     });
                     bounds.push(b);
                 }
@@ -118,6 +121,7 @@ impl Accel {
                                 e2: c - a,
                             },
                             mat: p.mat as u32,
+                            clear: scene.materials[p.mat].is_transparent(),
                         });
                         bounds.push(bb);
                     }
@@ -127,6 +131,7 @@ impl Accel {
                     items.push(Item {
                         geo: Geo::Sphere { c: *c, r: *r },
                         mat: p.mat as u32,
+                        clear: scene.materials[p.mat].is_transparent(),
                     });
                     bounds.push(Aabb {
                         min: *c - rv,
@@ -156,6 +161,8 @@ impl Accel {
                 let mut t1 = tmax;
                 let mut axis = 0usize;
                 let mut sign = 0.0;
+                let mut out_axis = 0usize;
+                let mut out_sign = 0.0;
                 for a in 0..3 {
                     let (oa, da) = (lo[a], ld[a]);
                     if da.abs() < 1e-300 {
@@ -179,14 +186,26 @@ impl Accel {
                     }
                     if tb < t1 {
                         t1 = tb;
+                        out_axis = a;
+                        out_sign = -s;
                     }
                     if t0 > t1 {
                         return None;
                     }
                 }
                 if sign == 0.0 {
-                    // origem dentro da caixa: ignora (raios saem da superfície para fora)
-                    return None;
+                    // origem dentro da caixa: os opacos ignoram (como no Sunflow, raios saem da superfície
+                    // para fora e cubos sobrepostos não se tampam); no vidro o raio sai pela face oposta
+                    if !it.clear || out_sign == 0.0 || t1 >= tmax {
+                        return None;
+                    }
+                    let mut ln = v3(0.0, 0.0, 0.0);
+                    match out_axis {
+                        0 => ln.x = out_sign,
+                        1 => ln.y = out_sign,
+                        _ => ln.z = out_sign,
+                    }
+                    return Some((t1, M4::normal_from_inverse(inv, ln)));
                 }
                 let mut ln = v3(0.0, 0.0, 0.0);
                 match axis {
@@ -242,6 +261,7 @@ impl Accel {
     }
 
     fn traverse(&self, o: V3, d: V3, tmin: f64, mut tmax: f64, any: bool) -> Option<Hit> {
+        // (any: consulta de sombra/oclusão; o vidro não tampa)
         if self.nodes.is_empty() {
             return None;
         }
@@ -257,6 +277,9 @@ impl Accel {
                 if n.count > 0 {
                     for k in n.idx..n.idx + n.count {
                         let it = &self.items[k as usize];
+                        if any && it.clear {
+                            continue;
+                        }
                         if let Some((t, nrm)) = self.intersect_item(it, o, d, tmin, tmax) {
                             if any {
                                 return Some(Hit {
@@ -301,6 +324,10 @@ impl Accel {
 
     pub fn occluded(&self, o: V3, d: V3, tmax: f64) -> bool {
         self.traverse(o, d, 0.0, tmax, true).is_some()
+    }
+
+    pub fn has_clear(&self) -> bool {
+        self.items.iter().any(|i| i.clear)
     }
 }
 
@@ -454,6 +481,8 @@ pub struct RenderOpts {
     pub height: u32,
     /// Deslocamento do centro do pixel na câmera (ajuste fino de meio pixel).
     pub pixel_offset: (f64, f64),
+    /// Com sol: o fundo vem de --bg (senão, o céu aparece atrás).
+    pub light_bg: bool,
 }
 
 struct Ctx<'a> {
@@ -461,6 +490,11 @@ struct Ctx<'a> {
     accel: &'a Accel,
     cam: CamBasis,
     opts: &'a RenderOpts,
+    /// (raio, distância de foco) da lente fina
+    lens: Option<(f64, f64)>,
+    has_clear: bool,
+    /// Fundo pedido com --bg na iluminação com sol (já convertido para antes do mapeamento de tons).
+    camera_bg: Option<V3>,
 }
 
 struct CamBasis {
@@ -518,17 +552,66 @@ impl<'a> Ctx<'a> {
         free / samples as f64
     }
 
-    fn shade(&self, o: V3, d: V3, rng: &mut Rng) -> V3 {
+    /// Vidro e espelho: os raios seguintes (origem, direção, filtro de cor). Perto da câmera o vidro segue
+    /// os dois caminhos (reflexo e refração) com o peso de Fresnel; mais fundo, sorteia um.
+    fn specular(&self, mat: &Material, p: V3, d: V3, n_out: V3, depth: u32, rng: &mut Rng) -> Option<[(V3, V3, V3); 2]> {
+        let eps = 1e-7 * (1.0 + p.max_abs());
+        let zero = (p, d, v3(0.0, 0.0, 0.0));
+        match *mat {
+            Material::Mirror { color } => {
+                let n = if n_out.dot(d) > 0.0 { -n_out } else { n_out };
+                let r = d - n * (2.0 * d.dot(n));
+                Some([(p + n * eps, r.norm(), color), zero])
+            }
+            Material::Glass { color, eta } => {
+                let entering = n_out.dot(d) < 0.0;
+                let n = if entering { n_out } else { -n_out };
+                let er = if entering { 1.0 / eta } else { eta };
+                let cos_i = (-d.dot(n)).clamp(0.0, 1.0);
+                let k = 1.0 - er * er * (1.0 - cos_i * cos_i);
+                let r0 = ((1.0 - eta) / (1.0 + eta)).powi(2);
+                let fres = if k < 0.0 { 1.0 } else { r0 + (1.0 - r0) * (1.0 - cos_i).powi(5) };
+                let refl = (p + n * eps, (d + n * (2.0 * cos_i)).norm(), v3(1.0, 1.0, 1.0));
+                // a cor tinge ao entrar (uma vez por travessia)
+                let tint = if entering { color } else { v3(1.0, 1.0, 1.0) };
+                let refr = (p - n * eps, (d * er + n * (er * cos_i - k.max(0.0).sqrt())).norm(), tint);
+                if k < 0.0 {
+                    Some([refl, zero])
+                } else if depth < 3 {
+                    Some([(refl.0, refl.1, refl.2 * fres), (refr.0, refr.1, refr.2 * (1.0 - fres))])
+                } else if rng.next() < fres {
+                    Some([refl, zero])
+                } else {
+                    Some([refr, zero])
+                }
+            }
+            _ => None,
+        }
+    }
+
+    fn shade(&self, o: V3, d: V3, rng: &mut Rng, depth: u32) -> V3 {
         let Some(hit) = self.accel.closest(o, d) else {
             return self.scene.background;
         };
         let p = o + d * hit.t;
+        let mat = &self.scene.materials[hit.mat as usize];
+        if let Some(rays) = self.specular(mat, p, d, hit.n.norm(), depth, rng) {
+            let mut c = v3(0.0, 0.0, 0.0);
+            if depth < MAX_SPECULAR {
+                for (o2, d2, f) in rays {
+                    if f.x + f.y + f.z > 0.0 {
+                        c = c + self.shade(o2, d2, rng, depth + 1).mul_elem(f);
+                    }
+                }
+            }
+            return c;
+        }
         let mut n = hit.n.norm();
         if n.dot(d) > 0.0 {
             n = -n;
         }
         let scale = |s: u32| ((s as f64 * self.opts.ao_mul).round() as u32).max(1);
-        match self.scene.materials[hit.mat as usize] {
+        match *mat {
             Material::AmbOcc {
                 bright,
                 dark,
@@ -543,8 +626,96 @@ impl<'a> Ctx<'a> {
                 let f = self.ao(p, n, scale(g.samples), g.maxdist, rng);
                 (g.bright * f + g.dark * (1.0 - f)).mul_elem(color)
             }
-            Material::Black => v3(0.0, 0.0, 0.0),
+            _ => v3(0.0, 0.0, 0.0),
         }
+    }
+
+    /// Quanto da luz do sol chega por esta direção: o vidro deixa passar, tingido.
+    fn transmittance(&self, mut o: V3, d: V3) -> V3 {
+        if !self.has_clear {
+            return if self.accel.occluded(o, d, f64::INFINITY) { v3(0.0, 0.0, 0.0) } else { v3(1.0, 1.0, 1.0) };
+        }
+        let mut f = v3(1.0, 1.0, 1.0);
+        for _ in 0..32 {
+            let Some(hit) = self.accel.closest(o, d) else {
+                return f;
+            };
+            match self.scene.materials[hit.mat as usize] {
+                Material::Glass { color, .. } => {
+                    // duas faces por cubo: meia tinta em cada
+                    f = f.mul_elem(v3(color.x.sqrt(), color.y.sqrt(), color.z.sqrt()));
+                    let p = o + d * hit.t;
+                    o = p + d * (1e-7 * (1.0 + p.max_abs()));
+                }
+                _ => return v3(0.0, 0.0, 0.0),
+            }
+        }
+        v3(0.0, 0.0, 0.0)
+    }
+
+    /// Iluminação com sol, céu e luz rebatida (caminho de luz com amostragem do sol em cada ponto).
+    fn radiance(&self, l: &Light, o: V3, d: V3, rng: &mut Rng, bounce: u32, depth: u32) -> V3 {
+        let Some(hit) = self.accel.closest(o, d) else {
+            return if depth == 0 { self.camera_bg.unwrap_or_else(|| l.sky(d)) } else { l.sky(d) };
+        };
+        let p = o + d * hit.t;
+        let mat = &self.scene.materials[hit.mat as usize];
+        if let Some(rays) = self.specular(mat, p, d, hit.n.norm(), depth, rng) {
+            let mut c = v3(0.0, 0.0, 0.0);
+            if depth < MAX_SPECULAR {
+                for (o2, d2, f) in rays {
+                    if f.x + f.y + f.z > 0.0 {
+                        c = c + self.radiance(l, o2, d2, rng, bounce, depth + 1).mul_elem(f);
+                    }
+                }
+            }
+            return c;
+        }
+        let a = mat.albedo();
+        if a.x + a.y + a.z <= 0.0 {
+            return v3(0.0, 0.0, 0.0);
+        }
+        let mut n = hit.n.norm();
+        if n.dot(d) > 0.0 {
+            n = -n;
+        }
+        let eps = 1e-9 * (1.0 + p.max_abs());
+        let origin = p + n * eps;
+        // sol: um ponto do disco
+        let (su, sv) = basis(l.sun_dir);
+        let ct = 1.0 - rng.next() * (1.0 - l.sun_cos);
+        let st = (1.0 - ct * ct).max(0.0).sqrt();
+        let ph = 2.0 * std::f64::consts::PI * rng.next();
+        let ldir = (su * (ph.cos() * st) + sv * (ph.sin() * st) + l.sun_dir * ct).norm();
+        let ndl = n.dot(ldir);
+        let mut acc = if ndl > 0.0 { l.sun.mul_elem(self.transmittance(origin, ldir)) * ndl } else { v3(0.0, 0.0, 0.0) };
+        // céu e rebatidas: vários raios no primeiro ponto, um nos seguintes
+        let k = if bounce == 0 { ((l.samples as f64 * self.opts.ao_mul).round() as u32).max(1) } else { 1 };
+        let (bu, bv) = basis(n);
+        let side = (k as f64).sqrt().floor().max(1.0) as u32;
+        let strat = side * side;
+        let mut ind = v3(0.0, 0.0, 0.0);
+        for i in 0..k {
+            let (mut xi, mut xj) = (rng.next(), rng.next());
+            if i < strat {
+                xi = ((i % side) as f64 + xi) / side as f64;
+                xj = ((i / side) as f64 + xj) / side as f64;
+            }
+            let phi = 2.0 * std::f64::consts::PI * xi;
+            let sin_t = xj.sqrt();
+            let cos_t = (1.0 - xj).sqrt();
+            let dir = bu * (phi.cos() * sin_t) + bv * (phi.sin() * sin_t) + n * cos_t;
+            ind = ind
+                + if bounce < l.bounces {
+                    self.radiance(l, origin, dir, rng, bounce + 1, depth + 1)
+                } else if self.accel.occluded(origin, dir, f64::INFINITY) {
+                    v3(0.0, 0.0, 0.0)
+                } else {
+                    l.sky(dir)
+                };
+        }
+        acc = acc + ind / k as f64;
+        acc.mul_elem(a)
     }
 
     /// Cor de uma amostra na posição contínua (sx, sy), y para baixo.
@@ -554,9 +725,42 @@ impl<'a> Ctx<'a> {
         let y = (h - 1.0) - (sy - self.opts.pixel_offset.1);
         let du = -self.cam.au + 2.0 * self.cam.au * x / (w - 1.0);
         let dv = -self.cam.av + 2.0 * self.cam.av * y / (h - 1.0);
-        let d = (self.cam.u * du + self.cam.v * dv - self.cam.w).norm();
-        self.shade(self.cam.eye, d, rng)
+        let mut d = (self.cam.u * du + self.cam.v * dv - self.cam.w).norm();
+        let mut o = self.cam.eye;
+        if let Some((radius, focus)) = self.lens {
+            // lente fina: o ponto em foco fica no plano a `focus` da câmera
+            let fp = o + d * (focus / d.dot(-self.cam.w));
+            let r = radius * rng.next().sqrt();
+            let a = 2.0 * std::f64::consts::PI * rng.next();
+            o = o + self.cam.u * (r * a.cos()) + self.cam.v * (r * a.sin());
+            d = (fp - o).norm();
+        }
+        match &self.scene.light {
+            Some(l) => self.radiance(l, o, d, rng, 0, 0),
+            None => self.shade(o, d, rng, 0),
+        }
     }
+}
+
+const MAX_SPECULAR: u32 = 12;
+
+/// Mapeamento de tons da iluminação com sol (curva filmic ACES, aproximação de Narkowicz):
+/// comprime as luzes fortes sem lavar os meios-tons.
+fn tone(c: f64, exposure: f64) -> f64 {
+    let x = c * exposure;
+    (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)
+}
+
+fn untone(y: f64, exposure: f64) -> f64 {
+    let y = y.clamp(0.0, 0.98);
+    let (a, b, c) = (2.51 - 2.43 * y, 0.03 - 0.59 * y, -0.14 * y);
+    ((-b + (b * b - 4.0 * a * c).sqrt()) / (2.0 * a)) / exposure
+}
+
+/// Distância de foco automática: o que estiver no centro da imagem.
+pub fn auto_focus(cam: &Camera, accel: &Accel) -> Option<f64> {
+    let cb = CamBasis::new(cam);
+    accel.closest(cb.eye, -cb.w).map(|h| h.t)
 }
 
 fn mitchell(x: f64) -> f64 {
@@ -580,11 +784,27 @@ pub struct Image {
 }
 
 pub fn render(scene: &Scene, cam: &Camera, accel: &Accel, opts: &RenderOpts, progress: bool) -> Image {
+    let lens = scene.lens.map(|l| {
+        let f = l.focus.or_else(|| auto_focus(cam, accel)).unwrap_or((cam.target - cam.eye).len());
+        (l.radius, f)
+    });
+    let camera_bg = match (&scene.light, opts.light_bg) {
+        // na tela sai tone(L): para mostrar o fundo pedido, L = untone(fundo)
+        (Some(l), true) => Some(v3(
+            untone(scene.background.x, l.exposure),
+            untone(scene.background.y, l.exposure),
+            untone(scene.background.z, l.exposure),
+        )),
+        _ => None,
+    };
     let ctx = Ctx {
         scene,
         accel,
         cam: CamBasis::new(cam),
         opts,
+        lens,
+        has_clear: accel.has_clear(),
+        camera_bg,
     };
     let (w, h) = (opts.width as i64, opts.height as i64);
     const TILE: i64 = 32;
@@ -653,7 +873,12 @@ pub fn render(scene: &Scene, cam: &Camera, accel: &Accel, opts: &RenderOpts, pro
         eprintln!();
     }
     let mut rgb = vec![0u8; (w * h * 3) as usize];
+    let exposure = scene.light.as_ref().map(|l| l.exposure);
     let enc = |c: f64| {
+        let c = match exposure {
+            Some(e) => tone(c.max(0.0), e),
+            None => c,
+        };
         let c = c.clamp(0.0, 1.0);
         let c = if opts.srgb_output { linear_to_srgb(c) } else { c };
         (c * 255.0 + 0.5).floor().clamp(0.0, 255.0) as u8

@@ -9,7 +9,7 @@ mod scene;
 
 use math::{v3, V3};
 use render::{Accel, RenderOpts};
-use scene::{Camera, Scene};
+use scene::{srgb_to_linear, Camera, Lens, Light, Material, Scene};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -31,6 +31,20 @@ OPÇÕES DE RENDER
   --linear              grava sem a curva sRGB (o padrão é sRGB, como os PNGs do Sunflow)
   --bg #rrggbb          cor de fundo
   --sky K               céu com gradiente: o horizonte escurece K (0..1)
+
+LUZ, MATERIAIS E LENTE
+  --sun AZ EL           sol e céu com luz rebatida em vez da oclusão de ambiente; AZ 0 = sol atrás
+                        da câmera, 90 = à direita, 180 = contraluz; EL = altura em graus
+  --sun-size GRAUS      diâmetro do sol (padrão 3; menor = sombra mais dura)
+  --sun-power X         força do sol (padrão 3)      --sun-color #rrggbb
+  --zenith #rrggbb --horizon #rrggbb --ground #rrggbb   cores do céu
+  --bounces N           rebatidas da luz (padrão 2)  --light-samples N  raios de luz por ponto (16)
+  --exposure X          exposição (padrão 0.6)
+  --material #rrggbb=glass[:índice]   objetos dessa cor viram vidro (índice padrão 1.5)
+  --material #rrggbb=mirror           objetos dessa cor viram espelho (pode repetir --material)
+  --dof P               profundidade de campo: abertura = P% da distância de foco
+  --aperture R          o mesmo, com o raio da lente em unidades da cena
+  --focus D|auto        distância de foco (auto: o que estiver no centro da imagem)
 
 CÂMERA (.es e kite)
   --camera-from x.sc    usa a câmera de um .sc exportado
@@ -66,6 +80,9 @@ impl Args {
             ("--length", 1), ("--twist", 1), ("--end-scale", 1), ("--ramp", 1), ("--white", 1),
             ("--cube", 1), ("--freq-along", 1), ("--freq-across", 1), ("--diff", 1), ("--pixel-offset", 2),
             ("--eye", 3), ("--look", 3), ("--up", 3),
+            ("--aperture", 1), ("--focus", 1), ("--sun", 2), ("--sun-size", 1), ("--sun-power", 1),
+            ("--sun-color", 1), ("--zenith", 1), ("--horizon", 1), ("--ground", 1), ("--bounces", 1),
+            ("--exposure", 1), ("--light-samples", 1), ("--material", 1), ("--dof", 1),
         ];
         let mut pos = Vec::new();
         let mut flags = Vec::new();
@@ -94,6 +111,9 @@ impl Args {
         self.get(k)
             .map(|s| s.parse::<f64>().map_err(|_| format!("{} espera número: {}", k, s)))
             .transpose()
+    }
+    fn all(&self, k: &str) -> Vec<&str> {
+        self.flags.iter().filter(|(f, _)| f == k).filter_map(|(_, v)| v.first()).map(|s| s.as_str()).collect()
     }
     fn vals(&self, k: &str) -> Option<&Vec<String>> {
         self.flags.iter().rev().find(|(f, _)| f == k).map(|(_, v)| v)
@@ -199,9 +219,134 @@ fn apply_camera_overrides(a: &Args, cam: &mut Camera) -> Result<(), String> {
     Ok(())
 }
 
+/// Cor dada em #rrggbb, como aparece na tela, convertida para linear.
+fn hex_linear(s: &str) -> Result<V3, String> {
+    let c = parse_hex(s)?;
+    Ok(v3(srgb_to_linear(c.x), srgb_to_linear(c.y), srgb_to_linear(c.z)))
+}
+
+/// --material #rrggbb=glass[:eta] | #rrggbb=mirror: troca o material dos objetos com essa cor.
+fn apply_materials(a: &Args, scene: &mut Scene) -> Result<(), String> {
+    for spec in a.all("--material") {
+        let (hex, kind) = spec.split_once('=').ok_or_else(|| format!("--material espera #rrggbb=tipo: {}", spec))?;
+        let c = parse_hex(hex)?;
+        let want = [(c.x * 255.0).round() as u8, (c.y * 255.0).round() as u8, (c.z * 255.0).round() as u8];
+        let tint = hex_linear(hex)?;
+        let mut parts = kind.split(':');
+        let mat = match parts.next().unwrap_or("") {
+            "glass" | "vidro" => Material::Glass {
+                color: tint,
+                eta: parts.next().map(|e| e.parse::<f64>()).transpose().map_err(|_| format!("índice inválido: {}", spec))?.unwrap_or(1.5),
+            },
+            "mirror" | "espelho" => Material::Mirror { color: tint },
+            other => return Err(format!("material desconhecido '{}' (use glass ou mirror)", other)),
+        };
+        let mut n = 0;
+        for m in scene.materials.iter_mut() {
+            // o Structure Synth guarda a cor em HSV inteiro: #a8d4ff pode voltar como #a8d5ff
+            if m.hex().is_some_and(|h| (0..3).all(|i| (h[i] as i32 - want[i] as i32).abs() <= 2)) {
+                *m = mat;
+                n += 1;
+            }
+        }
+        if n == 0 {
+            let mut count = vec![0usize; scene.materials.len()];
+            for p in &scene.prims {
+                count[p.mat] += 1;
+            }
+            let mut cores: Vec<(usize, String)> = Vec::new();
+            for (i, m) in scene.materials.iter().enumerate() {
+                if let Some(c) = m.hex() {
+                    cores.push((count[i], format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2])));
+                }
+            }
+            cores.sort_by(|x, y| y.0.cmp(&x.0));
+            let lista: Vec<String> = cores.iter().take(10).map(|(k, c)| format!("{} ({})", c, k)).collect();
+            eprintln!("  aviso: nenhum objeto com a cor {} (--material); cores mais usadas: {}", hex, lista.join(", "));
+        }
+    }
+    Ok(())
+}
+
+/// --sun AZ EL: sol e céu com luz rebatida. AZ 0 = sol atrás da câmera, 90 = à direita, 180 = contraluz.
+fn apply_light(a: &Args, scene: &mut Scene, cam: &Camera) -> Result<(), String> {
+    let Some(v) = a.vals("--sun") else {
+        return Ok(());
+    };
+    let n: Vec<f64> = v.iter().map(|s| s.parse::<f64>()).collect::<Result<_, _>>().map_err(|_| "--sun espera AZ EL".to_string())?;
+    if n.len() != 2 {
+        return Err("--sun espera AZ EL".into());
+    }
+    let up = scene.light.as_ref().map(|l| l.up).unwrap_or(cam.up).norm();
+    let fwd = cam.target - cam.eye;
+    let mut fwd = (fwd - up * fwd.dot(up)).norm();
+    if !fwd.x.is_finite() {
+        fwd = crate::math::v3(1.0, 0.0, 0.0);
+    }
+    let right = fwd.cross(up).norm();
+    let (az, el) = (n[0].to_radians(), n[1].to_radians());
+    let horiz = -fwd * az.cos() + right * az.sin();
+    let sun_dir = (horiz * el.cos() + up * el.sin()).norm();
+    let mut l = Light::sunsky(up, sun_dir);
+    if let Some(sz) = a.f("--sun-size")? {
+        l.sun_cos = (sz.to_radians() * 0.5).cos();
+    }
+    let power = a.f("--sun-power")?.unwrap_or(3.0);
+    l.sun = match a.get("--sun-color") {
+        Some(h) => hex_linear(h)?,
+        None => scene::hex("#fff0d8"),
+    } * power;
+    if let Some(h) = a.get("--zenith") {
+        l.zenith = hex_linear(h)?;
+    }
+    if let Some(h) = a.get("--horizon") {
+        l.horizon = hex_linear(h)?;
+    }
+    if let Some(h) = a.get("--ground") {
+        l.ground = hex_linear(h)?;
+    }
+    if let Some(b) = a.f("--bounces")? {
+        l.bounces = b as u32;
+    }
+    if let Some(k) = a.f("--light-samples")? {
+        l.samples = k as u32;
+    }
+    if let Some(e) = a.f("--exposure")? {
+        l.exposure = e;
+    }
+    scene.light = Some(l);
+    Ok(())
+}
+
 fn do_render(a: &Args, mut scene: Scene, cam: Camera, w: u32, h: u32, out: &Path, label: &str) -> Result<(), String> {
     if let Some(bg) = a.get("--bg") {
-        scene.background = parse_hex(bg)?;
+        scene.background = hex_linear(bg)?;
+    }
+    apply_materials(a, &mut scene)?;
+    apply_light(a, &mut scene, &cam)?;
+    let focus = match a.get("--focus") {
+        None | Some("auto") => None,
+        Some(f) => Some(f.parse::<f64>().map_err(|_| format!("--focus espera distância ou auto: {}", f))?),
+    };
+    // --aperture R: raio da lente em unidades da cena; --dof P: raio = P% da distância de foco
+    let radius = match (a.f("--aperture")?, a.f("--dof")?) {
+        (Some(r), _) => Some(r),
+        (None, Some(pct)) => {
+            let f = match focus {
+                Some(f) => f,
+                None => {
+                    let (accel, _) = Accel::build(&scene);
+                    render::auto_focus(&cam, &accel).unwrap_or((cam.target - cam.eye).len())
+                }
+            };
+            Some(f * pct / 100.0)
+        }
+        _ => None,
+    };
+    if let Some(r) = radius {
+        scene.lens = if r > 0.0 { Some(Lens { radius: r, focus }) } else { None };
+    } else if let (Some(l), Some(f)) = (scene.lens.as_mut(), focus) {
+        l.focus = Some(f);
     }
     if let Some(k) = a.f("--sky")? {
         scene.sky = Some((cam.up.norm(), k.clamp(0.0, 1.0)));
@@ -217,6 +362,7 @@ fn do_render(a: &Args, mut scene: Scene, cam: Camera, w: u32, h: u32, out: &Path
             Some(v) if v.len() == 2 => (v[0].parse().unwrap_or(0.0), v[1].parse().unwrap_or(0.0)),
             _ => (0.0, 0.0),
         },
+        light_bg: a.has("--bg"),
     };
     let t0 = Instant::now();
     let (accel, skipped) = Accel::build(&scene);

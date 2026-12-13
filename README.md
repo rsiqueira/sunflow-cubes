@@ -113,7 +113,20 @@ Além da oclusão de ambiente de 2010, o `cubos` tem três recursos para cenas n
 - **Profundidade de campo** (`--dof 1`): a abertura da lente em % da distância de foco; o foco fica no que
   estiver no centro da imagem, ou em `--focus D`. No `.sc`, a câmera `thinlens`.
 
-Os scripts de `exemplos/novos/` usam esses recursos, e `tools/demos.sh` tem as linhas de comando completas:
+<table>
+<tr>
+<td><img src="docs/img/novo-cidade.jpg" alt="Cidade de cubos brancos com torres de vidro azul, sombras longas e desfoque de maquete"></td>
+<td><img src="docs/img/novo-menger-tunel.jpg" alt="Dentro de uma esponja de Menger, paredes furadas iluminadas pelo sol e o céu azul ao fundo"></td>
+</tr>
+<tr>
+<td><img src="docs/img/novo-menger.jpg" alt="Canto de uma esponja de Menger com furos de vários tamanhos, o fundo desfocado"></td>
+<td><img src="docs/img/novo-kite-4k.jpg" alt="Parede de cubos pretos e brancos que se curva e se desfaz em tentáculos desfocados"></td>
+</tr>
+</table>
+
+Os scripts de `exemplos/novos/` usam esses recursos, e `tools/demos.sh` tem as linhas de comando completas
+(cidade: 16 mil cubos em 1,5 min; esponja de Menger: 160 mil cubos; kite: 410 mil cubos em 4K, 5 min num
+notebook de 8 núcleos):
 
 ```
 cubos render exemplos/novos/cidade.es --az -40 --el 24 --zoom 1.8 \

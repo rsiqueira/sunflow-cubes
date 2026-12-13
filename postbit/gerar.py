@@ -134,6 +134,7 @@ post = {
                'dezesseis anos depois, sem Java.',
     'tags': ['fractais', 'Structure Synth', 'Sunflow', 'galeria', 'arte digital'],
     'area': 'fractais',
+    'customSlug': 'cubos-de-2010',
     'doc': {'v': 1, 'blocks': blocos},
 }
 

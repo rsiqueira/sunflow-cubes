@@ -31,14 +31,14 @@ pub struct KiteParams {
 impl Default for KiteParams {
     fn default() -> Self {
         KiteParams {
-            grid: 20,
-            length: 120,
+            grid: 24,
+            length: 140,
             seed: 7,
-            twist: 5.0,
-            freq_along: 0.045,
-            freq_across: 0.12,
-            end_scale: 0.55,
-            ramp: 14.0,
+            twist: 1.6,
+            freq_along: 0.03,
+            freq_across: 0.07,
+            end_scale: 0.6,
+            ramp: 18.0,
             white: 0.5,
             cube: 0.92,
         }

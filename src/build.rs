@@ -140,39 +140,50 @@ pub struct AutoView {
 /// Enquadra a estrutura automaticamente. Pisos gigantes (caixas com lado > 50) não contam no
 /// enquadramento, mas definem o "para cima": o eixo fino do piso, apontando para os objetos.
 pub fn auto_camera(scene: &Scene, aspect: f64, av: &AutoView) -> Camera {
-    let mut lo = v3(f64::INFINITY, f64::INFINITY, f64::INFINITY);
-    let mut hi = -lo;
     let mut floor: Option<M4> = None;
     let mut floor_size = 0.0;
+    let mut centers: Vec<V3> = Vec::new();
+    let mut half_sizes: Vec<f64> = Vec::new();
     for p in &scene.prims {
-        let (pmin, pmax, big) = match &p.shape {
+        match &p.shape {
             Shape::Box { m } | Shape::Mesh { m, .. } => {
-                let mut a = v3(f64::INFINITY, f64::INFINITY, f64::INFINITY);
-                let mut b = -a;
-                for i in 0..8 {
-                    let c = v3((i & 1) as f64, ((i >> 1) & 1) as f64, ((i >> 2) & 1) as f64);
-                    let q = m.point(c);
-                    a = a.min(q);
-                    b = b.max(q);
-                }
                 let size = m.col(0).len().max(m.col(1).len()).max(m.col(2).len());
-                if size > 50.0 && size > floor_size {
-                    floor_size = size;
-                    floor = Some(*m);
+                if size > 50.0 {
+                    if size > floor_size {
+                        floor_size = size;
+                        floor = Some(*m);
+                    }
+                } else {
+                    centers.push(m.point(v3(0.5, 0.5, 0.5)));
+                    half_sizes.push(size * 0.5);
                 }
-                (a, b, size > 50.0)
             }
-            Shape::Sphere { c, r } => (*c - v3(*r, *r, *r), *c + v3(*r, *r, *r), *r > 25.0),
-        };
-        if !big {
-            lo = lo.min(pmin);
-            hi = hi.max(pmax);
+            Shape::Sphere { c, r } => {
+                if *r <= 25.0 {
+                    centers.push(*c);
+                    half_sizes.push(*r);
+                }
+            }
         }
     }
-    if !lo.x.is_finite() {
-        lo = v3(-1.0, -1.0, -1.0);
-        hi = v3(1.0, 1.0, 1.0);
-    }
+    // limites robustos: percentis 1% e 99% dos centros em cada eixo (ignora pontas soltas)
+    let (lo, hi) = if centers.is_empty() {
+        (v3(-1.0, -1.0, -1.0), v3(1.0, 1.0, 1.0))
+    } else {
+        let pct = |axis: usize, q: f64| {
+            let mut v: Vec<f64> = centers.iter().map(|c| c[axis]).collect();
+            v.sort_by(|a, b| a.total_cmp(b));
+            v[((v.len() - 1) as f64 * q).round() as usize]
+        };
+        let mut hs: Vec<f64> = half_sizes.clone();
+        hs.sort_by(|a, b| a.total_cmp(b));
+        let pad = hs[hs.len() / 2];
+        let q = if centers.len() > 200 { 0.01 } else { 0.0 };
+        (
+            v3(pct(0, q), pct(1, q), pct(2, q)) - v3(pad, pad, pad),
+            v3(pct(0, 1.0 - q), pct(1, 1.0 - q), pct(2, 1.0 - q)) + v3(pad, pad, pad),
+        )
+    };
     let center = (lo + hi) * 0.5;
     let radius = ((hi - lo) * 0.5).len().max(1e-6);
     let up = match floor {

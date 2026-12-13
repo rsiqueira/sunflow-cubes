@@ -40,6 +40,7 @@ CÂMERA (.es e kite)
   --zoom Z              aproxima (>1) ou afasta (<1)
   --target-shift X Y Z  desloca o ponto de mira (modo auto)
   --fov F               campo de visão horizontal
+  --eye X Y Z --look X Y Z --up X Y Z   posiciona a câmera à mão (vale também para .sc)
 
 ESTRUTURA (.es)
   --seed N              semente do Structure Synth (padrão 1, como a caixa Seed)
@@ -64,6 +65,7 @@ impl Args {
             ("--target-shift", 3), ("--fov", 1), ("--seed", 1), ("--max-objects", 1), ("--grid", 1),
             ("--length", 1), ("--twist", 1), ("--end-scale", 1), ("--ramp", 1), ("--white", 1),
             ("--cube", 1), ("--freq-along", 1), ("--freq-across", 1), ("--diff", 1), ("--pixel-offset", 2),
+            ("--eye", 3), ("--look", 3), ("--up", 3),
         ];
         let mut pos = Vec::new();
         let mut flags = Vec::new();
@@ -165,7 +167,35 @@ fn camera_for_generated(a: &Args, scene: &Scene, view: &es::ViewSettings, w: u32
     if let Some(f) = a.f("--fov")? {
         cam.fov = f;
     }
+    apply_camera_overrides(a, &mut cam)?;
     Ok(cam)
+}
+
+fn v3_arg(a: &Args, k: &str) -> Result<Option<V3>, String> {
+    match a.vals(k) {
+        None => Ok(None),
+        Some(v) => {
+            let n: Vec<f64> = v.iter().map(|s| s.parse::<f64>()).collect::<Result<_, _>>().map_err(|_| format!("{} espera 3 números", k))?;
+            if n.len() != 3 {
+                return Err(format!("{} espera 3 números", k));
+            }
+            Ok(Some(v3(n[0], n[1], n[2])))
+        }
+    }
+}
+
+/// --eye / --look / --up substituem partes da câmera.
+fn apply_camera_overrides(a: &Args, cam: &mut Camera) -> Result<(), String> {
+    if let Some(e) = v3_arg(a, "--eye")? {
+        cam.eye = e;
+    }
+    if let Some(t) = v3_arg(a, "--look")? {
+        cam.target = t;
+    }
+    if let Some(u) = v3_arg(a, "--up")? {
+        cam.up = u;
+    }
+    Ok(())
 }
 
 fn do_render(a: &Args, mut scene: Scene, cam: Camera, w: u32, h: u32, out: &Path, label: &str) -> Result<(), String> {
@@ -230,6 +260,7 @@ fn cmd_render(a: &Args) -> Result<(), String> {
         if let Some(f) = a.f("--fov")? {
             cam.fov = f;
         }
+        apply_camera_overrides(a, &mut cam)?;
         do_render(a, scene, cam, w, h, &out, input)
     } else {
         let seed = a.f("--seed")?.map(|v| v as u32).unwrap_or(1);
@@ -307,7 +338,21 @@ fn cmd_kite(a: &Args) -> Result<(), String> {
     let mut scene = build::objects_to_scene(&objs, &conv, &mut warnings);
     scene.background = v3(0.42, 0.42, 0.42);
     let (w, h) = size_arg(a, (1920, 1080))?;
-    let cam = camera_for_generated(a, &scene, &es::ViewSettings::default(), w, h, false)?;
+    let cam = if a.has("--view") || a.has("--camera-from") || a.has("--az") || a.has("--el") {
+        camera_for_generated(a, &scene, &es::ViewSettings::default(), w, h, false)?
+    } else {
+        // close-up: de frente para a lateral do bloco, olhando ao longo dos tentáculos
+        let g = p.grid as f64;
+        let mut c = Camera {
+            eye: v3(-g / 3.0, -0.917 * g, 0.833 * g),
+            target: v3(1.25 * g, 0.5 * g, 0.375 * g),
+            up: v3(0.0, 0.0, 1.0),
+            fov: a.f("--fov")?.unwrap_or(55.0),
+            aspect: w as f64 / h as f64,
+        };
+        apply_camera_overrides(a, &mut c)?;
+        c
+    };
     let out = a
         .get("-o")
         .map(PathBuf::from)

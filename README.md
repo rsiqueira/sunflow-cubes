@@ -28,6 +28,36 @@ Não é um Sunflow completo. Faz o que essas cenas usam: cubos, esferas e triân
 céu, vidro, espelho e profundidade de campo (veja [Sol, vidro e desfoque](#sol-vidro-e-desfoque)). Comparadas aos PNGs que o Sunflow gerou
 em 2010, as imagens diferem em média 2 tons em 255 por pixel, que é o ruído da oclusão.
 
+## Explorar em 3D
+
+A galeria local contém Master Cube · Caos 40, Master Sphere, Spiral Mandala, Spiral Forest
+e Binary Kite. As fotos e as cenas compactadas já estão no Git. Para abrir a galeria,
+rode na raiz do projeto com npm e Python 3 instalados:
+
+```sh
+npm ci --prefix docs/3d
+python3 -m http.server 8310 --bind 127.0.0.1 --directory docs
+```
+
+Abra [a galeria local](http://127.0.0.1:8310/3d/) em um navegador com WebGL 2.
+Selecione uma foto e clique em **Explorar em 3D**. Arraste para girar, use a roda ou
+a pinça para aproximar e arraste com o botão direito ou dois dedos para deslocar.
+Desative **Piso** para olhar por baixo. **Restaurar câmera** interrompe o giro
+e volta ao enquadramento inicial.
+
+O Three.js carrega sob demanda e desenha as instâncias com iluminação simples.
+No Binary Kite a prévia omite as 96 mil barras de contorno e mantém os 8 mil cubos.
+O exportador aceita caixas e esferas. Por exemplo:
+
+```sh
+cargo run -- render "exemplos/Master Cube chaos-40.es" --preview3d -o cena.cub
+```
+
+Para regenerar a galeria, use `cargo build && sh tools/preview3d.sh` com o acervo
+local em `scenes/` e os JPEGs gerados por `postbit/gerar.py` em `postbit/post/`.
+O script reproduz as opções de câmera e semente do post. O terceiro campo de cada
+obra em `docs/3d/gallery.js` indica o índice do piso, começando em zero, ou -1 sem piso.
+
 ## Os dois formatos
 
 - **`.es` (EisenScript)** é o programa do Structure Synth: regras que chamam a si mesmas, cada uma movendo,

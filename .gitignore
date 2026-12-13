@@ -2,3 +2,4 @@ target/
 renders/
 scenes/
 postbit/post/*.jpg
+node_modules/

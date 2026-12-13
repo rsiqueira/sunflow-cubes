@@ -1,6 +1,9 @@
 #!/bin/sh
 # Rodar da raiz com o acervo original em scenes/.
 set -eu
+for nome in master-cube-caos-40 master-sphere spiral-mandala spiral-forest binary-kite; do
+    cp "postbit/post/$nome.jpg" docs/3d/data/
+done
 exportar() {
     nome=$1
     shift

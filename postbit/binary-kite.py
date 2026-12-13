@@ -24,8 +24,10 @@ blocks = [
     p('Experimente girar a criatura até ficar de frente para ela. A cabeça parece um tabuleiro. '
       'Agora arraste de lado e acompanhe uma faixa branca até a ponta. Pause a animação no meio de uma curva.'),
     h('Nove fitas bastam para ver o truque'),
-    img('54bb3038f289d02c', 'Três por três. Aqui dá para seguir cada uma das nove fitas desde a base.',
-        'Nove fileiras de cubos alternam preto e branco e se curvam para a direita.'),
+    img('5085f5e1943f2b56', 'Três por três. Aqui dá para seguir cada uma das nove fitas desde a base.',
+        'Nove fitas de cubos pretos e brancos com textura fina se curvam sobre um fundo azul em degradê.'),
+    p(('Gerador das fitas em Rust', repo + 'src/kite.rs'), ' · ',
+      ('Receita do 3 × 3 com textura, luz e câmera', repo + 'docs/galeria.md#kite-3x3-textura')),
     p('O ponto de partida foi o ', ('Binary Kite de Syntopia', 'https://www.flickr.com/photos/syntopia/2058406738/'),
       ', um dos exemplos que acompanham o Structure Synth. Cada cubo dá um passo, gira um pouco e chama a mesma regra de novo. '
       'O cubo seguinte herda a direção do anterior. Um giro pequeno, repetido muitas vezes, muda o rumo da fita inteira.'),

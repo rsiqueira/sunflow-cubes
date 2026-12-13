@@ -1,6 +1,6 @@
-# sunflow-cubes
+# Sunflow Light
 
-Renderiza cenas de cubos do [Structure Synth](https://structuresynth.sourceforge.net/) e do
+Sunflow Light é uma reimplementação independente e parcial do Sunflow em Rust. Renderiza cenas do [Structure Synth](https://structuresynth.sourceforge.net/) e do
 [Sunflow](https://sunflow.sourceforge.net/) sem precisar de Java. Escrevi em 2026 para renderizar de novo as
 composições que fiz em 2010 com essas duas ferramentas. As imagens estão em
 [Cubos de 2010, renderizados de novo](https://postbit.com/@rsiqueira/cubos-de-2010/).
@@ -23,7 +23,7 @@ composições que fiz em 2010 com essas duas ferramentas. As imagens estão em
 </tr>
 </table>
 
-Não é um Sunflow completo. Faz o que essas cenas usam: cubos, esferas e triângulos, oclusão de ambiente
+O renderizador suporta cubos, esferas e triângulos, oclusão de ambiente
 (o shader `amb-occ`), câmera pinhole, filtro Mitchell e saída em sRGB. Para cenas novas, também tem sol e
 céu, vidro, espelho e profundidade de campo (veja [Sol, vidro e desfoque](#sol-vidro-e-desfoque)). Comparadas aos PNGs que o Sunflow gerou
 em 2010, as imagens diferem em média 2 tons em 255 por pixel, que é o ruído da oclusão.
@@ -61,7 +61,7 @@ obra em `docs/3d/gallery.js` indica o índice do piso, começando em zero, ou -1
 ## Os dois formatos
 
 - **`.es` (EisenScript)** é o programa do Structure Synth: regras que chamam a si mesmas, cada uma movendo,
-  girando, encolhendo e mudando a cor do que vem depois. O `cubos` interpreta o script como o Structure Synth
+  girando, encolhendo e mudando a cor do que vem depois. O `sunflow-light` interpreta o script como o Structure Synth
   interpretava: mesmas regras, mesma ordem de construção e o mesmo gerador aleatório (Mersenne Twister),
   então a mesma semente gera os mesmos cubos.
 - **`.sc`** é a cena que o Structure Synth exportava para o Sunflow: câmera, shaders e a lista de cubos já
@@ -102,37 +102,37 @@ composições de 2010.
 Precisa do Rust ([rustup.rs](https://rustup.rs/)):
 
 ```
-cargo install --git https://github.com/rsiqueira/sunflow-cubes
+cargo install --git https://github.com/rsiqueira/sunflow-light
 ```
 
-Isso instala o comando `cubos`. Para compilar a partir do clone: `cargo build --release` (o binário fica em
-`target/release/cubos`).
+Isso instala `sunflow-light` e mantém `cubos` como comando equivalente para scripts antigos. Para compilar a partir do clone: `cargo build --release` (o binário fica em
+`target/release/sunflow-light`).
 
 ## Usar
 
 ```
-cubos render "exemplos/Master Cube chaos-40.es" -o master-cube.png
-cubos render "exemplos/Master Cube chaos-40.es" --az -55 --el 30 --zoom 1.4 --size 3840x2160
-cubos render cena.sc                        # cena exportada para o Sunflow
-cubos render cena.es --camera-from cena.sc  # script com a câmera de uma exportação antiga
-cubos render cena.es --quick                # prévia rápida
-cubos kite --seed 3 --twist 2               # gerador de "binary kite"
+sunflow-light render "exemplos/Master Cube chaos-40.es" -o master-cube.png
+sunflow-light render "exemplos/Master Cube chaos-40.es" --az -55 --el 30 --zoom 1.4 --size 3840x2160
+sunflow-light render cena.sc                        # cena exportada para o Sunflow
+sunflow-light render cena.es --camera-from cena.sc  # script com a câmera de uma exportação antiga
+sunflow-light render cena.es --quick                # prévia rápida
+sunflow-light kite --seed 3 --twist 2               # gerador de "binary kite"
 ```
 
 O `.es` não guarda câmera (ela ficava na tela do Structure Synth). Sem `--camera-from` ou `--eye/--look`, o
-`cubos` enquadra a cena sozinho; `--az`, `--el` e `--zoom` ajustam o ângulo. `cubos` sem argumentos lista
+`sunflow-light` enquadra a cena sozinho; `--az`, `--el` e `--zoom` ajustam o ângulo. `sunflow-light` sem argumentos lista
 todas as opções.
 
-O `cubos kite` gera uma grade de cubos pretos e brancos que se desfaz em tentáculos, inspirada no exemplo
+O `sunflow-light kite` gera uma grade de cubos pretos e brancos que se desfaz em tentáculos, inspirada no exemplo
 BinaryKite do Structure Synth e na
 [versão em Cinema 4D do smart-page.net](https://www.smart-page.net/blog/2010/06/25/the-binary-kite-even-more-cubes-with-py4d/).
 
-Para conferir a reprodução: `cubos compare a.png b.png --diff d.png` mede a diferença entre duas imagens, e
-`cubos es-vs-sc x.es x.sc` compara os cubos gerados pelo script com os de uma exportação.
+Para conferir a reprodução: `sunflow-light compare a.png b.png --diff d.png` mede a diferença entre duas imagens, e
+`sunflow-light es-vs-sc x.es x.sc` compara os cubos gerados pelo script com os de uma exportação.
 
 ## Sol, vidro e desfoque
 
-Além da oclusão de ambiente de 2010, o `cubos` tem três recursos para cenas novas:
+Além da oclusão de ambiente de 2010, o `sunflow-light` tem três recursos para cenas novas:
 
 - **Sol e céu** (`--sun AZ EL`): luz direta com sombra suave, céu azul e luz rebatida entre os cubos, no
   lugar da oclusão de ambiente. `AZ` é o ângulo do sol em relação à câmera (0 = atrás dela, 90 = à direita,
@@ -159,11 +159,11 @@ Os scripts de `exemplos/novos/` usam esses recursos, e `tools/demos.sh` tem as l
 notebook de 8 núcleos):
 
 ```
-cubos render exemplos/novos/cidade.es --az -40 --el 24 --zoom 1.8 \
+sunflow-light render exemplos/novos/cidade.es --az -40 --el 24 --zoom 1.8 \
   --sun 120 30 --material "#d4ecff=glass" --dof 2
-cubos render exemplos/novos/menger.es --eye 0.38 0.40 0.47 --look 1.0 0.58 0.42 --up 0 0 1 \
+sunflow-light render exemplos/novos/menger.es --eye 0.38 0.40 0.47 --look 1.0 0.58 0.42 --up 0 0 1 \
   --fov 72 --sun 160 25 --sun-size 1
-cubos kite --grid 32 --length 400 --size 3840x2160 --dof 1
+sunflow-light kite --grid 32 --length 400 --size 3840x2160 --dof 1
 ```
 
 ## O que não está implementado

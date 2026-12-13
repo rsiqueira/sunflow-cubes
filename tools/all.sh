@@ -1,6 +1,6 @@
 #!/bin/sh
 # Renderiza tudo: kite, BinaryKite e todas as cenas .sc em scenes/sc (qualidade final).
-B=target/release/cubos
+B=target/release/sunflow-light
 mkdir -p renders/final
 $B kite -o renders/final/kite-close.png
 $B kite --view auto --az -60 --el 20 --zoom 1.15 -o renders/final/kite-inteiro.png

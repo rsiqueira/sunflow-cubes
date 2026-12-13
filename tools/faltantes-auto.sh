@@ -1,6 +1,6 @@
 #!/bin/sh
 # Refaz, com enquadramento ajustado, os .es sem câmera.
-B=target/release/cubos
+B=target/release/sunflow-light
 O=renders/final
 $B render "scenes/es/Master Pyramid.es" --up 0 0 -1 --bg "#ffffff" --az -55 --el 30 --zoom 1.3 -o "$O/es-Master Pyramid.png"
 $B render "scenes/es/Master Sphere.es" --az -55 --el 30 --zoom 2.0 -o "$O/es-Master Sphere.png"

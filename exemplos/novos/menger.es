@@ -1,6 +1,6 @@
 // Esponja de Menger: cada cubo vira 27 menores e perde os 7 do meio (o do centro e os seis
 // do meio das faces). Quatro níveis: 20^4 = 160.000 cubos.
-//   cubos render menger.es --sun ... --eye ... --look ...
+//   sunflow-light render menger.es --sun ... --eye ... --look ...
 set maxobjects 200000
 
 { color #efe6d6 } M

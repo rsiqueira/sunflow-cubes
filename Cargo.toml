@@ -1,14 +1,11 @@
 [package]
-name = "sunflow-cubes"
+name = "sunflow-light"
+default-run = "sunflow-light"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-only"
-repository = "https://github.com/rsiqueira/sunflow-cubes"
-description = "Renderizador de oclusão de ambiente para as cenas Structure Synth / Sunflow de 2010"
-
-[[bin]]
-name = "cubos"
-path = "src/main.rs"
+repository = "https://github.com/rsiqueira/sunflow-light"
+description = "Lightweight Rust renderer for Sunflow scenes and Structure Synth scripts, with built-in EisenScript support"
 
 [dependencies]
 rayon = "1"

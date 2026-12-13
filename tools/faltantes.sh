@@ -1,6 +1,6 @@
 #!/bin/sh
 # Renderiza os .es sem .sc correspondente e os dois .sc da pasta old.Structure Synth.
-B=target/release/cubos
+B=target/release/sunflow-light
 O=renders/final
 MC="scenes/sc/rods-master cube chaos-10.sc"
 r() { echo "== $2"; $B render "$1" -o "$O/$2.png" $3 > "$O/.log-$2.txt" 2>&1; echo "   status $? $(grep -E '\->|erro|aviso' "$O/.log-$2.txt" | tr '\n' ' ')"; }

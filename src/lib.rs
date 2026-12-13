@@ -15,13 +15,13 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 const HELP: &str = "\
-cubos: renderiza as cenas de cubos do Structure Synth / Sunflow (oclusão de ambiente)
+Sunflow Light: renderiza cenas do Structure Synth e do Sunflow
 
 USO
-  cubos render <cena.sc | cena.es> [opções]   renderiza uma cena
-  cubos kite [opções]                         gera e renderiza um \"binary kite\"
-  cubos compare <a.png> <b.png> [--diff d.png] compara duas imagens
-  cubos es-vs-sc <cena.es> <cena.sc> [--seed N] confere a geometria gerada com a exportada
+  sunflow-light render <cena.sc | cena.es> [opções]   renderiza uma cena
+  sunflow-light kite [opções]                         gera e renderiza um \"binary kite\"
+  sunflow-light compare <a.png> <b.png> [--diff d.png] compara duas imagens
+  sunflow-light es-vs-sc <cena.es> <cena.sc> [--seed N] confere a geometria gerada com a exportada
 
 OPÇÕES DE RENDER
   -o <arquivo.png>      saída (padrão: renders/<nome>.png)
@@ -655,7 +655,7 @@ fn cmd_es_vs_sc(a: &Args) -> Result<(), String> {
     Ok(())
 }
 
-fn main() {
+pub fn run() {
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let a = Args::parse(raw);
     let res = match a.pos.first().map(|s| s.as_str()) {

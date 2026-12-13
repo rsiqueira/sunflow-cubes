@@ -1,6 +1,6 @@
 // Cidade de cubos: quarteirões que se dividem em lotes, e em cada lote um prédio de andares
 // empilhados, às vezes com recuo. Os prédios azul-claros (#d4ecff) podem virar vidro:
-//   cubos render cidade.es --material "#d4ecff=glass" --sun 130 28
+//   sunflow-light render cidade.es --material "#d4ecff=glass" --sun 130 28
 set maxobjects 400000
 
 // chão

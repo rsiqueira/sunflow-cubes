@@ -1,7 +1,7 @@
 #!/bin/sh
 # Os exemplos novos (exemplos/novos): luz do sol, vidro e profundidade de campo.
 # Uso: tools/demos.sh [nome...]   (sem nome: todos). Saída em renders/demos/.
-B=target/release/cubos
+B=target/release/sunflow-light
 O=renders/demos
 mkdir -p $O
 roda() {

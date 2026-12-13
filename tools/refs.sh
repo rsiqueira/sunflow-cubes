@@ -1,7 +1,7 @@
 #!/bin/sh
 # Renderiza as três cenas de referência e compara com os PNGs de 2010.
 set -e
-B=target/release/cubos
+B=target/release/sunflow-light
 mkdir -p renders
 $B render "scenes/sc/rods-master cube chaos-10.sc" --size 1920x1080 -o renders/master-cube-chaos-10.png
 $B render "scenes/sc/spiral over plane.sc" -o "renders/spiral over plane.png"

@@ -40,6 +40,7 @@ export function oceanSound() {
   returnLevel.connect(echo)
 
   function note(at, from, to, duration, level, pan, attack) {
+    if (level <= 0) return // No abismo, o harmônico mais agudo desaparece.
     const voice = ctx.createOscillator(), envelope = ctx.createGain()
     const stereo = ctx.createStereoPanner()
     stereo.pan.value = pan

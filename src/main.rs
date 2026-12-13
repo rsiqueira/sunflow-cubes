@@ -152,6 +152,7 @@ fn camera_for_generated(a: &Args, scene: &Scene, view: &es::ViewSettings, w: u32
             azimuth: a.f("--az")?.unwrap_or(-35.0),
             elevation: a.f("--el")?.unwrap_or(28.0),
             zoom: a.f("--zoom")?.unwrap_or(1.0),
+            up: v3_arg(a, "--up")?,
         };
         let mut c = build::auto_camera(scene, aspect, &av);
         if let Some(v) = a.vals("--target-shift") {

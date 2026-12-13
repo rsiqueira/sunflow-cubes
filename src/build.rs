@@ -135,6 +135,8 @@ pub struct AutoView {
     pub azimuth: f64,
     pub elevation: f64,
     pub zoom: f64,
+    /// "Para cima" forçado (senão vem do piso, ou +y).
+    pub up: Option<V3>,
 }
 
 /// Enquadra a estrutura automaticamente. Pisos gigantes (caixas com lado > 50) não contam no
@@ -186,7 +188,9 @@ pub fn auto_camera(scene: &Scene, aspect: f64, av: &AutoView) -> Camera {
     };
     let center = (lo + hi) * 0.5;
     let radius = ((hi - lo) * 0.5).len().max(1e-6);
-    let up = match floor {
+    let up = match (av.up, floor) {
+        (Some(u), _) => u.norm(),
+        (None, floor) => match floor {
         Some(m) => {
             let cols = [m.col(0), m.col(1), m.col(2)];
             let k = (0..3).min_by(|&a, &b| cols[a].len().total_cmp(&cols[b].len())).unwrap();
@@ -199,6 +203,7 @@ pub fn auto_camera(scene: &Scene, aspect: f64, av: &AutoView) -> Camera {
             }
         }
         None => v3(0.0, 1.0, 0.0),
+        },
     };
     let h1 = {
         let cand = if up.x.abs() < 0.9 { v3(1.0, 0.0, 0.0) } else { v3(0.0, 0.0, 1.0) };

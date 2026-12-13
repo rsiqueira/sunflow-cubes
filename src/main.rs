@@ -1,0 +1,478 @@
+mod build;
+mod es;
+mod kite;
+mod math;
+mod mt;
+mod render;
+mod sc;
+mod scene;
+
+use math::{v3, V3};
+use render::{Accel, RenderOpts};
+use scene::{Camera, Scene};
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+const HELP: &str = "\
+cubos: renderiza as cenas de cubos do Structure Synth / Sunflow (oclusão de ambiente)
+
+USO
+  cubos render <cena.sc | cena.es> [opções]   renderiza uma cena
+  cubos kite [opções]                         gera e renderiza um \"binary kite\"
+  cubos compare <a.png> <b.png> [--diff d.png] compara duas imagens
+  cubos es-vs-sc <cena.es> <cena.sc> [--seed N] confere a geometria gerada com a exportada
+
+OPÇÕES DE RENDER
+  -o <arquivo.png>      saída (padrão: renders/<nome>.png)
+  --size LxA            resolução (padrão: a do .sc; 1920x1080 para .es e kite)
+  --aa N                grade NxN de amostras por pixel (padrão 4 = 16 amostras)
+  --ao X                multiplica os raios de oclusão de cada shader (padrão 1)
+  --quick               prévia rápida (--aa 2 --ao 0.5)
+  --linear              grava sem a curva sRGB (o padrão é sRGB, como os PNGs do Sunflow)
+  --bg #rrggbb          cor de fundo
+  --sky K               céu com gradiente: o horizonte escurece K (0..1)
+
+CÂMERA (.es e kite)
+  --camera-from x.sc    usa a câmera de um .sc exportado
+  --view ss|auto        ss: câmera padrão/\"set\" do Structure Synth; auto: enquadra (padrão
+                        para .es sem câmera)
+  --az A --el E         azimute e elevação em graus (modo auto)
+  --zoom Z              aproxima (>1) ou afasta (<1)
+  --target-shift X Y Z  desloca o ponto de mira (modo auto)
+  --fov F               campo de visão horizontal
+
+ESTRUTURA (.es)
+  --seed N              semente do Structure Synth (padrão 1, como a caixa Seed)
+  --max-objects N       muda o limite de objetos
+  --no-grid             não desenha 'grid' (o template do Sunflow não desenhava)
+
+KITE
+  --grid N --length N --seed N --twist GRAUS --end-scale S --ramp PASSOS
+  --white FRAÇÃO --cube TAM --freq-along F --freq-across F
+";
+
+struct Args {
+    pos: Vec<String>,
+    flags: Vec<(String, Vec<String>)>,
+}
+
+impl Args {
+    fn parse(raw: Vec<String>) -> Args {
+        let takes: &[(&str, usize)] = &[
+            ("-o", 1), ("--size", 1), ("--aa", 1), ("--ao", 1), ("--bg", 1), ("--sky", 1),
+            ("--camera-from", 1), ("--view", 1), ("--az", 1), ("--el", 1), ("--zoom", 1),
+            ("--target-shift", 3), ("--fov", 1), ("--seed", 1), ("--max-objects", 1), ("--grid", 1),
+            ("--length", 1), ("--twist", 1), ("--end-scale", 1), ("--ramp", 1), ("--white", 1),
+            ("--cube", 1), ("--freq-along", 1), ("--freq-across", 1), ("--diff", 1), ("--pixel-offset", 2),
+        ];
+        let mut pos = Vec::new();
+        let mut flags = Vec::new();
+        let mut i = 0;
+        while i < raw.len() {
+            let a = &raw[i];
+            if a.starts_with('-') && a.len() > 1 && a.parse::<f64>().is_err() {
+                let n = takes.iter().find(|(k, _)| k == a).map(|(_, n)| *n).unwrap_or(0);
+                let vals = raw[i + 1..(i + 1 + n).min(raw.len())].to_vec();
+                flags.push((a.clone(), vals));
+                i += 1 + n;
+            } else {
+                pos.push(a.clone());
+                i += 1;
+            }
+        }
+        Args { pos, flags }
+    }
+    fn has(&self, k: &str) -> bool {
+        self.flags.iter().any(|(f, _)| f == k)
+    }
+    fn get(&self, k: &str) -> Option<&str> {
+        self.flags.iter().rev().find(|(f, _)| f == k).and_then(|(_, v)| v.first()).map(|s| s.as_str())
+    }
+    fn f(&self, k: &str) -> Result<Option<f64>, String> {
+        self.get(k)
+            .map(|s| s.parse::<f64>().map_err(|_| format!("{} espera número: {}", k, s)))
+            .transpose()
+    }
+    fn vals(&self, k: &str) -> Option<&Vec<String>> {
+        self.flags.iter().rev().find(|(f, _)| f == k).map(|(_, v)| v)
+    }
+}
+
+fn parse_hex(s: &str) -> Result<V3, String> {
+    let h = s.trim_start_matches('#');
+    let p = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).map(|v| v as f64 / 255.0);
+    if h.len() != 6 {
+        return Err(format!("cor inválida: {}", s));
+    }
+    Ok(v3(
+        p(0).map_err(|e| e.to_string())?,
+        p(2).map_err(|e| e.to_string())?,
+        p(4).map_err(|e| e.to_string())?,
+    ))
+}
+
+fn read_text(path: &Path) -> Result<String, String> {
+    let bytes = std::fs::read(path).map_err(|e| format!("{}: {}", path.display(), e))?;
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+fn default_out(name: &str) -> PathBuf {
+    let stem = Path::new(name).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or("saida".into());
+    PathBuf::from("renders").join(format!("{}.png", stem))
+}
+
+fn size_arg(a: &Args, default: (u32, u32)) -> Result<(u32, u32), String> {
+    match a.get("--size") {
+        None => Ok(default),
+        Some(s) => {
+            let (w, h) = s.split_once(['x', 'X']).ok_or(format!("--size espera LxA: {}", s))?;
+            Ok((w.parse().map_err(|_| "largura inválida")?, h.parse().map_err(|_| "altura inválida")?))
+        }
+    }
+}
+
+fn camera_for_generated(a: &Args, scene: &Scene, view: &es::ViewSettings, w: u32, h: u32, has_ss_view: bool) -> Result<Camera, String> {
+    let aspect = w as f64 / h as f64;
+    if let Some(p) = a.get("--camera-from") {
+        let out = sc::parse(&read_text(Path::new(p))?)?;
+        let mut c = out.scene.camera.ok_or(format!("{} não tem câmera", p))?;
+        // mantém o fov horizontal; o aspecto acompanha a saída se --size foi dado
+        if a.has("--size") {
+            c.aspect = aspect;
+        }
+        return Ok(c);
+    }
+    let mode = a.get("--view").unwrap_or(if has_ss_view { "ss" } else { "auto" });
+    let mut cam = if mode == "ss" {
+        build::ss_camera(view, aspect)
+    } else {
+        let av = build::AutoView {
+            azimuth: a.f("--az")?.unwrap_or(-35.0),
+            elevation: a.f("--el")?.unwrap_or(28.0),
+            zoom: a.f("--zoom")?.unwrap_or(1.0),
+        };
+        let mut c = build::auto_camera(scene, aspect, &av);
+        if let Some(v) = a.vals("--target-shift") {
+            let n: Vec<f64> = v.iter().filter_map(|s| s.parse().ok()).collect();
+            if n.len() == 3 {
+                let d = v3(n[0], n[1], n[2]);
+                c.eye = c.eye + d;
+                c.target = c.target + d;
+            }
+        }
+        c
+    };
+    if let Some(f) = a.f("--fov")? {
+        cam.fov = f;
+    }
+    Ok(cam)
+}
+
+fn do_render(a: &Args, mut scene: Scene, cam: Camera, w: u32, h: u32, out: &Path, label: &str) -> Result<(), String> {
+    if let Some(bg) = a.get("--bg") {
+        scene.background = parse_hex(bg)?;
+    }
+    if let Some(k) = a.f("--sky")? {
+        scene.sky = Some((cam.up.norm(), k.clamp(0.0, 1.0)));
+    }
+    let quick = a.has("--quick");
+    let opts = RenderOpts {
+        aa_side: a.f("--aa")?.map(|v| v as u32).unwrap_or(if quick { 2 } else { 4 }),
+        ao_mul: a.f("--ao")?.unwrap_or(if quick { 0.5 } else { 1.0 }),
+        srgb_output: !a.has("--linear"),
+        width: w,
+        height: h,
+        pixel_offset: match a.vals("--pixel-offset") {
+            Some(v) if v.len() == 2 => (v[0].parse().unwrap_or(0.0), v[1].parse().unwrap_or(0.0)),
+            _ => (0.0, 0.0),
+        },
+    };
+    let t0 = Instant::now();
+    let (accel, skipped) = Accel::build(&scene);
+    if skipped > 0 {
+        eprintln!("  aviso: {} objetos degenerados ignorados", skipped);
+    }
+    eprintln!(
+        "{}: {} objetos, {}x{}, {} amostras/pixel, BVH em {:.1}s",
+        label,
+        scene.prims.len(),
+        w,
+        h,
+        opts.aa_side * opts.aa_side,
+        t0.elapsed().as_secs_f64()
+    );
+    let t1 = Instant::now();
+    let img = render::render(&scene, &cam, &accel, &opts, true);
+    if let Some(dir) = out.parent() {
+        if !dir.as_os_str().is_empty() {
+            std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        }
+    }
+    render::write_png(&img, out)?;
+    eprintln!("  -> {} ({:.1}s)", out.display(), t1.elapsed().as_secs_f64());
+    Ok(())
+}
+
+fn cmd_render(a: &Args) -> Result<(), String> {
+    let input = a.pos.get(1).ok_or("faltou o arquivo da cena")?;
+    let path = Path::new(input);
+    let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let out = a.get("-o").map(PathBuf::from).unwrap_or_else(|| default_out(input));
+    let src = read_text(path)?;
+    if ext == "sc" {
+        let parsed = sc::parse(&src)?;
+        for w in &parsed.warnings {
+            eprintln!("  aviso: {}", w);
+        }
+        let scene = parsed.scene;
+        let (w, h) = size_arg(a, (scene.width, scene.height))?;
+        let mut cam = scene.camera.clone().ok_or("o .sc não tem câmera")?;
+        if let Some(f) = a.f("--fov")? {
+            cam.fov = f;
+        }
+        do_render(a, scene, cam, w, h, &out, input)
+    } else {
+        let seed = a.f("--seed")?.map(|v| v as u32).unwrap_or(1);
+        let t0 = Instant::now();
+        let built = es::build(&src, seed, a.f("--max-objects")?.map(|v| v as i64))?;
+        let mut warnings = built.warnings.clone();
+        let conv = build::ConvertOpts {
+            grids: !a.has("--no-grid"),
+            grid_width: 0.05,
+            ao_samples: 16,
+            ao_dist: 6.0,
+        };
+        let mut scene = build::objects_to_scene(&built.objects, &conv, &mut warnings);
+        for w in &warnings {
+            eprintln!("  aviso: {}", w);
+        }
+        eprintln!(
+            "  estrutura: {} objetos em {} gerações ({:.2}s, semente {})",
+            built.objects.len(),
+            built.generations,
+            t0.elapsed().as_secs_f64(),
+            seed
+        );
+        if let Some(bg) = built.view.background {
+            scene.background = bg;
+        }
+        let (w, h) = size_arg(a, (1920, 1080))?;
+        let v = &built.view;
+        let has_ss_view = v.translation.is_some() || v.rotation.is_some() || v.scale.is_some() || v.pivot.is_some();
+        let cam = camera_for_generated(a, &scene, &built.view, w, h, has_ss_view)?;
+        do_render(a, scene, cam, w, h, &out, input)
+    }
+}
+
+fn cmd_kite(a: &Args) -> Result<(), String> {
+    let mut p = kite::KiteParams::default();
+    if let Some(v) = a.f("--grid")? {
+        p.grid = v as u32;
+    }
+    if let Some(v) = a.f("--length")? {
+        p.length = v as u32;
+    }
+    if let Some(v) = a.f("--seed")? {
+        p.seed = v as u64;
+    }
+    if let Some(v) = a.f("--twist")? {
+        p.twist = v;
+    }
+    if let Some(v) = a.f("--end-scale")? {
+        p.end_scale = v;
+    }
+    if let Some(v) = a.f("--ramp")? {
+        p.ramp = v;
+    }
+    if let Some(v) = a.f("--white")? {
+        p.white = v;
+    }
+    if let Some(v) = a.f("--cube")? {
+        p.cube = v;
+    }
+    if let Some(v) = a.f("--freq-along")? {
+        p.freq_along = v;
+    }
+    if let Some(v) = a.f("--freq-across")? {
+        p.freq_across = v;
+    }
+    let objs = kite::generate(&p);
+    let mut warnings = Vec::new();
+    let conv = build::ConvertOpts {
+        grids: true,
+        grid_width: 0.05,
+        ao_samples: 16,
+        ao_dist: 6.0,
+    };
+    let mut scene = build::objects_to_scene(&objs, &conv, &mut warnings);
+    scene.background = v3(0.42, 0.42, 0.42);
+    let (w, h) = size_arg(a, (1920, 1080))?;
+    let cam = camera_for_generated(a, &scene, &es::ViewSettings::default(), w, h, false)?;
+    let out = a
+        .get("-o")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(format!("renders/kite-{}x{}-s{}.png", p.grid, p.length, p.seed)));
+    eprintln!("  kite: {:?}", p);
+    do_render(a, scene, cam, w, h, &out, "kite")
+}
+
+fn cmd_compare(a: &Args) -> Result<(), String> {
+    let pa = a.pos.get(1).ok_or("faltou a primeira imagem")?;
+    let pb = a.pos.get(2).ok_or("faltou a segunda imagem")?;
+    let ia = render::read_png(Path::new(pa))?;
+    let ib = render::read_png(Path::new(pb))?;
+    if (ia.width, ia.height) != (ib.width, ib.height) {
+        return Err(format!(
+            "tamanhos diferentes: {}x{} e {}x{}",
+            ia.width, ia.height, ib.width, ib.height
+        ));
+    }
+    let n = ia.rgb.len() as f64;
+    let mut sum_abs = 0.0;
+    let mut sum_sq = 0.0;
+    let mut sum_signed = 0.0;
+    for (x, y) in ia.rgb.iter().zip(&ib.rgb) {
+        let d = *x as f64 - *y as f64;
+        sum_abs += d.abs();
+        sum_sq += d * d;
+        sum_signed += d;
+    }
+    let mse = sum_sq / n;
+    let psnr = if mse > 0.0 { 10.0 * (255.0f64 * 255.0 / mse).log10() } else { f64::INFINITY };
+    // erro em versão reduzida 8x (ignora ruído e diferenças de anti-aliasing)
+    let f = 8u32;
+    let (sw, sh) = (ia.width / f, ia.height / f);
+    let mut small_abs = 0.0;
+    for y in 0..sh {
+        for x in 0..sw {
+            for c in 0..3 {
+                let mut s = [0.0, 0.0];
+                for dy in 0..f {
+                    for dx in 0..f {
+                        let o = (((y * f + dy) * ia.width + x * f + dx) * 3 + c) as usize;
+                        s[0] += ia.rgb[o] as f64;
+                        s[1] += ib.rgb[o] as f64;
+                    }
+                }
+                small_abs += ((s[0] - s[1]) / (f * f) as f64).abs();
+            }
+        }
+    }
+    println!(
+        "erro médio {:.2}/255 | viés (a-b) {:+.2} | PSNR {:.2} dB | erro médio reduzido 8x {:.2}/255",
+        sum_abs / n,
+        sum_signed / n,
+        psnr,
+        small_abs / (sw * sh * 3) as f64
+    );
+    if let Some(d) = a.get("--diff") {
+        let rgb: Vec<u8> = ia
+            .rgb
+            .chunks(3)
+            .zip(ib.rgb.chunks(3))
+            .flat_map(|(p, q)| {
+                let d: f64 = (0..3).map(|i| p[i] as f64 - q[i] as f64).sum::<f64>() / 3.0;
+                let v = (d * 4.0).clamp(-255.0, 255.0);
+                if v >= 0.0 {
+                    [v as u8, 0, 0]
+                } else {
+                    [0, 0, (-v) as u8]
+                }
+            })
+            .collect();
+        render::write_png(
+            &render::Image {
+                width: ia.width,
+                height: ia.height,
+                rgb,
+            },
+            Path::new(d),
+        )?;
+        println!("diferença (vermelho: a mais clara; azul: b mais clara, x4) -> {}", d);
+    }
+    Ok(())
+}
+
+/// Confere se o interpretador de .es gera as mesmas caixas (matriz e cor) que o .sc exportado.
+fn cmd_es_vs_sc(a: &Args) -> Result<(), String> {
+    let pe = a.pos.get(1).ok_or("faltou o .es")?;
+    let ps = a.pos.get(2).ok_or("faltou o .sc")?;
+    let seed = a.f("--seed")?.map(|v| v as u32).unwrap_or(1);
+    let built = es::build(&read_text(Path::new(pe))?, seed, None)?;
+    let parsed = sc::parse(&read_text(Path::new(ps))?)?;
+    let key = |m: &math::M4, c: V3| -> Vec<i64> {
+        let mut k = Vec::with_capacity(15);
+        for r in 0..3 {
+            for col in 0..4 {
+                k.push((m.m[r][col] * 1e3).round() as i64);
+            }
+        }
+        k.extend([(c.x * 1e3).round() as i64, (c.y * 1e3).round() as i64, (c.z * 1e3).round() as i64]);
+        k
+    };
+    let mut from_es: Vec<Vec<i64>> = built
+        .objects
+        .iter()
+        .filter(|o| o.kind == es::PrimKind::Box)
+        .map(|o| key(&o.matrix, o.rgb))
+        .collect();
+    let mut from_sc: Vec<Vec<i64>> = parsed
+        .scene
+        .prims
+        .iter()
+        .filter_map(|p| match (&p.shape, parsed.scene.materials[p.mat]) {
+            (scene::Shape::Box { m }, scene::Material::AmbOcc { bright, .. }) => {
+                if m.m[0][0].abs() < 0.01 && m.m[1][1].abs() < 0.01 && m.m[0][3] == 0.0 {
+                    None // o cubo-modelo minúsculo do template
+                } else {
+                    Some(key(m, bright))
+                }
+            }
+            _ => None,
+        })
+        .collect();
+    from_es.sort();
+    from_sc.sort();
+    let (mut i, mut j, mut same) = (0, 0, 0);
+    let near = |x: &Vec<i64>, y: &Vec<i64>| x.iter().zip(y).all(|(p, q)| (p - q).abs() <= 2);
+    while i < from_es.len() && j < from_sc.len() {
+        if near(&from_es[i], &from_sc[j]) {
+            same += 1;
+            i += 1;
+            j += 1;
+        } else if from_es[i] < from_sc[j] {
+            i += 1;
+        } else {
+            j += 1;
+        }
+    }
+    println!(
+        "semente {}: .es gerou {} caixas, .sc tem {}; {} coincidem ({:.1}%)",
+        seed,
+        from_es.len(),
+        from_sc.len(),
+        same,
+        100.0 * same as f64 / from_sc.len().max(1) as f64
+    );
+    Ok(())
+}
+
+fn main() {
+    let raw: Vec<String> = std::env::args().skip(1).collect();
+    let a = Args::parse(raw);
+    let res = match a.pos.first().map(|s| s.as_str()) {
+        Some("render") => cmd_render(&a),
+        Some("kite") => cmd_kite(&a),
+        Some("compare") => cmd_compare(&a),
+        Some("es-vs-sc") => cmd_es_vs_sc(&a),
+        _ => {
+            print!("{}", HELP);
+            Ok(())
+        }
+    };
+    if let Err(e) = res {
+        eprintln!("erro: {}", e);
+        std::process::exit(1);
+    }
+}
+

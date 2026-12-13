@@ -6,6 +6,7 @@ mod mt;
 mod render;
 mod sc;
 mod scene;
+mod preview;
 
 use math::{v3, V3};
 use render::{Accel, RenderOpts};
@@ -28,6 +29,7 @@ OPÇÕES DE RENDER
   --aa N                grade NxN de amostras por pixel (padrão 4 = 16 amostras)
   --ao X                multiplica os raios de oclusão de cada shader (padrão 1)
   --quick               prévia rápida (--aa 2 --ao 0.5)
+  --preview3d           exporta instâncias compactadas para o visualizador (requer -o arquivo.cub)
   --linear              grava sem a curva sRGB (o padrão é sRGB, como os PNGs do Sunflow)
   --bg #rrggbb          cor de fundo
   --sky K               céu com gradiente: o horizonte escurece K (0..1)
@@ -323,6 +325,10 @@ fn do_render(a: &Args, mut scene: Scene, cam: Camera, w: u32, h: u32, out: &Path
         scene.background = hex_linear(bg)?;
     }
     apply_materials(a, &mut scene)?;
+    if a.has("--preview3d") {
+        let path = a.get("-o").ok_or("--preview3d requer -o arquivo.cub")?;
+        return preview::write(&scene, &cam, Path::new(path)).map_err(|e| e.to_string());
+    }
     apply_light(a, &mut scene, &cam)?;
     let focus = match a.get("--focus") {
         None | Some("auto") => None,

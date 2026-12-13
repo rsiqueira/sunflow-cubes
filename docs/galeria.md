@@ -95,6 +95,26 @@ target/release/sunflow-light render exemplos/novos/porcelana.es --eye 1 -8.6 3.6
 target/release/sunflow-light render exemplos/novos/observatorio.sc -o renders/demos/observatorio.png
 ```
 
+## vitrais
+
+**Vitrais** · [Código-fonte](../exemplos/novos/vitrais.es)
+
+<img src="img/vitrais.png" width="600" alt="Luz colorida atravessa placas de vidro e uma esfera amplia a placa coral.">
+
+A cor antes de `=glass` seleciona as peças e tinge a luz que passa por elas.
+O número depois de `glass:` é o índice de refração. Experimente mudar apenas
+o da esfera maior, de `1.52` para `1.0`, e observe como muda a imagem das placas.
+O renderizador calcula a refração e os reflexos de Fresnel. Para as sombras,
+ele estima a transmissão em linha reta, sem concentrar a luz em cáusticas.
+
+```sh
+target/release/sunflow-light render exemplos/novos/vitrais.es --eye 4 -10 5 --look .36 .55 1.83 --up 0 0 1 --fov 46 \
+  --material '#41c5d9=glass:1.51' --material '#ffc34e=glass:1.51' \
+  --material '#ff7151=glass:1.51' --material '#f4fcff=glass:1.52' \
+  --sun 135 34 --sun-size 7 --sun-power 2.7 --exposure .42 --zenith '#154381' --horizon '#adc4da' \
+  --bounces 1 --aa 6 --light-samples 9 --size 1920x1200 -o renders/demos/vitrais.png
+```
+
 ## kite-4k
 
 **Profundidade de campo** · [Código-fonte](../src/kite.rs)

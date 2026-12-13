@@ -74,3 +74,10 @@ roda observatorio render exemplos/novos/observatorio.sc
 roda caos-40 render "exemplos/Master Cube chaos-40.es" --size 1920x1080 \
   --eye -1.0436 5.41484 -1.30581 --look 5.10415 -11.7233 7.24862 \
   --up .17213 -.390217 -.90449 --fov 55.1814
+
+# Vidro colorido com sombras tingidas e refração.
+roda vitrais render exemplos/novos/vitrais.es --eye 4 -10 5 --look .36 .55 1.83 --up 0 0 1 --fov 46 \
+  --material '#41c5d9=glass:1.51' --material '#ffc34e=glass:1.51' \
+  --material '#ff7151=glass:1.51' --material '#f4fcff=glass:1.52' \
+  --sun 135 34 --sun-size 7 --sun-power 2.7 --exposure .42 --zenith '#154381' --horizon '#adc4da' \
+  --bounces 1 --aa 6 --light-samples 9 --size 1920x1200

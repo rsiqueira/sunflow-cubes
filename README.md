@@ -217,7 +217,7 @@ Além da oclusão de ambiente de 2010, o `sunflow-light` tem estes recursos para
 - **Shiny Diffuse** (`--material "#ed925c=shiny:0.35"`) soma o reflexo à cor difusa.
   O coeficiente é de 0 a 1 (padrão 0,5). A reflexão fica mais forte em ângulos rasantes.
   Funciona com oclusão de ambiente ou sol e céu. Em arquivos `.sc`, use
-  `shader { name esmalte type shiny diff 0.8 0.3 0.1 refl 0.35 }`. Não há suporte a texturas.
+  `shader { name esmalte type shiny diff 0.8 0.3 0.1 refl 0.35 }`. O campo `texture` do shader no arquivo ainda não é suportado.
 - **Profundidade de campo** (`--dof 1`): a abertura da lente em % da distância de foco; o foco fica no que
   estiver no centro da imagem, ou em `--focus D`. No `.sc`, a câmera `thinlens`.
 
@@ -231,6 +231,16 @@ Além da oclusão de ambiente de 2010, o `sunflow-light` tem estes recursos para
 <td><img src="docs/img/novo-kite-4k.jpg" alt="Parede de cubos pretos e brancos que se curva e se desfaz em tentáculos desfocados"></td>
 </tr>
 </table>
+
+#### Vitrais
+
+[![Placas e esferas de vidro projetam luz turquesa, âmbar e coral](docs/img/vitrais.png)](docs/galeria.md#vitrais)
+
+A esfera maior funciona como lente. A placa coral atrás dela ocupa quase toda a
+esfera quando vista desse ângulo. [Veja a cena](exemplos/novos/vitrais.es) e
+[o comando de renderização](docs/galeria.md#vitrais).
+
+#### Porcelana
 
 | Porcelana fosca | Shiny Diffuse |
 | --- | --- |

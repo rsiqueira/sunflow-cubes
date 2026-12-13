@@ -3,8 +3,12 @@ const works = [
   ['master-sphere','Master Sphere',1],
   ['spiral-mandala','Spiral Mandala',1],
   ['spiral-forest','Spiral Forest',1],
-  ['binary-kite','Binary Kite',-1]
+  ['binary-kite','Binary Kite',-1],
+  ['kite-frontal','Binary Kite · Frontal',-1],
+  ['kite-3x3','Binary Kite · 3×3',-1],
+  ['kite-ss','Binary Kite · Structure Synth',-1]
 ]
+const imagePath = id => './data/'+id+(id.startsWith('kite-') ? '.png' : '.jpg')
 const $ = selector => document.querySelector(selector)
 const canvas = $('canvas'), photo = $('#photo'), mode = $('#mode')
 let current, active, pending
@@ -14,10 +18,10 @@ function select(i) {
   active = null
   current = i
   const [id,title] = works[i]
-  photo.src = './data/'+id+'.jpg'
+  photo.src = imagePath(id)
   photo.alt = title
   $('h1').textContent = title
-  $('#number').textContent = '0'+(i+1)+' / 05'
+  $('#number').textContent = [i+1,works.length].map(n => String(n).padStart(2,'0')).join(' / ')
   $('#status').textContent = ''
   mode.textContent = 'Explorar em 3D'
   mode.disabled = photo.hidden = false
@@ -26,11 +30,17 @@ function select(i) {
 }
 works.forEach(([id,title],i) => {
   const button = document.createElement('button')
-  button.innerHTML = '<img alt="" src="./data/'+id+'.jpg">'+title
-  button.onclick = () => select(i)
+  button.innerHTML = '<img alt="" src="'+imagePath(id)+'">'+title
+  button.onclick = () => {
+    history.replaceState(null,'','#'+id)
+    select(i)
+    $('#viewer').scrollIntoView({block:"nearest"})
+  }
   $('nav').append(button)
 })
-select(0)
+const selectHash = () => select(Math.max(0,works.findIndex(([id]) => id === location.hash.slice(1))))
+window.addEventListener("hashchange",selectHash)
+selectHash()
 mode.onclick = async () => {
   if (active) return select(current)
   mode.disabled = true

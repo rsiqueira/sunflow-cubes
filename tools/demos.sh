@@ -8,6 +8,10 @@ roda() {
   nome=$1; shift
   case " $ALVOS " in *" $nome "*|"  ") ;; *) return ;; esac
   echo "== $nome"
+  if [ "${PREVIEW3D:-}" = 1 ]; then
+    target/debug/sunflow-light "$@" --preview3d --no-grid -o "docs/3d/data/$nome.cub" || exit 1
+    return
+  fi
   $B "$@" -o "$O/$nome.png" 2>&1 | grep -v "render  " | grep -v '^\s*$'
 }
 ALVOS="$*"
@@ -26,3 +30,15 @@ roda menger render exemplos/novos/menger.es --eye 2.4 -1.6 2.1 --look 0.5 0.5 0.
 
 # binary kite em 4K: 410 mil cubos, desfoque com foco no centro
 roda kite-4k kite --grid 32 --length 400 --size 3840x2160 --dof 1
+
+# Binary Kite de frente e em escala reduzida, com nove fitas.
+roda kite-frontal kite --grid 16 --seed 18 --length 100 --twist 3.8 \
+  --eye -50 6 10 --look 0 8 8 --fov 53 --bg '#c4cad0' --size 2400x1600
+roda kite-3x3 kite --grid 3 --seed 6 --length 32 --twist 15 --freq-across .29 \
+  --freq-along .055 --end-scale .16 --ramp 3 --eye -10 -8 6 --look 5 1 .5 \
+  --fov 49 --bg '#c4cad0' --size 2400x1600
+
+# Reconstituição da vista do Structure Synth (ss1.jpg), com pequena margem na base.
+roda kite-ss render exemplos/novos/BinaryKite.es --seed 2 --bg '#aaaaaa' \
+  --eye -36.712 -22.742 38.516 --look -5.933 -6.726 18.614 --up .3271 .422 .8455 \
+  --fov 30 --size 1920x1338 --aa 4 --ao .5

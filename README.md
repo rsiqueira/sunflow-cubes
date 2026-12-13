@@ -31,7 +31,7 @@ em 2010, as imagens diferem em média 2 tons em 255 por pixel, que é o ruído d
 ## Explorar em 3D
 
 A galeria local contém Master Cube · Caos 40, Master Sphere, Spiral Mandala, Spiral Forest
-e Binary Kite. As fotos e as cenas compactadas já estão no Git. Para abrir a galeria,
+e quatro vistas do Binary Kite. As fotos e as cenas compactadas já estão no Git. Para abrir a galeria,
 rode na raiz do projeto com npm e Python 3 instalados:
 
 ```sh
@@ -46,7 +46,7 @@ Desative **Piso** para olhar por baixo. **Restaurar câmera** interrompe o giro
 e volta ao enquadramento inicial.
 
 O Three.js carrega sob demanda e desenha as instâncias com iluminação simples.
-No Binary Kite a prévia omite as 96 mil barras de contorno e mantém os 8 mil cubos.
+Nas duas vistas geradas por EisenScript, a prévia do Binary Kite omite as 96 mil barras de contorno e mantém os 8 mil cubos.
 O exportador aceita caixas e esferas. Por exemplo:
 
 ```sh
@@ -126,6 +126,22 @@ todas as opções.
 O `sunflow-light kite` gera uma grade de cubos pretos e brancos que se desfaz em tentáculos, inspirada no exemplo
 BinaryKite do Structure Synth e na
 [versão em Cinema 4D do smart-page.net](https://www.smart-page.net/blog/2010/06/25/the-binary-kite-even-more-cubes-with-py4d/).
+
+### Binary Kite em três vistas
+
+| [Frontal · 16×16](docs/3d/data/kite-frontal.png) | [Nove fitas · 3×3](docs/3d/data/kite-3x3.png) | [Structure Synth · 10×10](docs/3d/data/kite-ss.png) |
+| --- | --- | --- |
+| ![Grade frontal e fitas curvas](docs/3d/data/kite-frontal.png) | ![Nove fitas saindo de um bloco](docs/3d/data/kite-3x3.png) | ![Cubos contornados em preto vistos de cima e de lado](docs/3d/data/kite-ss.png) |
+
+As duas primeiras imagens usam o gerador Rust. A terceira vem de uma [adaptação](exemplos/novos/BinaryKite.es)
+do exemplo `Examples/BinaryKite.es` do [Structure Synth 1.5.0](https://deb.debian.org/debian/pool/main/s/structure-synth/).
+A [captura original](https://structuresynth.sourceforge.net/images/ss1.jpg) mostra a semente 2.
+Estimei a câmera pelos cantos da grade, abri um pouco o campo de visão e ajustei o contraste das arestas.
+A sequência de cubos pode variar entre versões do interpretador.
+
+Depois de `cargo build --release`, rode `sh tools/demos.sh kite-frontal kite-3x3 kite-ss`
+para gerar os PNGs em `renders/demos/`. Para atualizar as cenas interativas, use
+`cargo build && PREVIEW3D=1 sh tools/demos.sh kite-frontal kite-3x3 kite-ss`.
 
 Para conferir a reprodução: `sunflow-light compare a.png b.png --diff d.png` mede a diferença entre duas imagens, e
 `sunflow-light es-vs-sc x.es x.sc` compara os cubos gerados pelo script com os de uma exportação.

@@ -38,6 +38,13 @@ roda kite-3x3 kite --grid 3 --seed 6 --length 32 --twist 15 --freq-across .29 \
   --freq-along .055 --end-scale .16 --ramp 3 --eye -10 -8 6 --look 5 1 .5 \
   --fov 49 --bg '#c4cad0' --size 2400x1600
 
+# Mesmas nove fitas, com textura no material, luz lateral e profundidade de campo.
+roda kite-3x3-textura kite --grid 3 --seed 6 --length 32 --twist 15 --freq-across .29 \
+  --freq-along .055 --end-scale .16 --ramp 3 --eye -10 -8 6 --look 5 1 .5 --fov 49 \
+  --texture .38 72 --bg '#94bdcb' --bg-bottom '#102c40' --sun -46 44 --sun-size 28 \
+  --sun-power 2.25 --zenith '#a4bdd5' --exposure .54 --dof .43 --focus 14 \
+  --size 2400x1600 --aa 5 --light-samples 9 --bounces 1
+
 # Reconstituição da vista do Structure Synth (ss1.jpg), com pequena margem na base.
 roda kite-ss render exemplos/novos/BinaryKite.es --seed 2 --bg '#aaaaaa' \
   --eye -36.712 -22.742 38.516 --look -5.933 -6.726 18.614 --up .3271 .422 .8455 \

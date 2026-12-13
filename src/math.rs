@@ -246,3 +246,33 @@ impl M4 {
         Some(r)
     }
 }
+
+#[inline]
+pub(crate) fn hash(mut x: u64) -> u64 {
+    x ^= x >> 33;
+    x = x.wrapping_mul(0xff51afd7ed558ccd);
+    x ^= x >> 33;
+    x = x.wrapping_mul(0xc4ceb9fe1a85ec53);
+    x ^= x >> 33;
+    x
+}
+
+fn h3(seed: u64, x: i64, y: i64, z: i64) -> f64 {
+    let k = hash(seed ^ hash((x as u64).wrapping_mul(0x9e3779b97f4a7c15) ^ hash((y as u64).wrapping_mul(0xc2b2ae3d27d4eb4f) ^ (z as u64).wrapping_mul(0x165667b19e3779f9))));
+    (k >> 11) as f64 / (1u64 << 53) as f64 * 2.0 - 1.0
+}
+
+/// Ruído de valor 3D com interpolação suave, em [-1, 1].
+pub(crate) fn noise3(seed: u64, x: f64, y: f64, z: f64) -> f64 {
+    let (xi, yi, zi) = (x.floor() as i64, y.floor() as i64, z.floor() as i64);
+    let (fx, fy, fz) = (x - xi as f64, y - yi as f64, z - zi as f64);
+    let s = |t: f64| t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+    let (u, v, w) = (s(fx), s(fy), s(fz));
+    let lerp = |a: f64, b: f64, t: f64| a + (b - a) * t;
+    let c = |dx: i64, dy: i64, dz: i64| h3(seed, xi.wrapping_add(dx), yi.wrapping_add(dy), zi.wrapping_add(dz));
+    lerp(
+        lerp(lerp(c(0, 0, 0), c(1, 0, 0), u), lerp(c(0, 1, 0), c(1, 1, 0), u), v),
+        lerp(lerp(c(0, 0, 1), c(1, 0, 1), u), lerp(c(0, 1, 1), c(1, 1, 1), u), v),
+        w,
+    )
+}

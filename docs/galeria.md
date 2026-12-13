@@ -12,7 +12,7 @@ cargo build --release
 
 Execute cada comando na raiz do projeto. Os arquivos `.es` contêm as regras do
 Structure Synth. O `.sc` inclui objetos, materiais, iluminação e câmera.
-Duas cenas usam diretamente o gerador `kite` em Rust. Para reproduzir uma cena
+Algumas cenas usam diretamente o gerador `kite` em Rust. Para reproduzir uma cena
 pelo nome da seção, use o [script de demonstrações](../tools/demos.sh), por
 exemplo `sh tools/demos.sh observatorio`.
 
@@ -126,6 +126,32 @@ target/release/sunflow-light render exemplos/novos/dupla.es --eye -32 .5 .5 --lo
 target/release/sunflow-light render exemplos/novos/ascensao.es --eye -32 .5 .5 --look 0 .5 .5 --up 0 0 1 \
   --fov 49 --size 1600x1520 --seed 28 --bg '#bbbbbb' --linear --grain .38 --ao .5 -o renders/demos/ascensao.png
 ```
+
+## kite-3x3-textura
+
+[Ver a imagem em resolução completa](img/kite-3x3-textura.png) · [Comparar com a original](3d/data/kite-3x3.png)
+
+<img src="img/kite-3x3-textura.png" width="720" alt="Nove fitas de cubos de textura mineral sobre um degradê azul">
+
+O [gerador em Rust](../src/kite.rs) conserva a semente, as nove fitas e o enquadramento do 3 × 3.
+A luz lateral separa as faces. O foco fica na base, e as pontas mais distantes perdem um pouco de nitidez.
+
+```sh
+target/release/sunflow-light kite --grid 3 --seed 6 --length 32 --twist 15 --freq-across .29 \
+  --freq-along .055 --end-scale .16 --ramp 3 --eye -10 -8 6 --look 5 1 .5 --fov 49 \
+  --texture .38 72 --bg '#94bdcb' --bg-bottom '#102c40' --sun -46 44 --sun-size 28 \
+  --sun-power 2.25 --zenith '#a4bdd5' --exposure .54 --dof .43 --focus 14 \
+  --size 2400x1600 --aa 5 --light-samples 9 --bounces 1 \
+  -o renders/demos/kite-3x3-textura.png
+```
+
+Em `--texture .38 72`, o primeiro número controla a intensidade de 0 a 1.
+O segundo indica a frequência do ruído por unidade da cena. Aumente esse número
+para obter uma granulação mais fina. O padrão varia em três dimensões e modula
+a cor difusa das peças antes de calcular a luz. A geometria permanece lisa.
+
+O fundo vai de `--bg` no alto até `--bg-bottom` na base. Essas cores não alteram
+a iluminação do céu. Retire `--dof .43` para manter as pontas tão nítidas quanto a frente.
 
 ## kite-reflexo
 

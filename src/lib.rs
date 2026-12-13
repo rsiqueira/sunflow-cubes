@@ -32,7 +32,9 @@ OPÇÕES DE RENDER
   --preview3d           exporta instâncias compactadas para o visualizador (requer -o arquivo.cub)
   --grain N             grão monocromático nos meios-tons (0 a 1, padrão 0)
   --linear              grava sem a curva sRGB (o padrão é sRGB, como os PNGs do Sunflow)
+  --texture I F         ruído no material difuso (intensidade 0..1, frequência por unidade)
   --bg #rrggbb          cor de fundo
+  --bg-bottom #rrggbb   degradê vertical de --bg até esta cor
   --floor Z             piso horizontal com reflexo suave no modo de oclusão de ambiente
   --sky K               céu com gradiente: o horizonte escurece K (0..1)
 
@@ -79,6 +81,7 @@ struct Args {
 impl Args {
     fn parse(raw: Vec<String>) -> Args {
         let takes: &[(&str, usize)] = &[
+            ("--texture", 2), ("--bg-bottom", 1),
             ("--grain", 1), ("--floor", 1), ("-o", 1), ("--size", 1), ("--aa", 1), ("--ao", 1), ("--bg", 1), ("--sky", 1),
             ("--camera-from", 1), ("--view", 1), ("--az", 1), ("--el", 1), ("--zoom", 1),
             ("--target-shift", 3), ("--fov", 1), ("--seed", 1), ("--max-objects", 1), ("--grid", 1),
@@ -377,7 +380,26 @@ fn do_render(a: &Args, mut scene: Scene, cam: Camera, w: u32, h: u32, out: &Path
     if a.has("--floor") && !floor.is_some_and(|z| z.is_finite() && z < cam.eye.z && scene.light.is_none()) {
         return Err("--floor requer Z finito abaixo da câmera, sem iluminação solar".into());
     }
+    let texture = match a.vals("--texture") {
+        None => None,
+        Some(v) => {
+            let err = "--texture requer intensidade de 0 a 1 e frequência positiva";
+            let [amount, freq] = v.as_slice() else { return Err(err.into()) };
+            let amount = amount.parse::<f64>().map_err(|_| err)?;
+            let freq = freq.parse::<f64>().map_err(|_| err)?;
+            if !(0.0..=1.0).contains(&amount) || !freq.is_finite() || freq <= 0.0 {
+                return Err(err.into());
+            }
+            (amount > 0.0).then_some((amount, freq))
+        }
+    };
+    let bg_bottom = if a.has("--bg-bottom") {
+        if a.get("--bg").is_none() { return Err("--bg-bottom requer --bg".into()) }
+        Some(hex_linear(a.get("--bg-bottom").ok_or("faltou a cor de --bg-bottom")?)?)
+    } else { None };
     let opts = RenderOpts {
+        texture,
+        bg_bottom,
         floor,
         aa_side: a.f("--aa")?.map(|v| v as u32).unwrap_or(if quick { 2 } else { 4 }),
         ao_mul: a.f("--ao")?.unwrap_or(if quick { 0.5 } else { 1.0 }),

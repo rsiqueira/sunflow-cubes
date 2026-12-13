@@ -161,6 +161,12 @@ para gerar os PNGs em `renders/demos/`. Para atualizar as cenas interativas, use
 Para conferir a reprodução: `sunflow-light compare a.png b.png --diff d.png` mede a diferença entre duas imagens, e
 `sunflow-light es-vs-sc x.es x.sc` compara os cubos gerados pelo script com os de uma exportação.
 
+#### Textura na superfície
+
+No [Binary Kite 3 × 3 com textura](docs/galeria.md#kite-3x3-textura), `--texture .38 72`
+varia a cor das peças pretas e brancas. O fundo usa um degradê de `--bg` a `--bg-bottom`.
+Para reproduzir a imagem, execute `sh tools/demos.sh kite-3x3-textura`.
+
 #### Grão fotográfico
 
 | [Dupla](docs/img/dupla.png) | [Ascensão](docs/img/ascensao.png) |

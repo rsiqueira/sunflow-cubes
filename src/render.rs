@@ -1,7 +1,7 @@
 //! Renderizador de oclusão de ambiente: BVH, câmera pinhole do Sunflow, supersampling estratificado
 //! e filtro Mitchell (raio de 2 pixels), em paralelo por blocos.
 
-use crate::math::{v3, M4, V3};
+use crate::math::{hash, v3, M4, V3};
 use crate::scene::{linear_to_srgb, Camera, Light, Material, Scene, Shape};
 use rayon::prelude::*;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -445,16 +445,6 @@ fn build_node(nodes: &mut Vec<Node>, idx: &mut [u32], start: usize, end: usize, 
 
 // ---------------------------------------------------------------- amostragem
 
-#[inline]
-fn hash(mut x: u64) -> u64 {
-    x ^= x >> 33;
-    x = x.wrapping_mul(0xff51afd7ed558ccd);
-    x ^= x >> 33;
-    x = x.wrapping_mul(0xc4ceb9fe1a85ec53);
-    x ^= x >> 33;
-    x
-}
-
 struct Rng(u64);
 impl Rng {
     #[inline]
@@ -472,6 +462,8 @@ fn basis(n: V3) -> (V3, V3) {
 }
 
 pub struct RenderOpts {
+    pub texture: Option<(f64, f64)>,
+    pub bg_bottom: Option<V3>,
     pub floor: Option<f64>,
     /// Amostras de câmera por pixel (lado da grade: 4 => 16 amostras).
     pub aa_side: u32,
@@ -524,7 +516,29 @@ impl CamBasis {
     }
 }
 
+// Textura em coordenadas da cena. Mudar a câmera não desloca as manchas.
+fn surface_factor(p: V3, texture: Option<(f64, f64)>) -> f64 {
+    let Some((amount, frequency)) = texture else { return 1.0 };
+    let q = p * frequency;
+    let noise = |seed, f: f64| crate::math::noise3(seed, q.x*f, q.y*f, q.z*f);
+    let fine = noise(37, 1.0);
+    let mottling = noise(71, 0.23);
+    (1.0 + amount * (fine + 0.32*mottling - 0.22)).clamp(0.12, 1.6)
+}
+
 impl<'a> Ctx<'a> {
+    // O degradê é um fundo fotográfico. A iluminação e os reflexos usam o céu original.
+    fn backdrop(&self, d: V3, top: V3) -> V3 {
+        let Some(bottom) = self.opts.bg_bottom else { return top };
+        let y = d.dot(self.cam.v) / (-d.dot(self.cam.w) * self.cam.av);
+        let t = (0.5 - 0.5*y).clamp(0.0, 1.0);
+        let c = self.scene.background * (1.0-t) + bottom * t;
+        match &self.scene.light {
+            Some(l) => v3(untone(c.x,l.exposure), untone(c.y,l.exposure), untone(c.z,l.exposure)),
+            None => c,
+        }
+    }
+
     fn ao(&self, p: V3, n: V3, samples: u32, dist: f64, rng: &mut Rng) -> f64 {
         let (bu, bv) = basis(n);
         let eps = 1e-9 * (1.0 + p.max_abs());
@@ -635,7 +649,10 @@ impl<'a> Ctx<'a> {
                 }
             }
         }
-        let Some(hit) = hit else { return self.scene.background };
+        let Some(hit) = hit else {
+            let bg = self.scene.background;
+            return if depth == 0 { self.backdrop(d, bg) } else { bg };
+        };
         let p = o + d * hit.t;
         let mat = &self.scene.materials[hit.mat as usize];
         if let Some(rays) = self.specular(mat, p, d, hit.n.norm(), depth, rng) {
@@ -662,12 +679,12 @@ impl<'a> Ctx<'a> {
                 dist,
             } => {
                 let f = self.ao(p, n, scale(samples), dist, rng);
-                bright * f + dark * (1.0 - f)
+                (bright * f + dark * (1.0 - f)) * surface_factor(p, self.opts.texture)
             }
             Material::Diffuse { color } | Material::Shiny { color, .. } => {
                 let g = &self.scene.gi;
                 let f = self.ao(p, n, scale(g.samples), g.maxdist, rng);
-                (g.bright * f + g.dark * (1.0 - f)).mul_elem(color) + self.shiny(mat, p, d, n, depth, rng)
+                (g.bright * f + g.dark * (1.0 - f)).mul_elem(color) * surface_factor(p, self.opts.texture) + self.shiny(mat, p, d, n, depth, rng)
             }
             _ => v3(0.0, 0.0, 0.0),
         }
@@ -699,7 +716,7 @@ impl<'a> Ctx<'a> {
     /// Iluminação com sol, céu e luz rebatida (caminho de luz com amostragem do sol em cada ponto).
     fn radiance(&self, l: &Light, o: V3, d: V3, rng: &mut Rng, bounce: u32, depth: u32) -> V3 {
         let Some(hit) = self.accel.closest(o, d) else {
-            return if depth == 0 { self.camera_bg.unwrap_or_else(|| l.sky(d)) } else { l.sky(d) };
+            return if depth == 0 { self.camera_bg.map_or_else(|| l.sky(d), |bg| self.backdrop(d, bg)) } else { l.sky(d) };
         };
         let p = o + d * hit.t;
         let mat = &self.scene.materials[hit.mat as usize];
@@ -714,7 +731,7 @@ impl<'a> Ctx<'a> {
             }
             return c;
         }
-        let a = mat.albedo();
+        let a = mat.albedo(surface_factor(p, self.opts.texture));
         if a.x + a.y + a.z <= 0.0 && !matches!(mat, Material::Shiny { .. }) {
             return v3(0.0, 0.0, 0.0);
         }
@@ -1008,6 +1025,38 @@ mod tests {
     use crate::scene::Prim;
 
     #[test]
+    fn texture_is_repeatable_and_optional() {
+        let p = v3(1.2, -0.5, 0.1);
+        let texture = Some((0.6, 48.0));
+        assert_eq!(surface_factor(p, None), 1.0);
+        assert_eq!(surface_factor(p, texture), surface_factor(p, texture));
+        assert_ne!(surface_factor(p, texture), surface_factor(p*2.0, texture));
+    }
+
+    #[test]
+    fn gradient_follows_camera_and_ignores_texture() {
+        let camera = Camera {
+            eye: v3(-2., 0., 0.), target: v3(0., 0., 0.), up: v3(0., 1., 0.),
+            fov: 45., aspect: 1.,
+        };
+        let mut scene = Scene::default();
+        scene.background = v3(0.8, 0., 0.);
+        let opts = RenderOpts {
+            floor: None, aa_side: 3, ao_mul: 1., srgb_output: false,
+            width: 9, height: 9, pixel_offset: (0., 0.), light_bg: true,
+            texture: Some((1.0, 15.0)), bg_bottom: Some(v3(0., 0., 0.8)),
+        };
+        let (accel, _) = Accel::build(&scene);
+        for light in [None, Some(Light::sunsky(camera.up, v3(0., 1., 0.)))] {
+            scene.light = light;
+            let rgb = render(&scene, &camera, &accel, &opts, false).rgb;
+            assert!(rgb[12] > rgb[14]);
+            assert!(rgb[228] < rgb[230]);
+            assert!(rgb.chunks_exact(3).all(|px| px[1] == 0));
+        }
+    }
+
+    #[test]
     fn grain_is_repeatable_neutral_and_preserves_black_and_white() {
         let sample = |amount| {
             let mut img = Image { width: 64, height: 1, rgb: [0,0,0, 255,255,255, 110,120,130, 128,128,128].repeat(16) };
@@ -1040,7 +1089,7 @@ mod tests {
         };
         let opts = RenderOpts {
             floor: None, aa_side: 1, ao_mul: 1., srgb_output: false,
-            width: 9, height: 9, pixel_offset: (0., 0.), light_bg: false,
+            width: 9, height: 9, pixel_offset: (0., 0.), light_bg: false, texture: None, bg_bottom: None,
         };
         let center = |s: &Scene| {
             let (accel, _) = Accel::build(s);
@@ -1073,7 +1122,7 @@ mod tests {
         };
         let mut opts = RenderOpts {
             floor: None, aa_side: 2, ao_mul: 1., srgb_output: false,
-            width: 9, height: 9, pixel_offset: (0., 0.), light_bg: false,
+            width: 9, height: 9, pixel_offset: (0., 0.), light_bg: false, texture: None, bg_bottom: None,
         };
         let plain = render(&scene, &camera, &accel, &opts, false);
         assert!(plain.rgb.iter().all(|&v| v == 255));

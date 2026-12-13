@@ -105,5 +105,17 @@ export function oceanSound() {
     master.gain.setTargetAtTime(on ? .65 : 0,ctx.currentTime,.045)
     if (!on) timer=setTimeout(()=>ctx.suspend(),240)
   }
-  return {update,enable}
+  // No bestiário, cada espécie tem registro, intervalo e cadência próprios.
+  function signal(f, species) {
+    const now=ctx.currentTime
+    const ratio=[1.5,1.25,2,.75,1.125,1.333,.5,1.6,1.414,1.2,.667,1.875][species]
+    const length=species%3+2
+    for(let i=0;i<length;i++){
+      const start=now+i*(.19+.045*(species%5))
+      const pitch=f*(i%2?ratio:1)
+      note(start,pitch,pitch*(1+.1*Math.sin(species+i)),1.65,.092,i%2?.58:-.58,.18)
+      note(start,pitch*2,pitch*2.02,.86,.035,0,.11)
+    }
+  }
+  return {update,enable,call:signal,time:()=>ctx.currentTime}
 }

@@ -204,6 +204,17 @@ mais abafada em profundidade, e o filhote responde quando passa perto.
 O som começa desligado e acompanha a pausa da animação.
 [Ouça uma amostra de 32 segundos em estéreo](docs/3d/mare.mp3).
 
+#### O Abismo Algorítmico
+
+[Explorar o bestiário em 3D](https://postbit.com/static/cubos/bestiario.html) · [Caderno de campo com as doze espécies](docs/bestiario.md)
+
+| [Menger Medusa](https://postbit.com/static/cubos/bestiario.html#menger-medusa) | [Möbius Ray](https://postbit.com/static/cubos/bestiario.html#mobius-ray) | [Fibonacci Nautilus](https://postbit.com/static/cubos/bestiario.html#fibonacci-nautilus) |
+| --- | --- | --- |
+| ![Medusa com coroa perfurada](docs/img/bestiario/menger-medusa.jpg) | ![Arraia com asa quadriculada](docs/img/bestiario/mobius-ray.jpg) | ![Concha espiral de cubos](docs/img/bestiario/fibonacci-nautilus.jpg) |
+
+O Binary Kite ganhou onze companheiros de mergulho. Cada um se move segundo uma regra
+geométrica e tem um chamado próprio. Na galeria local, abra [bestiario.html](http://127.0.0.1:8310/3d/bestiario.html).
+
 ## Sol, vidro e desfoque
 
 Além da oclusão de ambiente de 2010, o `sunflow-light` tem estes recursos para cenas novas:

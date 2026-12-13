@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#041623">
+<title>O Abismo Algorítmico · Bestiário de Maré</title>
+<link rel="stylesheet" href="bestiario.css">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<main>
+  <canvas aria-label="Criatura em 3D. Arraste para girar, use a roda ou a pinça para aproximar."></canvas>
+  <header>
+    <a href="mare.html" title="Voltar à Maré">← Maré</a>
+    <div class="brand">O Abismo Algorítmico</div>
+    <button id="open" aria-haspopup="dialog">☷　Bestiário</button>
+  </header>
+  <section class="identity" aria-live="polite">
+    <div class="eyebrow" id="label"></div>
+    <h1></h1>
+    <div id="rule"></div>
+  </section>
+  <aside><span id="meters"></span><div class="gauge"></div><span>m</span></aside>
+  <p role="status">Mergulhando…</p>
+  <footer>
+    <div id="field"><div id="description"></div></div>
+    <nav aria-label="Percorrer espécies">
+      <button id="prev" aria-label="Espécie anterior">←</button>
+      <div id="ticks"></div>
+      <button id="next" aria-label="Próxima espécie">→</button>
+    </nav>
+    <div id="actions">
+      <button id="play" aria-pressed="false">Pausar</button>
+      <button id="audio" aria-pressed="false">Ligar som</button>
+      <button id="dive" aria-pressed="false" title="Visitar as espécies em ordem de profundidade">Mergulho automático</button>
+      <button id="reset" aria-label="Restaurar câmera" title="Restaurar câmera">⟲</button>
+    </div>
+  </footer>
+</main>
+<dialog aria-labelledby="title">
+  <form method="dialog"><button aria-label="Fechar">×</button></form>
+  <div class="eyebrow">Maré　/　12 espécies</div>
+  <h2 id="title">Bestiário</h2>
+  <div id="list"></div>
+  <p>Arraste para girar e use a roda ou a pinça para aproximar. As setas do teclado trocam de espécie. No mergulho automático, a viagem começa a 65 m e termina a 6.200 m.</p>
+</dialog>
+<script type="module" src="fauna/app.js"></script>
+</html>

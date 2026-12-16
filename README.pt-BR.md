@@ -177,6 +177,19 @@ A textura `--texture charcoal` dá às superfícies pretas e cinza-escuras uma b
 `#404040` nos materiais `amb-occ`, `diffuse` e `shiny`. As peças brancas continuam lisas.
 Veja o [Kite horizontal](docs/galeria.md#kite-reflexo-horizontal).
 
+Para vistas próximas, `--texture concrete` combina três escalas de ruído em eixos
+inclinados e aplica grão mais suave nas peças claras. Veja o [detalhe do Kite](docs/galeria.md#kite-concrete).
+Use `--material '#434343=grit:5'` para dar a um piso de cor `#434343` uma aparência de pedra
+granulada. Com sol, pequenas variações na orientação da superfície também afetam a luz direta.
+Aumentar a frequência reduz o tamanho dos grãos. Use `--material '#333333=diffuse'` para
+um acabamento fosco. A [cena de tetraminós](docs/galeria.md#tetrominos) combina os dois materiais.
+
+Use `--floor sandstone` ou `--floor default` para adicionar o piso de estúdio dos
+tetraminós. É uma placa de arenito fosco de 360 × 238 unidades, com grão fino e
+um leve tom sépia. A superfície fica em Z = 0. Use `--floor sandstone:-2` para
+baixá-la duas unidades. Sem a opção, a cena mantém o piso original. A forma
+numérica `--floor Z` continua criando o piso reflexivo no modo de oclusão de ambiente.
+
 No [Binary Kite 3 × 3 com textura](docs/galeria.md#kite-3x3-textura), `--texture .38 72`
 varia a cor das peças pretas e brancas. O fundo usa um degradê de `--bg` a `--bg-bottom`.
 Para reproduzir a imagem, execute `sh tools/demos.sh kite-3x3-textura`.

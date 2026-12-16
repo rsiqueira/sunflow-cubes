@@ -9,7 +9,7 @@ mod scene;
 mod preview;
 
 use math::{v3, V3};
-use render::{Accel, RenderOpts};
+use render::{Accel, RenderOpts, Texture};
 use scene::{srgb_to_linear, Camera, Lens, Light, Material, Scene};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -32,10 +32,12 @@ OPÇÕES DE RENDER
   --preview3d           exporta instâncias compactadas para o visualizador (requer -o arquivo.cub)
   --grain N             grão monocromático nos meios-tons (0 a 1, padrão 0)
   --linear              grava sem a curva sRGB (o padrão é sRGB, como os PNGs do Sunflow)
+  --texture concrete    grão fino nas peças escuras e mais sutil nas claras
   --texture charcoal    concreto carvão nas superfícies pretas e cinza-escuras
   --texture I F         ruído no material difuso (intensidade 0..1, frequência por unidade)
   --bg #rrggbb          cor de fundo
   --bg-bottom #rrggbb   degradê vertical de --bg até esta cor
+  --floor sandstone[:Z] piso padrão de arenito fosco, em Z=0 se omitido (também: --floor default)
   --floor Z             piso horizontal com reflexo suave no modo de oclusão de ambiente
   --sky K               céu com gradiente: o horizonte escurece K (0..1)
 
@@ -50,6 +52,8 @@ LUZ, MATERIAIS E LENTE
   --bounces N           rebatidas da luz (padrão 2)  --light-samples N  raios de luz por ponto (16)
   --exposure X          exposição (padrão 0.6)
   --material #rrggbb=glass[:índice]   objetos dessa cor viram vidro (índice padrão 1.5)
+  --material #rrggbb=diffuse   acabamento fosco com cor sRGB
+  --material #rrggbb=grit[:frequência]  pedra fosca granulada (padrão 5)
   --material #rrggbb=mirror           objetos dessa cor viram espelho (pode repetir --material)
   --material #rrggbb=shiny[:reflexão]  base difusa e reflexo (0 a 1, padrão 0.5)
   --dof P               profundidade de campo: abertura = P% da distância de foco
@@ -101,7 +105,7 @@ impl Args {
         while i < raw.len() {
             let a = &raw[i];
             if a.starts_with('-') && a.len() > 1 && a.parse::<f64>().is_err() {
-                let n = if a == "--texture" && raw.get(i+1).is_some_and(|v| v == "charcoal") {
+                let n = if a == "--texture" && matches!(raw.get(i + 1).map(String::as_str), Some("charcoal" | "concrete")) {
                     1
                 } else {
                     takes.iter().find(|(k, _)| k == a).map(|(_, n)| *n).unwrap_or(0)
@@ -253,6 +257,15 @@ fn apply_materials(a: &Args, scene: &mut Scene) -> Result<(), String> {
                 color: tint,
                 eta: parts.next().map(|e| e.parse::<f64>()).transpose().map_err(|_| format!("índice inválido: {}", spec))?.unwrap_or(1.5),
             },
+            "diffuse" if parts.next().is_none() => Material::Diffuse { color: tint },
+            "grit" => {
+                let frequency = parts.next().unwrap_or("5").parse::<f64>()
+                    .map_err(|_| format!("frequência inválida: {}", spec))?;
+                if parts.next().is_some() || !frequency.is_finite() || frequency <= 0.0 {
+                    return Err("grit requer frequência positiva".into());
+                }
+                Material::Grit { color: tint, frequency }
+            }
             "shiny" => {
                 let refl = parts.next().unwrap_or("0.5").parse::<f64>()
                     .map_err(|_| format!("reflexão inválida: {}", spec))?;
@@ -262,7 +275,7 @@ fn apply_materials(a: &Args, scene: &mut Scene) -> Result<(), String> {
                 Material::shiny(tint, refl)?
             }
             "mirror" | "espelho" => Material::Mirror { color: tint },
-            other => return Err(format!("material desconhecido '{}' (use glass, mirror ou shiny)", other)),
+            other => return Err(format!("material desconhecido '{}' (use glass, mirror, diffuse, grit ou shiny)", other)),
         };
         let mut n = 0;
         for m in scene.materials.iter_mut() {
@@ -383,13 +396,50 @@ fn apply_charcoal(scene: &mut Scene) {
     }
 }
 
+fn parse_texture(a: &Args) -> Result<Texture, String> {
+    Ok(match a.vals("--texture").map(Vec::as_slice) {
+        Some([name]) if name == "charcoal" => Texture::Charcoal(CHARCOAL),
+        Some([name]) if name == "concrete" => Texture::Concrete,
+        None => Texture::Plain,
+        Some(v) => {
+            let err = "--texture requer intensidade de 0 a 1 e frequência positiva";
+            let [amount, freq] = v else { return Err(err.into()) };
+            let amount = amount.parse::<f64>().map_err(|_| err)?;
+            let freq = freq.parse::<f64>().map_err(|_| err)?;
+            if !(0.0..=1.0).contains(&amount) || !freq.is_finite() || freq <= 0.0 {
+                return Err(err.into());
+            }
+            if amount > 0.0 { Texture::Noise(amount, freq) } else { Texture::Plain }
+        }
+    })
+}
+
+// A plataforma é adicionada após o enquadramento para não afastar a câmera.
+fn add_studio_floor(a: &Args, scene: &mut Scene, eye_z: f64) -> Result<bool, String> {
+    let Some(spec) = a.get("--floor") else { return Ok(false) };
+    let (name, height) = spec.split_once(':').unwrap_or((spec, "0"));
+    if !matches!(name, "sandstone" | "default") { return Ok(false); }
+    let z = height.parse::<f64>().map_err(|_| "altura inválida para o piso")?;
+    if !z.is_finite() || z >= eye_z {
+        return Err("o piso precisa ficar abaixo da câmera".into());
+    }
+    let mat = scene.materials.len();
+    scene.materials.push(Material::Grit { color: scene::hex("#575451"), frequency: 14.0 });
+    let m = math::M4::translation(-180., -119., z - 1.).mul(&math::M4::scale(360., 238., 1.));
+    scene.prims.push(scene::Prim { shape: scene::Shape::Box { m }, mat });
+    Ok(true)
+}
+
 fn do_render(a: &Args, mut scene: Scene, cam: Camera, w: u32, h: u32, out: &Path, label: &str) -> Result<(), String> {
     if let Some(bg) = a.get("--bg") {
         scene.background = hex_linear(bg)?;
     }
     apply_materials(a, &mut scene)?;
-    let charcoal = a.get("--texture") == Some("charcoal");
-    if charcoal { apply_charcoal(&mut scene); }
+    let studio_floor = add_studio_floor(a, &mut scene, cam.eye.z)?;
+    let texture = parse_texture(a)?;
+    if matches!(texture, Texture::Charcoal(_) | Texture::Concrete) {
+        apply_charcoal(&mut scene);
+    }
     if a.has("--preview3d") {
         let path = a.get("-o").ok_or("--preview3d requer -o arquivo.cub")?;
         return preview::write(&scene, &cam, Path::new(path)).map_err(|e| e.to_string());
@@ -427,30 +477,16 @@ fn do_render(a: &Args, mut scene: Scene, cam: Camera, w: u32, h: u32, out: &Path
         a.f("--grain")?.filter(|v| (0.0..=1.0).contains(v))
             .ok_or("--grain requer intensidade de 0 a 1")?
     } else { 0.0 };
-    let floor = a.f("--floor")?;
-    if a.has("--floor") && !floor.is_some_and(|z| z.is_finite() && z < cam.eye.z && scene.light.is_none()) {
+    let floor = if studio_floor { None } else { a.f("--floor")? };
+    if !studio_floor && a.has("--floor") && !floor.is_some_and(|z| z.is_finite() && z < cam.eye.z && scene.light.is_none()) {
         return Err("--floor requer Z finito abaixo da câmera, sem iluminação solar".into());
     }
-    let texture = match a.vals("--texture") {
-        Some(_) if charcoal => Some((0.54, 9.0)),
-        None => None,
-        Some(v) => {
-            let err = "--texture requer intensidade de 0 a 1 e frequência positiva";
-            let [amount, freq] = v.as_slice() else { return Err(err.into()) };
-            let amount = amount.parse::<f64>().map_err(|_| err)?;
-            let freq = freq.parse::<f64>().map_err(|_| err)?;
-            if !(0.0..=1.0).contains(&amount) || !freq.is_finite() || freq <= 0.0 {
-                return Err(err.into());
-            }
-            (amount > 0.0).then_some((amount, freq))
-        }
-    };
     let bg_bottom = if a.has("--bg-bottom") {
         if a.get("--bg").is_none() { return Err("--bg-bottom requer --bg".into()) }
         Some(hex_linear(a.get("--bg-bottom").ok_or("faltou a cor de --bg-bottom")?)?)
     } else { None };
     let opts = RenderOpts {
-        texture, texture_color: charcoal.then_some(CHARCOAL),
+        texture,
         bg_bottom,
         floor,
         aa_side: a.f("--aa")?.map(|v| v as u32).unwrap_or(if quick { 2 } else { 4 }),
@@ -805,6 +841,25 @@ mod texture_tests {
     use super::*;
 
     #[test]
+    fn sandstone_is_the_default_studio_floor() {
+        let add = |value: &str| {
+            let args = Args::parse(vec!["--floor".into(), value.into()]);
+            let mut scene = Scene::default();
+            add_studio_floor(&args, &mut scene, 1.)?;
+            Ok::<_, String>(scene)
+        };
+        for name in ["sandstone", "default"] {
+            let scene = add(name).unwrap();
+            assert_eq!(scene.materials[0].hex(), Some([87, 84, 81]));
+            assert!(matches!(scene.materials[0], Material::Grit { frequency: 14., .. }));
+            assert_eq!(scene.prims.len(), 1);
+        }
+        assert!(add("sandstone:1").is_err());
+        assert!(add("sandstone:NaN").is_err());
+        assert!(add("-5.95").unwrap().prims.is_empty());
+    }
+
+    #[test]
     fn charcoal_preserves_light_and_colored_materials() {
         let mut scene = Scene::default();
         scene.materials = vec![
@@ -821,7 +876,7 @@ mod texture_tests {
 
     #[test]
     fn named_and_numeric_textures_leave_the_next_flag_intact() {
-        for value in ["charcoal", ".4 12"] {
+        for value in ["charcoal", "concrete", ".4 12"] {
             let flags = format!("--texture {} --aa 3", value);
             let args = Args::parse(flags.split_whitespace().map(String::from).collect());
             assert_eq!(args.get("--aa"), Some("3"));

@@ -461,9 +461,16 @@ fn basis(n: V3) -> (V3, V3) {
     (u, v)
 }
 
+#[derive(Clone, Copy)]
+pub enum Texture {
+    Plain,
+    Noise(f64, f64),
+    Charcoal([u8; 3]),
+    Concrete,
+}
+
 pub struct RenderOpts {
-    pub texture: Option<(f64, f64)>,
-    pub texture_color: Option<[u8; 3]>,
+    pub texture: Texture,
     pub bg_bottom: Option<V3>,
     pub floor: Option<f64>,
     /// Amostras de câmera por pixel (lado da grade: 4 => 16 amostras).
@@ -527,12 +534,32 @@ fn surface_factor(p: V3, texture: Option<(f64, f64)>) -> f64 {
     (1.0 + amount * (fine + 0.32*mottling - 0.22)).clamp(0.12, 1.6)
 }
 
-impl RenderOpts {
-    fn texture_factor(&self, p: V3, mat: &Material) -> f64 {
-        if self.texture_color.is_some() && self.texture_color != mat.hex() {
-            return 1.0;
+// Pequenas variações de cor e de inclinação sobre uma base de pedra fosca.
+fn grit(p: V3, n: V3, frequency: f64) -> (f64, V3) {
+    let (u, v) = basis(n);
+    let q = p * frequency;
+    let noise = |seed, f| crate::math::noise3(seed, q.x*f, q.y*f, q.z*f);
+    let tone = 1.0 + 0.21*noise(117, 1.) + 0.09*noise(179, 0.19) + 0.05*noise(33, 0.047);
+    let slope = u * noise(231, 1.6) + v * noise(47, 1.6);
+    (tone, (n + slope * 0.24).norm())
+}
+
+impl Texture {
+    fn factor(self, p: V3, mat: &Material) -> f64 {
+        match self {
+            Self::Plain => 1.0,
+            Self::Noise(amount, freq) => surface_factor(p, Some((amount, freq))),
+            Self::Charcoal(color) if mat.hex() == Some(color) => surface_factor(p, Some((0.54, 9.0))),
+            Self::Charcoal(_) => 1.0,
+            Self::Concrete => {
+                // Rotação ortogonal para que a malha de ruído não acompanhe as arestas.
+                let q = v3(p.x + 2.*p.y + 2.*p.z, 2.*p.x + p.y - 2.*p.z, -2.*p.x + 2.*p.y - p.z) / 3.;
+                let noise = |seed, f| crate::math::noise3(seed, q.x*f, q.y*f, q.z*f);
+                let grain = noise(37, 145.) + 0.45*noise(71, 63.) + 0.18*noise(103, 17.);
+                let dark = mat.hex().is_some_and(|rgb| rgb.into_iter().all(|c| c <= 64));
+                if dark { (0.91 + 0.51*grain).clamp(0.15, 1.65) } else { 1. + 0.069*grain }
+            }
         }
-        surface_factor(p, self.texture)
     }
 }
 
@@ -689,12 +716,17 @@ impl<'a> Ctx<'a> {
                 dist,
             } => {
                 let f = self.ao(p, n, scale(samples), dist, rng);
-                (bright * f + dark * (1.0 - f)) * self.opts.texture_factor(p, mat)
+                (bright * f + dark * (1.0 - f)) * self.opts.texture.factor(p, mat)
+            }
+            Material::Grit { color, frequency } => {
+                let g = &self.scene.gi;
+                let f = self.ao(p, n, scale(g.samples), g.maxdist, rng);
+                (g.bright * f + g.dark * (1.0 - f)).mul_elem(color) * grit(p, n, frequency).0
             }
             Material::Diffuse { color } | Material::Shiny { color, .. } => {
                 let g = &self.scene.gi;
                 let f = self.ao(p, n, scale(g.samples), g.maxdist, rng);
-                (g.bright * f + g.dark * (1.0 - f)).mul_elem(color) * self.opts.texture_factor(p, mat) + self.shiny(mat, p, d, n, depth, rng)
+                (g.bright * f + g.dark * (1.0 - f)).mul_elem(color) * self.opts.texture.factor(p, mat) + self.shiny(mat, p, d, n, depth, rng)
             }
             _ => v3(0.0, 0.0, 0.0),
         }
@@ -744,13 +776,15 @@ impl<'a> Ctx<'a> {
             }
             return c;
         }
-        let a = mat.albedo(self.opts.texture_factor(p, mat));
+        let mut n = hit.n.norm();
+        if n.dot(d) > 0.0 { n = -n; }
+        let (factor, shading_normal) = match *mat {
+            Material::Grit { frequency, .. } => grit(p, n, frequency),
+            _ => (self.opts.texture.factor(p, mat), n),
+        };
+        let a = mat.albedo(factor);
         if a.x + a.y + a.z <= 0.0 && !matches!(mat, Material::Shiny { .. }) {
             return v3(0.0, 0.0, 0.0);
-        }
-        let mut n = hit.n.norm();
-        if n.dot(d) > 0.0 {
-            n = -n;
         }
         let eps = 1e-9 * (1.0 + p.max_abs());
         let origin = p + n * eps;
@@ -762,7 +796,7 @@ impl<'a> Ctx<'a> {
             let ct = 1.0 - radius * (1.0 - cos_radius);
             let st = (1.0 - ct * ct).max(0.0).sqrt();
             let ldir = (su * (ph.cos() * st) + sv * (ph.sin() * st) + dir * ct).norm();
-            let ndl = n.dot(ldir);
+            let ndl = shading_normal.dot(ldir);
             if ndl > 0.0 { color.mul_elem(self.transmittance(origin, ldir, f64::INFINITY)) * ndl } else { v3(0.0, 0.0, 0.0) }
         };
         let mut acc = direct(l.sun_dir, l.sun_cos, l.sun);
@@ -779,7 +813,7 @@ impl<'a> Ctx<'a> {
                 let ray = delta + offset;
                 let len = ray.len();
                 let dir = ray / len;
-                let cosine = n.dot(dir);
+                let cosine = shading_normal.dot(dir);
                 if cosine > 0.0 {
                     let visibility = self.transmittance(origin, dir, len);
                     acc = acc + visibility * (cosine * point.power / (len * len));
@@ -1071,6 +1105,31 @@ mod tests {
     }
 
     #[test]
+    fn concrete_has_finer_grain_on_both_tones() {
+        let spread = |color: f64| {
+            let mat = Material::Diffuse { color: v3(color, color, color) };
+            let values = (0..128).map(|i| {
+                let p = v3(i as f64 / 256., 0.21, 0.7);
+                let value = Texture::Concrete.factor(p, &mat);
+                assert_eq!(value, Texture::Concrete.factor(p, &mat));
+                value
+            }).collect::<Vec<_>>();
+            values.windows(2).map(|w| (w[1] - w[0]).abs()).sum::<f64>()
+        };
+        let white = spread(0.86);
+        assert!(white > 0.1 && spread(0.04) > 4. * white);
+    }
+
+    #[test]
+    fn grit_changes_shading_without_flipping_the_surface() {
+        let n = v3(0., 0., 1.);
+        let (tone, normal) = grit(v3(3., 2., 0.), n, 5.);
+        assert_ne!(tone, 1.);
+        assert!(normal.dot(n) > 0.9 && normal.dot(n) < 1.);
+        assert!((normal.len() - 1.).abs() < 1e-10);
+    }
+
+    #[test]
     fn gradient_follows_camera_and_ignores_texture() {
         let camera = Camera {
             eye: v3(-2., 0., 0.), target: v3(0., 0., 0.), up: v3(0., 1., 0.),
@@ -1079,9 +1138,9 @@ mod tests {
         let mut scene = Scene::default();
         scene.background = v3(0.8, 0., 0.);
         let opts = RenderOpts {
-            texture_color: None, floor: None, aa_side: 3, ao_mul: 1., srgb_output: false,
+            floor: None, aa_side: 3, ao_mul: 1., srgb_output: false,
             width: 9, height: 9, pixel_offset: (0., 0.), light_bg: true,
-            texture: Some((1.0, 15.0)), bg_bottom: Some(v3(0., 0., 0.8)),
+            texture: Texture::Noise(1.0, 15.0), bg_bottom: Some(v3(0., 0., 0.8)),
         };
         let (accel, _) = Accel::build(&scene);
         for light in [None, Some(Light::sunsky(camera.up, v3(0., 1., 0.)))] {
@@ -1125,8 +1184,8 @@ mod tests {
             fov: 4., aspect: 1.,
         };
         let opts = RenderOpts {
-            texture_color: None, floor: None, aa_side: 1, ao_mul: 1., srgb_output: false,
-            width: 9, height: 9, pixel_offset: (0., 0.), light_bg: false, texture: None, bg_bottom: None,
+            floor: None, aa_side: 1, ao_mul: 1., srgb_output: false,
+            width: 9, height: 9, pixel_offset: (0., 0.), light_bg: false, texture: Texture::Plain, bg_bottom: None,
         };
         let center = |s: &Scene| {
             let (accel, _) = Accel::build(s);
@@ -1148,8 +1207,8 @@ mod tests {
             fov: 1., aspect: 1.,
         };
         let opts = RenderOpts {
-            texture_color: None, floor: None, aa_side: 1, ao_mul: 1., srgb_output: false,
-            width: 9, height: 9, pixel_offset: (0., 0.), light_bg: false, texture: None, bg_bottom: None,
+            floor: None, aa_side: 1, ao_mul: 1., srgb_output: false,
+            width: 9, height: 9, pixel_offset: (0., 0.), light_bg: false, texture: Texture::Plain, bg_bottom: None,
         };
         let center = |distance: f64, blocker: f64| {
             let mut scene = Scene::default();
@@ -1192,8 +1251,8 @@ mod tests {
             fov: 4., aspect: 1.,
         };
         let mut opts = RenderOpts {
-            texture_color: None, floor: None, aa_side: 2, ao_mul: 1., srgb_output: false,
-            width: 9, height: 9, pixel_offset: (0., 0.), light_bg: false, texture: None, bg_bottom: None,
+            floor: None, aa_side: 2, ao_mul: 1., srgb_output: false,
+            width: 9, height: 9, pixel_offset: (0., 0.), light_bg: false, texture: Texture::Plain, bg_bottom: None,
         };
         let plain = render(&scene, &camera, &accel, &opts, false);
         assert!(plain.rgb.iter().all(|&v| v == 255));

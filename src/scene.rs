@@ -24,6 +24,7 @@ pub enum Material {
     },
     /// Shader `diffuse`: cor * oclusão global (gi ambocc).
     Diffuse { color: V3 },
+    Grit { color: V3, frequency: f64 },
     /// Shiny Diffuse do Sunflow: base difusa mais reflexão com Fresnel.
     Shiny { color: V3, refl: f64 },
     /// Objeto sem shader válido: sai preto.
@@ -39,7 +40,7 @@ impl Material {
     pub fn albedo(&self, factor: f64) -> V3 {
         let c = match *self {
             Material::AmbOcc { bright, .. } => bright,
-            Material::Diffuse { color } | Material::Shiny { color, .. } => color,
+            Material::Diffuse { color } | Material::Grit { color, .. } | Material::Shiny { color, .. } => color,
             _ => v3(0.0, 0.0, 0.0),
         } * factor;
         // albedo 1 faz a luz rebater sem perda: limita a 0.9 mantendo a tonalidade
@@ -67,7 +68,7 @@ impl Material {
         let to8 = |c: f64| (c.clamp(0.0, 1.0) * 255.0).round() as u8;
         match *self {
             Material::AmbOcc { bright, .. } => Some([to8(bright.x), to8(bright.y), to8(bright.z)]),
-            Material::Diffuse { color } | Material::Shiny { color, .. } => Some([
+            Material::Diffuse { color } | Material::Grit { color, .. } | Material::Shiny { color, .. } => Some([
                 to8(linear_to_srgb(color.x)),
                 to8(linear_to_srgb(color.y)),
                 to8(linear_to_srgb(color.z)),

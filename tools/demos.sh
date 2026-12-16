@@ -93,6 +93,25 @@ roda charcoal render exemplos/novos/charcoal.sc --texture charcoal --sun 137 46 
   --zenith '#949494' --horizon '#555555' --ground '#303030' \
   --exposure .54 --bounces 1 --light-samples 4 --aa 3
 
+roda tetrominos render exemplos/novos/tetrominos.es \
+  --eye 0 -95 31 --look 0 0 7 --up 0 0 1 --fov 48 --size 800x640 --texture charcoal \
+  --sun 146 55 --sun-size 36 --sun-power 1.8 --sun-color '#ffffff' \
+  --fill -55 24 1.6 65 --material '#333333=diffuse' --floor sandstone \
+  --zenith '#cbcbcb' --horizon '#eeeeee' --ground '#777777' \
+  --exposure .96 --bounces 1 --light-samples 9 --aa 4 --bg '#f7f6f5' --bg-bottom '#bdb9b6'
+
+roda charcoal-grit render exemplos/novos/charcoal.sc --texture charcoal \
+  --sun 137 46 --sun-size 10 --sun-power 1.45 \
+  --fill 3 12 .59 26 --sun-color '#ffffff' \
+  --point 58 94 21 2350 2 \
+  --zenith '#949494' --horizon '#555555' --ground '#303030' \
+  --exposure .54 --bounces 1 --light-samples 6 --aa 4 --material '#434343=grit:5'
+
+roda kite-concrete kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
+  --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 --texture concrete \
+  --eye -5.9336217 20.4360084 -2.97 --look 15.550964 10.914319 6.3 --up 0 0 1 --fov 19.33728865 --pixel-offset -1106 -16 \
+  --floor -5.95 --linear --bg '#f9f9f9' --size 512x384 --aa 5 --ao 1
+
 kite_angulo() {
   name=$1; shift
   roda "$name" kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
@@ -102,6 +121,16 @@ kite_angulo() {
 }
 kite_angulo kite-angulo --size 768x432 --aa 3 --ao .5
 kite_angulo kite-angulo-4k --size 3840x2160 --aa 5 --ao 1
+
+kite_alto() {
+  name=$1; shift
+  roda "$name" kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
+    --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 --texture concrete \
+    --eye -10 35 10.79 --look 6.63590 22.61475 10.69023 --up 0 0 1 --fov 87 \
+    --floor -5.95 --linear --bg '#f9f9f9' "$@"
+}
+kite_alto kite-alto --size 768x432 --aa 3 --ao .5
+kite_alto kite-alto-4k --size 3840x2160 --aa 4 --ao .75
 
 roda kite-interior kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
   --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 \

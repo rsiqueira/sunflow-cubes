@@ -291,6 +291,44 @@ target/release/sunflow-light render exemplos/novos/charcoal.sc --texture charcoa
 
 [Compare com o preenchimento mais frontal](img/charcoal-fill.png). Troque `--fill 65 12 .59 10` por `--fill 3 12 .59 26` para revelar o grão na face esquerda sem aumentar a potência.
 
+## charcoal-grit
+
+**Pedra preta · Piso granulado** · [Código-fonte](../exemplos/novos/charcoal.sc)
+
+O material `grit` dá ao piso um grão fino sob a mesma luz da [versão com preenchimento frontal](img/charcoal-fill.png).
+
+<img src="img/charcoal-grit.png" alt="Cubo de pedra preta sobre um piso escuro granulado, com luz ao fundo.">
+
+```sh
+sh tools/demos.sh charcoal-grit
+```
+
+## tetrominos
+
+**Tetraminós de pedra** · [Código-fonte](../exemplos/novos/tetrominos.es)
+
+O T à esquerda e o L à direita emolduram um único Z ao fundo. O S fica deitado em primeiro plano. As quatro peças repousam sobre o piso de arenito `--floor sandstone`.
+
+<img src="img/tetrominos.png" alt="Quatro tetraminós de pedra escura em losango sobre um piso granulado de tom sépia claro.">
+
+```sh
+sh tools/demos.sh tetrominos
+```
+
+## kite-concrete
+
+**Concreto · Detalhe** · [Código-fonte](../src/kite.rs)
+
+Detalhe da [vista de perto](#kite-angulo) com `--texture concrete`. A imagem mostra uma região de 512 × 384 na escala do render em 4K.
+
+[Ver a textura de outro ângulo](img/kite-alto-detalhe.png)
+
+<img src="img/kite-concrete.png" alt="Grão fino nas faces escuras e textura mais sutil nas faces brancas.">
+
+```sh
+sh tools/demos.sh kite-concrete
+```
+
 ## kite-angulo
 
 **Reflexo · De perto** · [Código-fonte](../src/kite.rs)
@@ -310,6 +348,19 @@ target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --
 
 ```sh
 sh tools/demos.sh kite-angulo-4k
+```
+
+## kite-alto
+
+**Reflexo · Vista alta** · [Prévia](img/kite-alto.png) · [Abrir PNG em 4K](img/kite-alto-4k.png)
+
+A câmera fica 16,74 unidades acima do piso, a uma distância horizontal de 20,74 do alvo, com campo de visão horizontal de 87°.
+
+<img src="img/kite-alto.png" width="768" alt="Fitas de cubos em preto e branco vistas de cima, com o bloco em primeiro plano à direita.">
+
+```sh
+sh tools/demos.sh kite-alto
+sh tools/demos.sh kite-alto-4k
 ```
 
 ## kite-interior

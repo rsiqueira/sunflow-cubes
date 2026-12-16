@@ -178,6 +178,19 @@ with fine concrete grain. It selects neutral shades from `#000000` through `#404
 on `amb-occ`, `diffuse` and `shiny` materials. White pieces stay smooth.
 See the [landscape Kite](docs/gallery.md#kite-reflexo-horizontal).
 
+For close-ups, `--texture concrete` combines three scales of noise on rotated axes
+and adds lighter grain to pale surfaces. See the [Kite detail](docs/gallery.md#kite-concrete).
+Use `--material '#434343=grit:5'` to give a `#434343` floor a granular stone finish.
+With sun lighting, small variations in surface orientation also affect direct light.
+Higher frequencies produce smaller grains. Use `--material '#333333=diffuse'` for
+a matte finish. The [tetromino scene](docs/gallery.md#tetrominos) combines both materials.
+
+Use `--floor sandstone` or `--floor default` to add the studio floor from the
+tetromino scene. This matte sandstone slab measures 360 × 238 units and has a fine
+grain and a faint sepia tint. The surface sits at Z = 0. Use `--floor sandstone:-2`
+to lower it by two units. Omit the option to keep the original scene floor.
+The numeric form `--floor Z` still creates a reflective floor in ambient occlusion mode.
+
 In [Textured Binary Kite 3 × 3](docs/gallery.md#kite-3x3-textura), `--texture .38 72`
 varies the color of both black and white blocks. The background fades from `--bg` to `--bg-bottom`.
 Run `sh tools/demos.sh kite-3x3-textura` to reproduce the image.

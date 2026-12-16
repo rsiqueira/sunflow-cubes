@@ -289,6 +289,44 @@ target/release/sunflow-light render exemplos/novos/charcoal.sc --texture charcoa
 
 [Compare the more frontal fill light](img/charcoal-fill.png). Replace `--fill 65 12 .59 10` with `--fill 3 12 .59 26` to reveal grain on the left face at the same power.
 
+## charcoal-grit
+
+**Black stone · Textured floor** · [Source](../exemplos/novos/charcoal.sc)
+
+The `grit` material gives the floor a fine grain under the same light as the [front fill version](img/charcoal-fill.png).
+
+<img src="img/charcoal-grit.png" alt="Black stone cube on a grainy dark floor with light in the background.">
+
+```sh
+sh tools/demos.sh charcoal-grit
+```
+
+## tetrominos
+
+**Stone tetrominoes** · [Source](../exemplos/novos/tetrominos.es)
+
+A T on the left and an L on the right frame a single Z at the back. An S lies flat in the foreground. All four pieces rest on the sandstone floor created with `--floor sandstone`.
+
+<img src="img/tetrominos.png" alt="Four dark stone tetrominoes in a diamond arrangement on a grainy, pale sepia floor.">
+
+```sh
+sh tools/demos.sh tetrominos
+```
+
+## kite-concrete
+
+**Concrete · Detail** · [Source](../src/kite.rs)
+
+Detail of the [close-up view](#kite-angulo) with `--texture concrete`. The image shows a 512 × 384 region at the scale of the 4K render.
+
+[View the texture from another angle](img/kite-alto-detalhe.png)
+
+<img src="img/kite-concrete.png" alt="Fine grain on dark faces and a subtler texture on white faces.">
+
+```sh
+sh tools/demos.sh kite-concrete
+```
+
 ## kite-angulo
 
 **Reflection · Close up** · [Source](../src/kite.rs)
@@ -308,6 +346,19 @@ target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --
 
 ```sh
 sh tools/demos.sh kite-angulo-4k
+```
+
+## kite-alto
+
+**Reflection · High angle** · [Preview](img/kite-alto.png) · [Open 4K PNG](img/kite-alto-4k.png)
+
+The camera sits 16.74 units above the floor, at a horizontal distance of 20.74 from the target, with an 87° horizontal field of view.
+
+<img src="img/kite-alto.png" width="768" alt="Black and white ribbons of cubes from above, with the block in the foreground on the right.">
+
+```sh
+sh tools/demos.sh kite-alto
+sh tools/demos.sh kite-alto-4k
 ```
 
 ## kite-interior

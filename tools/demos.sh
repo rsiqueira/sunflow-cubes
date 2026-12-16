@@ -93,12 +93,25 @@ roda charcoal render exemplos/novos/charcoal.sc --texture charcoal --sun 137 46 
   --zenith '#949494' --horizon '#555555' --ground '#303030' \
   --exposure .54 --bounces 1 --light-samples 4 --aa 3
 
-roda tetrominos render exemplos/novos/tetrominos.es \
-  --eye 0 -95 31 --look 0 0 7 --up 0 0 1 --fov 48 --size 800x640 --texture charcoal \
-  --sun 146 55 --sun-size 36 --sun-power 1.8 --sun-color '#ffffff' \
-  --fill -55 24 1.6 65 --material '#333333=diffuse' --floor sandstone \
-  --zenith '#cbcbcb' --horizon '#eeeeee' --ground '#777777' \
-  --exposure .96 --bounces 1 --light-samples 9 --aa 4 --bg '#f7f6f5' --bg-bottom '#bdb9b6'
+tetrominos() {
+  name=$1; shift
+  case " $ALVOS " in *" $name "*|"  ") ;; *) return ;; esac
+  scene=exemplos/novos/tetrominos.es
+  if [ "$name" != tetrominos ]; then
+    scene="$O/$name.es"
+    python3 tools/tetromino-wall.py "${name#tetrominos-}" > "$scene" || exit 1
+  fi
+  roda "$name" render "$scene" "$@" \
+    --eye 0 -95 31 --look 0 0 7 --up 0 0 1 --fov 48 --size 800x640 --texture charcoal \
+    --sun 146 55 --sun-size 36 --sun-power 1.8 --sun-color '#ffffff' \
+    --fill -55 24 1.6 65 --material '#333333=diffuse' --floor sandstone \
+    --zenith '#cbcbcb' --horizon '#eeeeee' --ground '#777777' \
+    --exposure .96 --bounces 1 --light-samples 9 --aa 4 --bg '#f7f6f5' --bg-bottom '#bdb9b6'
+}
+tetrominos tetrominos
+tetrominos tetrominos-plaster --material '#8a8580=grit:12'
+tetrominos tetrominos-wall --material '#8a8580=grit:12' --material '#87827d=grit:12' \
+  --material '#928d88=grit:12' --material '#7f7a75=grit:12' --material '#827d78=grit:12' --material '#575451=diffuse'
 
 roda charcoal-grit render exemplos/novos/charcoal.sc --texture charcoal \
   --sun 137 46 --sun-size 10 --sun-power 1.45 \

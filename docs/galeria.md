@@ -315,6 +315,16 @@ O T à esquerda e o L à direita emolduram um único Z ao fundo. O S fica deitad
 sh tools/demos.sh tetrominos
 ```
 
+[Parede em relevo](img/tetrominos-wall.png) · [Parede de reboco](img/tetrominos-plaster.png) · [Gerador](../tools/tetromino-wall.py)
+
+Na parede em relevo, 84 tetraminós preenchem uma grade de 28 × 12. As peças claras têm profundidades diferentes e juntas estreitas. As duas versões mantêm o piso, a câmera e a iluminação da cena original.
+
+<img src="img/tetrominos-wall.png" alt="Quatro peças de pedra escura diante de uma parede de tetraminós claros encaixados em relevo.">
+
+```sh
+sh tools/demos.sh tetrominos-wall tetrominos-plaster
+```
+
 ## kite-concrete
 
 **Concreto · Detalhe** · [Código-fonte](../src/kite.rs)

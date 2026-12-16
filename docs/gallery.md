@@ -313,6 +313,16 @@ A T on the left and an L on the right frame a single Z at the back. An S lies fl
 sh tools/demos.sh tetrominos
 ```
 
+[Relief wall](img/tetrominos-wall.png) · [Plaster wall](img/tetrominos-plaster.png) · [Generator](../tools/tetromino-wall.py)
+
+On the relief wall, 84 tetrominoes fill a 28 × 12 grid. The pale stones vary in depth and have narrow joints. Both versions keep the original floor, camera and lighting.
+
+<img src="img/tetrominos-wall.png" alt="Four dark stone pieces in front of a wall of interlocking pale tetrominoes in relief.">
+
+```sh
+sh tools/demos.sh tetrominos-wall tetrominos-plaster
+```
+
 ## kite-concrete
 
 **Concrete · Detail** · [Source](../src/kite.rs)

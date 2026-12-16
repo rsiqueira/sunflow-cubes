@@ -40,3 +40,21 @@ nav button:hover,nav button[aria-current=true],#status { color:#a53811 }
 }
 #language{font:inherit;border:1px solid #c6c3bc;border-radius:7px;padding:6px;color:inherit;background:transparent}
 @media(max-width:440px){header{flex-wrap:wrap;gap:6px}strong{font-size:17px}}
+#stage canvas.framed { position:absolute; inset:0; margin:auto }
+#camera { border-top:1px solid #cfcdc5; padding:14px 0; font-size:14px }
+#sliders { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:28px }
+#sliders label { display:grid; grid-template-columns:1fr auto; align-items:center; gap:6px }
+#sliders b { font-weight:500 }
+#sliders output { font:14px monospace; color:#9e380f }
+#sliders input { grid-column:1/-1; width:100%; margin:0; accent-color:#b63d12; cursor:pointer }
+#camera-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px }
+#load-view:disabled { opacity:.5; cursor:default }
+#copy-view { margin-left:auto; background:#30332d; color:white }
+#command { margin-top:10px; width:100%; min-height:6em; font:13px monospace }
+#status:not(:empty) { padding-bottom:12px }
+@media(max-width:760px) {
+  #sliders { grid-template-columns:1fr; gap:12px }
+  #sliders label { gap:2px }
+  #copy-view { margin-left:0 }
+  #viewer:has(canvas.framed) #stage { height:52.875vw }
+}

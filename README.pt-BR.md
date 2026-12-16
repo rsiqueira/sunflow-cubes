@@ -35,7 +35,7 @@ em 2010, as imagens diferem em média 2 tons em 255 por pixel, que é o ruído d
 ## Explorar em 3D
 
 A galeria local contém Master Cube · Caos 40, Master Sphere, Spiral Mandala, Spiral Forest
-e cinco vistas do Binary Kite. As fotos e as cenas compactadas já estão no Git. Para abrir a galeria,
+e seis vistas do Binary Kite. As fotos e as cenas compactadas já estão no Git. Para abrir a galeria,
 rode na raiz do projeto com npm e Python 3 instalados:
 
 ```sh
@@ -49,6 +49,12 @@ a pinça para aproximar e arraste com o botão direito ou dois dedos para desloc
 Desative **Piso** para olhar por baixo. **Restaurar câmera** interrompe o giro
 e volta ao enquadramento inicial.
 A galeria, Maré e o bestiário seguem o idioma do navegador. Use o menu de idioma para alternar entre inglês e português.
+
+Abra o [Kite horizontal interativo](http://127.0.0.1:8310/3d/#kite-reflexo-horizontal).
+Ajuste a altura sobre o piso, o campo de visão horizontal e a distância horizontal até o alvo.
+Arraste com o botão direito para mudar o alvo. **Guardar ângulo** salva uma posição neste navegador.
+Use **Recuperar ângulo** para comparar e **Copiar comando do Sunflow** para renderizar a vista
+na raiz do projeto após `cargo build --release`. A prévia em 16:9 aproxima a luz, a textura e o reflexo.
 
 O Three.js carrega sob demanda e desenha as instâncias com iluminação simples.
 Nas duas vistas geradas por EisenScript, a prévia do Binary Kite omite as 96 mil barras de contorno e mantém os 8 mil cubos.
@@ -165,6 +171,11 @@ Para conferir a reprodução: `sunflow-light compare a.png b.png --diff d.png` m
 `sunflow-light es-vs-sc x.es x.sc` compara os cubos gerados pelo script com os de uma exportação.
 
 #### Textura na superfície
+
+A textura `--texture charcoal` dá às superfícies pretas e cinza-escuras uma base
+`#3c3c3c` com granulação de concreto. Ela seleciona tons neutros de `#000000` a
+`#404040` nos materiais `amb-occ`, `diffuse` e `shiny`. As peças brancas continuam lisas.
+Veja o [Kite horizontal](docs/galeria.md#kite-reflexo-horizontal).
 
 No [Binary Kite 3 × 3 com textura](docs/galeria.md#kite-3x3-textura), `--texture .38 72`
 varia a cor das peças pretas e brancas. O fundo usa um degradê de `--bg` a `--bg-bottom`.

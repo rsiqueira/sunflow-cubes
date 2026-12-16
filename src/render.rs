@@ -463,6 +463,7 @@ fn basis(n: V3) -> (V3, V3) {
 
 pub struct RenderOpts {
     pub texture: Option<(f64, f64)>,
+    pub texture_color: Option<[u8; 3]>,
     pub bg_bottom: Option<V3>,
     pub floor: Option<f64>,
     /// Amostras de câmera por pixel (lado da grade: 4 => 16 amostras).
@@ -524,6 +525,15 @@ fn surface_factor(p: V3, texture: Option<(f64, f64)>) -> f64 {
     let fine = noise(37, 1.0);
     let mottling = noise(71, 0.23);
     (1.0 + amount * (fine + 0.32*mottling - 0.22)).clamp(0.12, 1.6)
+}
+
+impl RenderOpts {
+    fn texture_factor(&self, p: V3, mat: &Material) -> f64 {
+        if self.texture_color.is_some() && self.texture_color != mat.hex() {
+            return 1.0;
+        }
+        surface_factor(p, self.texture)
+    }
 }
 
 impl<'a> Ctx<'a> {
@@ -679,12 +689,12 @@ impl<'a> Ctx<'a> {
                 dist,
             } => {
                 let f = self.ao(p, n, scale(samples), dist, rng);
-                (bright * f + dark * (1.0 - f)) * surface_factor(p, self.opts.texture)
+                (bright * f + dark * (1.0 - f)) * self.opts.texture_factor(p, mat)
             }
             Material::Diffuse { color } | Material::Shiny { color, .. } => {
                 let g = &self.scene.gi;
                 let f = self.ao(p, n, scale(g.samples), g.maxdist, rng);
-                (g.bright * f + g.dark * (1.0 - f)).mul_elem(color) * surface_factor(p, self.opts.texture) + self.shiny(mat, p, d, n, depth, rng)
+                (g.bright * f + g.dark * (1.0 - f)).mul_elem(color) * self.opts.texture_factor(p, mat) + self.shiny(mat, p, d, n, depth, rng)
             }
             _ => v3(0.0, 0.0, 0.0),
         }
@@ -731,7 +741,7 @@ impl<'a> Ctx<'a> {
             }
             return c;
         }
-        let a = mat.albedo(surface_factor(p, self.opts.texture));
+        let a = mat.albedo(self.opts.texture_factor(p, mat));
         if a.x + a.y + a.z <= 0.0 && !matches!(mat, Material::Shiny { .. }) {
             return v3(0.0, 0.0, 0.0);
         }
@@ -1049,7 +1059,7 @@ mod tests {
         let mut scene = Scene::default();
         scene.background = v3(0.8, 0., 0.);
         let opts = RenderOpts {
-            floor: None, aa_side: 3, ao_mul: 1., srgb_output: false,
+            texture_color: None, floor: None, aa_side: 3, ao_mul: 1., srgb_output: false,
             width: 9, height: 9, pixel_offset: (0., 0.), light_bg: true,
             texture: Some((1.0, 15.0)), bg_bottom: Some(v3(0., 0., 0.8)),
         };
@@ -1095,7 +1105,7 @@ mod tests {
             fov: 4., aspect: 1.,
         };
         let opts = RenderOpts {
-            floor: None, aa_side: 1, ao_mul: 1., srgb_output: false,
+            texture_color: None, floor: None, aa_side: 1, ao_mul: 1., srgb_output: false,
             width: 9, height: 9, pixel_offset: (0., 0.), light_bg: false, texture: None, bg_bottom: None,
         };
         let center = |s: &Scene| {
@@ -1128,7 +1138,7 @@ mod tests {
             fov: 4., aspect: 1.,
         };
         let mut opts = RenderOpts {
-            floor: None, aa_side: 2, ao_mul: 1., srgb_output: false,
+            texture_color: None, floor: None, aa_side: 2, ao_mul: 1., srgb_output: false,
             width: 9, height: 9, pixel_offset: (0., 0.), light_bg: false, texture: None, bg_bottom: None,
         };
         let plain = render(&scene, &camera, &accel, &opts, false);

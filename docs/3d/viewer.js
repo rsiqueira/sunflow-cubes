@@ -43,21 +43,26 @@ export function decode(buffer, floorIndex) {
     fov:floats[10],aspect:floats[11],count:(bytes.length-48)/52}
 }
 
-export async function openScene(canvas,id,floorIndex,signal) {
+export async function openScene(canvas,id,floorIndex,signal,framed=false) {
+  const kite = framed ? await import('./kite-camera.js') : null
   const response = await fetch('./data/'+id+'.cub',{signal})
   if (!response.ok) throw Error(response.status)
   const buffer = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   signal.throwIfAborted()
   renderer ??= new T.WebGLRenderer({canvas,antialias:true})
   const {scene,bounds,material,eye,target,up,fov,aspect,count} = decode(buffer,floorIndex)
-  const floor = scene.getObjectByName('floor')
+  const floor = framed ? kite.studio(scene) : scene.getObjectByName('floor')
   const camera = new T.PerspectiveCamera()
   camera.position.copy(eye)
   camera.up.copy(up).normalize()
   const controls = new OrbitControls(camera,canvas)
   // Mantém a direção do render, mas aproxima o pivô da obra.
-  const ray = new T.Ray(eye,target.sub(eye).normalize())
-  ray.closestPointToPoint(bounds.getCenter(new T.Vector3()),controls.target)
+  if (framed) {
+    controls.target.copy(target)
+  } else {
+    const ray = new T.Ray(eye,target.sub(eye).normalize())
+    ray.closestPointToPoint(bounds.getCenter(new T.Vector3()),controls.target)
+  }
   const distance = eye.distanceTo(controls.target)
   camera.near = distance/2000
   camera.far = distance*150
@@ -68,20 +73,31 @@ export async function openScene(canvas,id,floorIndex,signal) {
   controls.saveState()
 
   renderer.setClearColor(id === 'binary-kite' ? 0xd5d5d5 : id === 'kite-ss' ? 0xaaaaaa :
-    id === 'kite-reflexo' ? 0xf2f2f2 : id.startsWith('kite-') ? 0xc4cad0 : 0xe9e7e1)
-  const key = new T.DirectionalLight(0xfff9ef,2.35)
+    id.startsWith('kite-reflexo') ? 0xf2f2f2 : id.startsWith('kite-') ? 0xc4cad0 : 0xe9e7e1)
+  const key = new T.DirectionalLight(framed ? 0xffffff : 0xfff9ef,2.35)
   key.position.set(-4,7,4)
   camera.add(key)
   scene.add(camera,new T.AmbientLight(0xffffff,1.12))
-  const draw = () => renderer.render(scene,camera)
+  const panel = framed ? kite.cameraPanel(camera,controls,floor,fov,resize,spin) : null
+  canvas.classList.toggle('framed',framed)
+  const draw = () => {
+    panel?.update()
+    renderer.render(scene,camera)
+  }
   function resize() {
     const {clientWidth:w,clientHeight:h} = canvas.parentElement
     if (!w || !h) return
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))
-    renderer.setSize(w,h,false)
-    camera.aspect = w/h
-    const half = Math.tan(T.MathUtils.degToRad(fov/2))
-    camera.fov = T.MathUtils.radToDeg(2*Math.atan(half/Math.min(aspect,w/h)))
+    const width = framed ? Math.min(w,h*aspect) : w
+    const height = framed ? width/aspect : h
+    if (framed) {
+      canvas.style.width = width+'px'
+      canvas.style.height = height+'px'
+    }
+    renderer.setSize(width,height,false)
+    camera.aspect = width/height
+    const half = Math.tan(T.MathUtils.degToRad((panel?.fov ?? fov)/2))
+    camera.fov = T.MathUtils.radToDeg(2*Math.atan(half/Math.min(aspect,camera.aspect)))
     camera.updateProjectionMatrix()
     draw()
   }
@@ -99,13 +115,19 @@ export async function openScene(canvas,id,floorIndex,signal) {
     } : null)
   }
   return {
-    count,spin,
-    reset() { controls.reset(); draw() },
+    count,spin,hasFloor:Boolean(floor),
+    reset() { panel?.reset(); controls.reset(); resize() },
     wire(on) { material.wireframe = on; draw() },
     floor(on) { floor.visible = on; draw() },
     dispose() {
       spin(false)
       observer.disconnect()
+      panel?.dispose()
+      if (framed) {
+        floor.dispose()
+        canvas.classList.remove('framed')
+        canvas.style.width = canvas.style.height = ''
+      }
       controls.dispose()
       scene.children.filter(m => m.isInstancedMesh).forEach(m => {
         m.geometry.dispose()

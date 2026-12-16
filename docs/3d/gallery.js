@@ -1,4 +1,5 @@
 import {locale,text} from './language.js'
+const landscape = 'kite-reflexo-horizontal'
 const works = [
   ['master-cube-caos-40',text('Master Cube · Chaos 40','Master Cube · Caos 40'),0],
   ['master-sphere','Master Sphere',1],
@@ -8,7 +9,8 @@ const works = [
   ['kite-frontal',text('Binary Kite · Front view','Binary Kite · Frontal'),-1],
   ['kite-3x3','Binary Kite · 3×3',-1],
   ['kite-ss','Binary Kite · Structure Synth',-1],
-  ['kite-reflexo',text('Binary Kite · Reflection','Binary Kite · Reflexo'),-1]
+  ['kite-reflexo',text('Binary Kite · Reflection','Binary Kite · Reflexo'),-1],
+  [landscape,text('Binary Kite · Landscape reflection','Binary Kite · Reflexo horizontal'),-1]
 ]
 const imagePath = id => './data/'+id+(id.startsWith('kite-') ? '.png' : '.jpg')
 const $ = selector => document.querySelector(selector)
@@ -27,7 +29,7 @@ function select(i) {
   $('#status').textContent = ''
   mode.textContent = text('Explore in 3D','Explorar em 3D')
   mode.disabled = photo.hidden = false
-  canvas.hidden = $('#controls').hidden = true
+  canvas.hidden = $('#controls').hidden = $('#camera').hidden = true
   document.querySelectorAll('nav button').forEach((button,j) => button.ariaCurrent = String(i===j))
 }
 works.forEach(([id,title],i) => {
@@ -42,7 +44,6 @@ works.forEach(([id,title],i) => {
 })
 const selectHash = () => select(Math.max(0,works.findIndex(([id]) => id === location.hash.slice(1))))
 window.addEventListener("hashchange",selectHash)
-selectHash()
 mode.onclick = async () => {
   if (active) return select(current)
   mode.disabled = true
@@ -53,13 +54,14 @@ mode.onclick = async () => {
   try {
     const {openScene} = await import('./viewer.js')
     signal.throwIfAborted()
-    active = await openScene(canvas,id,floorIndex,signal)
+    active = await openScene(canvas,id,floorIndex,signal,id === landscape)
     canvas.hidden = $('#controls').hidden = false
     mode.disabled = false
     photo.hidden = true
     mode.textContent = text('View render','Ver fotografia')
     $('#number').textContent += ' · '+active.count.toLocaleString(locale)+text(' objects',' peças')
-    $('#floor').hidden = floorIndex < 0
+    $('#floor').hidden = !active.hasFloor
+    $('#camera').hidden = id !== landscape
     for (const name of ['spin','floor','wire']) {
       const button = $('#'+name)
       button.ariaPressed = String(name==='floor')
@@ -83,3 +85,6 @@ $('#reset').onclick = () => {
 }
 $('#full').hidden = !document.fullscreenEnabled
 $('#full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('#viewer').requestFullscreen()
+
+selectHash()
+if (works[current][0] === landscape) mode.click()

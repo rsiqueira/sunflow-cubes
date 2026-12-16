@@ -32,6 +32,7 @@ OPÇÕES DE RENDER
   --preview3d           exporta instâncias compactadas para o visualizador (requer -o arquivo.cub)
   --grain N             grão monocromático nos meios-tons (0 a 1, padrão 0)
   --linear              grava sem a curva sRGB (o padrão é sRGB, como os PNGs do Sunflow)
+  --texture charcoal    concreto carvão nas superfícies pretas e cinza-escuras
   --texture I F         ruído no material difuso (intensidade 0..1, frequência por unidade)
   --bg #rrggbb          cor de fundo
   --bg-bottom #rrggbb   degradê vertical de --bg até esta cor
@@ -99,7 +100,11 @@ impl Args {
         while i < raw.len() {
             let a = &raw[i];
             if a.starts_with('-') && a.len() > 1 && a.parse::<f64>().is_err() {
-                let n = takes.iter().find(|(k, _)| k == a).map(|(_, n)| *n).unwrap_or(0);
+                let n = if a == "--texture" && raw.get(i+1).is_some_and(|v| v == "charcoal") {
+                    1
+                } else {
+                    takes.iter().find(|(k, _)| k == a).map(|(_, n)| *n).unwrap_or(0)
+                };
                 let vals = raw[i + 1..(i + 1 + n).min(raw.len())].to_vec();
                 flags.push((a.clone(), vals));
                 i += 1 + n;
@@ -351,11 +356,29 @@ fn apply_light(a: &Args, scene: &mut Scene, cam: &Camera) -> Result<(), String> 
     Ok(())
 }
 
+const CHARCOAL: [u8; 3] = [60; 3];
+
+fn apply_charcoal(scene: &mut Scene) {
+    let gray = CHARCOAL[0] as f64 / 255.0;
+    let linear = srgb_to_linear(gray);
+    for mat in &mut scene.materials {
+        let Some([r, g, b]) = mat.hex() else { continue };
+        if r != g || g != b || r > 64 { continue; }
+        match mat {
+            Material::AmbOcc { bright, .. } => *bright = v3(gray, gray, gray),
+            Material::Diffuse { color } | Material::Shiny { color, .. } => *color = v3(linear, linear, linear),
+            _ => {}
+        }
+    }
+}
+
 fn do_render(a: &Args, mut scene: Scene, cam: Camera, w: u32, h: u32, out: &Path, label: &str) -> Result<(), String> {
     if let Some(bg) = a.get("--bg") {
         scene.background = hex_linear(bg)?;
     }
     apply_materials(a, &mut scene)?;
+    let charcoal = a.get("--texture") == Some("charcoal");
+    if charcoal { apply_charcoal(&mut scene); }
     if a.has("--preview3d") {
         let path = a.get("-o").ok_or("--preview3d requer -o arquivo.cub")?;
         return preview::write(&scene, &cam, Path::new(path)).map_err(|e| e.to_string());
@@ -398,6 +421,7 @@ fn do_render(a: &Args, mut scene: Scene, cam: Camera, w: u32, h: u32, out: &Path
         return Err("--floor requer Z finito abaixo da câmera, sem iluminação solar".into());
     }
     let texture = match a.vals("--texture") {
+        Some(_) if charcoal => Some((0.54, 9.0)),
         None => None,
         Some(v) => {
             let err = "--texture requer intensidade de 0 a 1 e frequência positiva";
@@ -415,7 +439,7 @@ fn do_render(a: &Args, mut scene: Scene, cam: Camera, w: u32, h: u32, out: &Path
         Some(hex_linear(a.get("--bg-bottom").ok_or("faltou a cor de --bg-bottom")?)?)
     } else { None };
     let opts = RenderOpts {
-        texture,
+        texture, texture_color: charcoal.then_some(CHARCOAL),
         bg_bottom,
         floor,
         aa_side: a.f("--aa")?.map(|v| v as u32).unwrap_or(if quick { 2 } else { 4 }),
@@ -762,5 +786,35 @@ mod light_tests {
         assert_eq!(fill.power, 1.8);
         assert!(light("--fill 180 0 1 3").is_err());
         assert!(light("--sun 0 30 --fill 180 0 -1 3").is_err());
+    }
+}
+
+#[cfg(test)]
+mod texture_tests {
+    use super::*;
+
+    #[test]
+    fn charcoal_preserves_light_and_colored_materials() {
+        let mut scene = Scene::default();
+        scene.materials = vec![
+            Material::AmbOcc { bright: v3(0.07, 0.07, 0.07), dark: v3(0., 0., 0.), samples: 4, dist: 6. },
+            Material::Diffuse { color: v3(0., 0., 0.) },
+            Material::Diffuse { color: v3(1., 1., 1.) },
+            Material::Diffuse { color: v3(0.03, 0., 0.) },
+        ];
+        let red = scene.materials[3].hex();
+        apply_charcoal(&mut scene);
+        let colors: Vec<_> = scene.materials.iter().map(Material::hex).collect();
+        assert_eq!(colors, [Some(CHARCOAL), Some(CHARCOAL), Some([255; 3]), red]);
+    }
+
+    #[test]
+    fn named_and_numeric_textures_leave_the_next_flag_intact() {
+        for value in ["charcoal", ".4 12"] {
+            let flags = format!("--texture {} --aa 3", value);
+            let args = Args::parse(flags.split_whitespace().map(String::from).collect());
+            assert_eq!(args.get("--aa"), Some("3"));
+            assert_eq!(args.vals("--texture").unwrap().join(" "), value);
+        }
     }
 }

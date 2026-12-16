@@ -36,7 +36,7 @@ Compared with the original 2010 Sunflow PNGs, the new renders differ by about
 ## Explore in 3D
 
 The local gallery includes Master Cube · Chaos 40, Master Sphere, Spiral Mandala, Spiral Forest
-and five views of Binary Kite. The repository includes both the images and the compressed scenes.
+and six views of Binary Kite. The repository includes both the images and the compressed scenes.
 With npm and Python 3 installed, run these commands from the repository root.
 
 ```sh
@@ -49,6 +49,12 @@ Choose an image and click **Explore in 3D**. Drag to orbit, scroll or pinch to z
 and drag with the right mouse button or two fingers to pan. Turn off **Floor** to look
 underneath. **Reset camera** stops the rotation and restores the original framing.
 The gallery, Maré and the bestiary follow your browser language. Use the language menu to switch between English and Portuguese.
+
+Open the [interactive landscape Kite](http://127.0.0.1:8310/3d/#kite-reflexo-horizontal).
+Adjust the height above the floor, horizontal field of view and horizontal distance to the target.
+Right-drag to move the target. **Save angle** stores one view in this browser.
+Use **Recall angle** to compare views and **Copy Sunflow command** to render the current view
+from the project root after `cargo build --release`. The 16:9 preview approximates lighting, texture and reflection.
 
 Three.js loads on demand and draws instanced geometry with simple lighting.
 For the two EisenScript views of Binary Kite, the preview keeps all 8,000 cubes
@@ -166,6 +172,11 @@ To check the results, `sunflow-light compare a.png b.png --diff d.png` measures 
 Use `sunflow-light es-vs-sc x.es x.sc` to compare the generated cubes with an exported scene.
 
 #### Surface texture
+
+The `--texture charcoal` preset gives black and dark gray surfaces a `#3c3c3c` base
+with fine concrete grain. It selects neutral shades from `#000000` through `#404040`
+on `amb-occ`, `diffuse` and `shiny` materials. White pieces stay smooth.
+See the [landscape Kite](docs/gallery.md#kite-reflexo-horizontal).
 
 In [Textured Binary Kite 3 × 3](docs/gallery.md#kite-3x3-textura), `--texture .38 72`
 varies the color of both black and white blocks. The background fades from `--bg` to `--bg-bottom`.

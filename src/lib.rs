@@ -38,6 +38,7 @@ OPÇÕES DE RENDER
   --bg #rrggbb          cor de fundo
   --bg-bottom #rrggbb   degradê vertical de --bg até esta cor
   --floor sandstone[:Z] piso padrão de arenito fosco, em Z=0 se omitido (também: --floor default)
+  --floor-color #rrggbb cor do arenito (padrão #575451)
   --floor Z             piso horizontal com reflexo suave no modo de oclusão de ambiente
   --sky K               céu com gradiente: o horizonte escurece K (0..1)
 
@@ -89,7 +90,7 @@ impl Args {
     fn parse(raw: Vec<String>) -> Args {
         let takes: &[(&str, usize)] = &[
             ("--texture", 2), ("--bg-bottom", 1),
-            ("--grain", 1), ("--floor", 1), ("-o", 1), ("--size", 1), ("--aa", 1), ("--ao", 1), ("--bg", 1), ("--sky", 1),
+            ("--grain", 1), ("--floor", 1), ("--floor-color", 1), ("-o", 1), ("--size", 1), ("--aa", 1), ("--ao", 1), ("--bg", 1), ("--sky", 1),
             ("--camera-from", 1), ("--view", 1), ("--az", 1), ("--el", 1), ("--zoom", 1),
             ("--target-shift", 3), ("--fov", 1), ("--seed", 1), ("--max-objects", 1), ("--grid", 1),
             ("--length", 1), ("--twist", 1), ("--end-scale", 1), ("--ramp", 1), ("--white", 1),
@@ -416,15 +417,19 @@ fn parse_texture(a: &Args) -> Result<Texture, String> {
 
 // A plataforma é adicionada após o enquadramento para não afastar a câmera.
 fn add_studio_floor(a: &Args, scene: &mut Scene, eye_z: f64) -> Result<bool, String> {
-    let Some(spec) = a.get("--floor") else { return Ok(false) };
+    let spec = a.get("--floor").unwrap_or("");
     let (name, height) = spec.split_once(':').unwrap_or((spec, "0"));
-    if !matches!(name, "sandstone" | "default") { return Ok(false); }
+    if !matches!(name, "sandstone" | "default") {
+        if a.has("--floor-color") { return Err("--floor-color requer --floor sandstone ou default".into()); }
+        return Ok(false);
+    }
     let z = height.parse::<f64>().map_err(|_| "altura inválida para o piso")?;
     if !z.is_finite() || z >= eye_z {
         return Err("o piso precisa ficar abaixo da câmera".into());
     }
     let mat = scene.materials.len();
-    scene.materials.push(Material::Grit { color: scene::hex("#575451"), frequency: 14.0 });
+    let color = hex_linear(a.get("--floor-color").unwrap_or("#575451"))?;
+    scene.materials.push(Material::Grit { color, frequency: 14.0 });
     let m = math::M4::translation(-180., -119., z - 1.).mul(&math::M4::scale(360., 238., 1.));
     scene.prims.push(scene::Prim { shape: scene::Shape::Box { m }, mat });
     Ok(true)
@@ -857,6 +862,18 @@ mod texture_tests {
         assert!(add("sandstone:1").is_err());
         assert!(add("sandstone:NaN").is_err());
         assert!(add("-5.95").unwrap().prims.is_empty());
+    }
+
+    #[test]
+    fn studio_tint_requires_a_stone_floor() {
+        let tint = |floor: &str| {
+            let args = Args::parse(vec!["--floor".into(), floor.into(), "--floor-color".into(), "#c9c5c1".into()]);
+            let mut scene = Scene::default();
+            add_studio_floor(&args, &mut scene, 1.)?;
+            Ok::<_, String>(scene.materials[0].hex())
+        };
+        assert_eq!(tint("sandstone:-5.95").unwrap(), Some([201,197,193]));
+        assert!(tint("-5.95").is_err());
     }
 
     #[test]

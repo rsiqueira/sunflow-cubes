@@ -59,6 +59,8 @@ Click the heading to hide or show the values before taking a screenshot.
 Right-drag to move the target. **Save angle** stores one view in this browser.
 Use **Recall angle** to compare views and **Copy Sunflow command** to render the current view
 from the project root after `cargo build --release`. The 16:9 preview approximates lighting, texture and reflection.
+The command uses `--texture concrete` to keep the grain fine in close-ups.
+To render in 4K, replace `--size 768x432 --aa 3` with `--size 3840x2160 --aa 4`.
 
 Three.js loads on demand and draws instanced geometry with simple lighting.
 For the two EisenScript views of Binary Kite, the preview keeps all 8,000 cubes
@@ -194,6 +196,8 @@ tetromino scene. This matte sandstone slab measures 360 × 238 units and has a f
 grain and a faint sepia tint. The surface sits at Z = 0. Use `--floor sandstone:-2`
 to lower it by two units. Omit the option to keep the original scene floor.
 The numeric form `--floor Z` still creates a reflective floor in ambient occlusion mode.
+Use `--floor-color '#c9c5c1'` to lighten the sandstone for linear output as in the
+[low-angle Kite](docs/gallery.md#kite-sandstone). The default material color is `#575451`.
 
 In [Textured Binary Kite 3 × 3](docs/gallery.md#kite-3x3-textura), `--texture .38 72`
 varies the color of both black and white blocks. The background fades from `--bg` to `--bg-bottom`.

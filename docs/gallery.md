@@ -373,7 +373,7 @@ sh tools/demos.sh kite-alto-4k
 
 ## kite-curva
 
-**Reflection · At the bend** · [Concrete](img/kite-curva-concrete.png) · [Charcoal](img/kite-curva-charcoal.png)
+**Reflection · At the bend** · [Concrete 4K](img/kite-curva-concrete-4k.png) · [Concrete](img/kite-curva-concrete.png) · [Charcoal](img/kite-curva-charcoal.png)
 
 The camera follows the ribbons up close with a 104° horizontal field of view and a pitch of −8.22°. Compare the fine grain of `concrete` with the larger patches of `charcoal` on the foreground cubes.
 
@@ -381,6 +381,19 @@ The camera follows the ribbons up close with a 104° horizontal field of view an
 
 ```sh
 sh tools/demos.sh kite-curva-charcoal kite-curva-concrete
+sh tools/demos.sh kite-curva-concrete-4k
+```
+
+## kite-sandstone
+
+**Kite over sandstone** · [Open 4K PNG](img/kite-sandstone-4k.png)
+
+The camera sits 0.36 units above the floor with a 78° horizontal field of view. The sandstone from the [tetromino scene](#tetrominos) uses a lighter tint with `--floor-color '#c9c5c1'` to preserve the sepia tone in linear output.
+
+<img src="img/kite-sandstone.png" width="768" alt="Kite suspended above a sandstone floor with the undersides of the cubes visible.">
+
+```sh
+sh tools/demos.sh kite-sandstone kite-sandstone-4k
 ```
 
 ## kite-interior

@@ -145,12 +145,26 @@ kite_alto() {
 kite_alto kite-alto --size 768x432 --aa 3 --ao .5
 kite_alto kite-alto-4k --size 3840x2160 --aa 4 --ao .75
 
-for finish in charcoal concrete; do
-  roda "kite-curva-$finish" kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
+kite_curva() {
+  name=$1; finish=$2; shift 2
+  roda "$name" kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
     --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 --texture "$finish" \
     --eye -1.07212 4.44067 10.87483 --look 18.74787 7.66608 7.97296 --up 0 0 1 --fov 104 \
-    --floor -5.95 --linear --bg '#f9f9f9' --size 768x432 --aa 3 --ao .5
-done
+    --floor -5.95 --linear --bg '#f9f9f9' "$@"
+}
+kite_curva kite-curva-charcoal charcoal --size 768x432 --aa 3 --ao .5
+kite_curva kite-curva-concrete concrete --size 768x432 --aa 3 --ao .5
+kite_curva kite-curva-concrete-4k concrete --size 3840x2160 --aa 4 --ao .5
+
+kite_sandstone() {
+  name=$1; shift
+  roda "$name" kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
+    --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 --texture concrete \
+    --eye -14.95438 23.64333 -5.58628 --look 15.65811 11.00973 5.66977 --up 0 0 1 --fov 78 \
+    --floor sandstone:-5.95 --floor-color '#c9c5c1' --linear --bg '#f9f9f9' "$@"
+}
+kite_sandstone kite-sandstone --size 768x432 --aa 2 --ao .5
+kite_sandstone kite-sandstone-4k --size 3840x2160 --aa 4 --ao .75
 
 roda kite-interior kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
   --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 \

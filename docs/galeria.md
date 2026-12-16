@@ -375,7 +375,7 @@ sh tools/demos.sh kite-alto-4k
 
 ## kite-curva
 
-**Reflexo · Na curva** · [Concrete](img/kite-curva-concrete.png) · [Charcoal](img/kite-curva-charcoal.png)
+**Reflexo · Na curva** · [Concrete 4K](img/kite-curva-concrete-4k.png) · [Concrete](img/kite-curva-concrete.png) · [Charcoal](img/kite-curva-charcoal.png)
 
 A câmera acompanha as fitas de perto, com campo de visão horizontal de 104° e inclinação de −8,22°. Compare o grão fino de `concrete` com as manchas maiores de `charcoal` nos cubos em primeiro plano.
 
@@ -383,6 +383,19 @@ A câmera acompanha as fitas de perto, com campo de visão horizontal de 104° e
 
 ```sh
 sh tools/demos.sh kite-curva-charcoal kite-curva-concrete
+sh tools/demos.sh kite-curva-concrete-4k
+```
+
+## kite-sandstone
+
+**Kite sobre arenito** · [Abrir PNG em 4K](img/kite-sandstone-4k.png)
+
+A câmera fica 0,36 unidade acima do piso, com campo de visão horizontal de 78°. O arenito dos [tetraminós](#tetrominos) recebe um tom mais claro com `--floor-color '#c9c5c1'` para preservar o sépia na saída linear.
+
+<img src="img/kite-sandstone.png" width="768" alt="Kite suspenso sobre um piso de arenito, com a face inferior dos cubos visível.">
+
+```sh
+sh tools/demos.sh kite-sandstone kite-sandstone-4k
 ```
 
 ## kite-interior

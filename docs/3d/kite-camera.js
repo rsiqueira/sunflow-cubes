@@ -131,7 +131,7 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin) {
     pause()
     const floorArg = floor.visible ? ' --floor '+floorZ : ''
     command.value = 'target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 '+
-      '--end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 --texture charcoal '+
+      '--end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 --texture concrete '+
       '--eye '+vector(eye)+' --look '+vector(target)+' --up 0 0 1 --fov '+fov.value+floorArg+
       " --linear --bg '#f9f9f9' --size 768x432 --aa 3 --ao .5 -o renders/kite-angle.png"
     try {

@@ -59,6 +59,8 @@ Clique no título para recolher ou expandir os dados antes de tirar um print.
 Arraste com o botão direito para mudar o alvo. **Guardar ângulo** salva uma posição neste navegador.
 Use **Recuperar ângulo** para comparar e **Copiar comando do Sunflow** para renderizar a vista
 na raiz do projeto após `cargo build --release`. A prévia em 16:9 aproxima a luz, a textura e o reflexo.
+O comando usa `--texture concrete` para manter o grão fino nas vistas de perto.
+Para renderizar em 4K, substitua `--size 768x432 --aa 3` por `--size 3840x2160 --aa 4`.
 
 O Three.js carrega sob demanda e desenha as instâncias com iluminação simples.
 Nas duas vistas geradas por EisenScript, a prévia do Binary Kite omite as 96 mil barras de contorno e mantém os 8 mil cubos.
@@ -193,6 +195,8 @@ tetraminós. É uma placa de arenito fosco de 360 × 238 unidades, com grão fin
 um leve tom sépia. A superfície fica em Z = 0. Use `--floor sandstone:-2` para
 baixá-la duas unidades. Sem a opção, a cena mantém o piso original. A forma
 numérica `--floor Z` continua criando o piso reflexivo no modo de oclusão de ambiente.
+A opção `--floor-color '#c9c5c1'` clareia o arenito na [vista baixa do Kite](docs/galeria.md#kite-sandstone)
+com saída linear. A cor padrão do material é `#575451`.
 
 No [Binary Kite 3 × 3 com textura](docs/galeria.md#kite-3x3-textura), `--texture .38 72`
 varia a cor das peças pretas e brancas. O fundo usa um degradê de `--bg` a `--bg-bottom`.

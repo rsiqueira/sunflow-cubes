@@ -43,6 +43,21 @@ target/release/sunflow-light render exemplos/novos/intervalo.es --eye 62 -116 46
   --light-samples 6 --bounces 1 --size 1600x1600 --aa 3 -o renders/demos/intervalo.png
 ```
 
+## intervalo-branco
+
+**Interval in white** · [Source](../exemplos/novos/intervalo-branco.es)
+
+In this 6 × 6 × 6 version, each gap is still one cube wide. The 216 lightly textured white cubes cast soft shadows on the pale floor.
+
+<img src="img/intervalo-branco.jpg" width="480" alt="White cubes suspended in six layers casting soft shadows on a pale floor">
+
+```sh
+target/release/sunflow-light render exemplos/novos/intervalo-branco.es --eye 24 -43 20 --up 0 0 1 --look 0 0 -0.8 --fov 24 \
+  --sun -33 56 --sun-size 34 --sun-power 2.5 --zenith '#ffffff' --horizon '#ffffff' \
+  --ground '#bcbcbc' --sun-color '#ffffff' --exposure .44 --texture .09 32 \
+  --bounces 1 --light-samples 16 --size 1600x1600 --aa 4 -o renders/demos/intervalo-branco.png
+```
+
 ## menger-tunel
 
 **Inside the Menger sponge** · [Source](../exemplos/novos/menger.es)

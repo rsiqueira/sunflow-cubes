@@ -44,6 +44,21 @@ target/release/sunflow-light render exemplos/novos/intervalo.es --eye 62 -116 46
   --light-samples 6 --bounces 1 --size 1600x1600 --aa 3 -o renders/demos/intervalo.png
 ```
 
+## intervalo-branco
+
+**Intervalo em branco** · [Cena](../exemplos/novos/intervalo-branco.es)
+
+Nesta versão de 6 × 6 × 6, cada vão continua com a largura de um cubo. Os 216 cubos brancos têm uma textura fina e projetam sombras suaves no piso claro.
+
+<img src="img/intervalo-branco.jpg" width="480" alt="Cubos brancos suspensos em seis camadas, com sombras suaves no piso claro">
+
+```sh
+target/release/sunflow-light render exemplos/novos/intervalo-branco.es --eye 24 -43 20 --up 0 0 1 --look 0 0 -0.8 --fov 24 \
+  --sun -33 56 --sun-size 34 --sun-power 2.5 --zenith '#ffffff' --horizon '#ffffff' \
+  --ground '#bcbcbc' --sun-color '#ffffff' --exposure .44 --texture .09 32 \
+  --bounces 1 --light-samples 16 --size 1600x1600 --aa 4 -o renders/demos/intervalo-branco.png
+```
+
 ## menger-tunel
 
 **Menger por dentro** · [Código-fonte](../exemplos/novos/menger.es)

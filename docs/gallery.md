@@ -259,12 +259,12 @@ target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .99 --
 
 **Reflection · Landscape view** · [Source](../src/kite.rs)
 
-The camera looks up from just above the floor. This 16:9 preview keeps all 13,200 cubes from the portrait view.
+The camera looks up from just above the floor. This 16:9 preview keeps all 13,200 cubes from the portrait view and reduces their edge length to leave small gaps between them.
 
 <img src="3d/data/kite-reflexo-horizontal.png" width="768" alt="Black and white ribbons of cubes trail from a block on the right, reflected softly on the floor.">
 
 ```sh
-target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .99 --white .46 \
+target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
   --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 \
   --eye -10 22 -5.35 --look 16 12 2.8 --up 0 0 1 --fov 104 \
   --floor -5.95 --linear --bg '#f9f9f9' --size 768x432 --aa 3 --ao .5 -o renders/demos/kite-reflexo-horizontal.png

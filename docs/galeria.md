@@ -59,6 +59,30 @@ target/release/sunflow-light render exemplos/novos/intervalo-branco.es --eye 24 
   --bounces 1 --light-samples 16 --size 1600x1600 --aa 4 -o renders/demos/intervalo-branco.png
 ```
 
+## intervalo-perspectiva
+
+**Intervalo em branco · De baixo para cima** · [Cena](../exemplos/novos/intervalo-branco.es)
+
+A câmera fica entre o piso e a primeira camada, perto de uma quina. A proximidade acentua a diferença de tamanho aparente entre os cubos. O campo de visão de 78° permite enquadrar a escultura inteira.
+
+Apenas o fundo muda entre as imagens. À esquerda, cinza neutro. À direita, cinza azulado.
+
+<a href="img/intervalo-perspectiva.png"><img src="img/intervalo-perspectiva.png" width="360" alt="Fileiras de cubos brancos vistas de baixo contra um fundo cinza"></a> <a href="img/intervalo-perspectiva-azul.png"><img src="img/intervalo-perspectiva-azul.png" width="360" alt="Fileiras de cubos brancos vistas de baixo contra um fundo cinza azulado"></a>
+
+```sh
+target/release/sunflow-light render exemplos/novos/intervalo-branco.es --eye 8.1 -9.5 -5.64 --up 0 0 1 --look 0 0 2 --fov 78 \
+  --bg '#828282' --bg-bottom '#bcbcbc' --sun -66 50 --sun-size 34 --sun-power 2.5 \
+  --zenith '#ffffff' --horizon '#ffffff' --ground '#929292' --sun-color '#ffffff' \
+  --exposure .44 --texture .09 32 --bounces 1 --light-samples 16 \
+  --size 1600x1840 --aa 4 -o renders/demos/intervalo-perspectiva.png
+
+target/release/sunflow-light render exemplos/novos/intervalo-branco.es --eye 8.1 -9.5 -5.64 --up 0 0 1 --look 0 0 2 --fov 78 \
+  --bg '#76889a' --bg-bottom '#b9c5cf' --sun -66 50 --sun-size 34 --sun-power 2.5 \
+  --zenith '#ffffff' --horizon '#ffffff' --ground '#929292' --sun-color '#ffffff' \
+  --exposure .44 --texture .09 32 --bounces 1 --light-samples 16 \
+  --size 1600x1840 --aa 4 -o renders/demos/intervalo-perspectiva-azul.png
+```
+
 ## menger-tunel
 
 **Menger por dentro** · [Código-fonte](../exemplos/novos/menger.es)

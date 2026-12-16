@@ -293,12 +293,12 @@ target/release/sunflow-light render exemplos/novos/charcoal.sc --texture charcoa
 
 The camera sits 2.98 units above the floor and 23.5 units from the target in the horizontal plane. The horizontal field of view is 104°.
 
-<img src="img/kite-angulo.png" width="768" alt="The frame crops the upper corner of the block as ribbons of cubes extend to the left">
+<img src="img/kite-angulo.png" width="768" alt="The entire block seen from below, with its upper corner in view and ribbons of cubes extending to the left">
 
 ```sh
 target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
   --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 \
-  --eye -5.9336217 20.4360084 -2.97 --look 16 12 2.8 --up 0 0 1 --fov 104 \
+  --eye -5.9336217 20.4360084 -2.97 --look 15.550964 10.914319 6.3 --up 0 0 1 --fov 104 \
   --floor -5.95 --texture charcoal --linear --bg '#f9f9f9' --size 768x432 --aa 3 --ao .5 -o renders/demos/kite-angulo.png
 ```
 

@@ -88,7 +88,7 @@ target/release/sunflow-light render exemplos/novos/intervalo-branco.es --eye 8.1
 
 This 560 × 644 preview keeps the camera at eye level and darkens the sky. The lower sample count makes shadows grainier.
 
-<img src="img/intervalo-noturno.png" width="560" alt="Five visitors on a pale floor facing white cubes under a sky that fades to black">
+<img src="img/intervalo-noturno.png" width="560" alt="A lone silhouette on the right looks up at the white cubes suspended above the pale floor">
 
 ```sh
 target/release/sunflow-light render exemplos/novos/intervalo-visitantes.es --eye 9.7 -14.5 -4.64 --up 0 0 1 --look 0.5 0.5 0.85 --fov 70 \

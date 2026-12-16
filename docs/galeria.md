@@ -89,7 +89,7 @@ target/release/sunflow-light render exemplos/novos/intervalo-branco.es --eye 8.1
 
 Esta prévia de 560 × 644 mantém a câmera na altura dos olhos e escurece o céu. As sombras ficam mais granuladas com a amostragem reduzida.
 
-<img src="img/intervalo-noturno.png" width="560" alt="Cinco visitantes no piso claro diante dos cubos brancos sob um céu que escurece até o preto">
+<img src="img/intervalo-noturno.png" width="560" alt="Uma silhueta à direita observa os cubos brancos suspensos sobre o piso claro">
 
 ```sh
 target/release/sunflow-light render exemplos/novos/intervalo-visitantes.es --eye 9.7 -14.5 -4.64 --up 0 0 1 --look 0.5 0.5 0.85 --fov 70 \

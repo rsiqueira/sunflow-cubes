@@ -41,6 +41,7 @@ OPÇÕES DE RENDER
 LUZ, MATERIAIS E LENTE
   --sun AZ EL           sol e céu com luz rebatida em vez da oclusão de ambiente; AZ 0 = sol atrás
                         da câmera, 90 = à direita, 180 = contraluz; EL = altura em graus
+  --fill AZ EL P D      fonte branca adicional com --sun; potência P, diâmetro D em graus
   --sun-size GRAUS      diâmetro do sol (padrão 3; menor = sombra mais dura)
   --sun-power X         força do sol (padrão 3)      --sun-color #rrggbb
   --zenith #rrggbb --horizon #rrggbb --ground #rrggbb   cores do céu
@@ -88,7 +89,7 @@ impl Args {
             ("--length", 1), ("--twist", 1), ("--end-scale", 1), ("--ramp", 1), ("--white", 1),
             ("--cube", 1), ("--freq-along", 1), ("--freq-across", 1), ("--diff", 1), ("--pixel-offset", 2),
             ("--eye", 3), ("--look", 3), ("--up", 3),
-            ("--aperture", 1), ("--focus", 1), ("--sun", 2), ("--sun-size", 1), ("--sun-power", 1),
+            ("--aperture", 1), ("--focus", 1), ("--sun", 2), ("--fill", 4), ("--sun-size", 1), ("--sun-power", 1),
             ("--sun-color", 1), ("--zenith", 1), ("--horizon", 1), ("--ground", 1), ("--bounces", 1),
             ("--exposure", 1), ("--light-samples", 1), ("--material", 1), ("--dof", 1),
         ];
@@ -287,6 +288,9 @@ fn apply_materials(a: &Args, scene: &mut Scene) -> Result<(), String> {
 /// --sun AZ EL: sol e céu com luz rebatida. AZ 0 = sol atrás da câmera, 90 = à direita, 180 = contraluz.
 fn apply_light(a: &Args, scene: &mut Scene, cam: &Camera) -> Result<(), String> {
     let Some(v) = a.vals("--sun") else {
+        if a.vals("--fill").is_some() {
+            return Err("--fill requer --sun".into());
+        }
         return Ok(());
     };
     let n: Vec<f64> = v.iter().map(|s| s.parse::<f64>()).collect::<Result<_, _>>().map_err(|_| "--sun espera AZ EL".to_string())?;
@@ -300,10 +304,23 @@ fn apply_light(a: &Args, scene: &mut Scene, cam: &Camera) -> Result<(), String> 
         fwd = crate::math::v3(1.0, 0.0, 0.0);
     }
     let right = fwd.cross(up).norm();
-    let (az, el) = (n[0].to_radians(), n[1].to_radians());
-    let horiz = -fwd * az.cos() + right * az.sin();
-    let sun_dir = (horiz * el.cos() + up * el.sin()).norm();
-    let mut l = Light::sunsky(up, sun_dir);
+    let direction = |az: f64, el: f64| {
+        let (az, el) = (az.to_radians(), el.to_radians());
+        let horiz = -fwd * az.cos() + right * az.sin();
+        (horiz * el.cos() + up * el.sin()).norm()
+    };
+    let mut l = Light::sunsky(up, direction(n[0], n[1]));
+    if let Some(values) = a.vals("--fill") {
+        let usage = "--fill espera AZ EL POTÊNCIA DIÂMETRO";
+        let params = values.iter().map(|v| v.parse::<f64>()).collect::<Result<Vec<_>, _>>().map_err(|_| usage)?;
+        let [az, el, power, diameter] = params[..] else { return Err(usage.into()) };
+        if !params.iter().all(|x| x.is_finite()) || power < 0.0 || !(0.0..=180.0).contains(&diameter) {
+            return Err("--fill requer valores finitos, potência não negativa e diâmetro de 0 a 180 graus".into());
+        }
+        l.fill = Some(scene::FillLight {
+            dir: direction(az, el), power, cos_radius: (diameter.to_radians() * 0.5).cos(),
+        });
+    }
     if let Some(sz) = a.f("--sun-size")? {
         l.sun_cos = (sz.to_radians() * 0.5).cos();
     }
@@ -719,3 +736,31 @@ pub fn run() {
     }
 }
 
+
+#[cfg(test)]
+mod light_tests {
+    use super::*;
+
+    #[test]
+    fn fill_is_independent_of_sun() {
+        let camera = Camera {
+            eye: v3(0., -1., 0.), target: v3(0., 0., 0.), up: v3(0., 0., 1.),
+            fov: 60., aspect: 1.,
+        };
+        let light = |args: &str| {
+            let mut scene = Scene::default();
+            let args = Args::parse(args.split_whitespace().map(String::from).collect());
+            apply_light(&args, &mut scene, &camera).map(|_| scene.light.unwrap())
+        };
+        let sun = light("--sun 0 30").unwrap();
+        let both = light("--sun 0 30 --fill 180 0 1.8 3").unwrap();
+        assert!(sun.fill.is_none());
+        assert_eq!((sun.sun_dir - both.sun_dir).len(), 0.);
+        assert_eq!((sun.sun - both.sun).len(), 0.);
+        let fill = both.fill.unwrap();
+        assert!((fill.dir - v3(0., 1., 0.)).len() < 1e-10);
+        assert_eq!(fill.power, 1.8);
+        assert!(light("--fill 180 0 1 3").is_err());
+        assert!(light("--sun 0 30 --fill 180 0 -1 3").is_err());
+    }
+}

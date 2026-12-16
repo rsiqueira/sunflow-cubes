@@ -741,14 +741,21 @@ impl<'a> Ctx<'a> {
         }
         let eps = 1e-9 * (1.0 + p.max_abs());
         let origin = p + n * eps;
-        // sol: um ponto do disco
-        let (su, sv) = basis(l.sun_dir);
-        let ct = 1.0 - rng.next() * (1.0 - l.sun_cos);
-        let st = (1.0 - ct * ct).max(0.0).sqrt();
+        // Compartilhar as coordenadas da amostra preserva a sequência do céu e das rebatidas.
+        let radius = rng.next();
         let ph = 2.0 * std::f64::consts::PI * rng.next();
-        let ldir = (su * (ph.cos() * st) + sv * (ph.sin() * st) + l.sun_dir * ct).norm();
-        let ndl = n.dot(ldir);
-        let mut acc = if ndl > 0.0 { l.sun.mul_elem(self.transmittance(origin, ldir)) * ndl } else { v3(0.0, 0.0, 0.0) };
+        let direct = |dir: V3, cos_radius: f64, color: V3| {
+            let (su, sv) = basis(dir);
+            let ct = 1.0 - radius * (1.0 - cos_radius);
+            let st = (1.0 - ct * ct).max(0.0).sqrt();
+            let ldir = (su * (ph.cos() * st) + sv * (ph.sin() * st) + dir * ct).norm();
+            let ndl = n.dot(ldir);
+            if ndl > 0.0 { color.mul_elem(self.transmittance(origin, ldir)) * ndl } else { v3(0.0, 0.0, 0.0) }
+        };
+        let mut acc = direct(l.sun_dir, l.sun_cos, l.sun);
+        if let Some(fill) = l.fill {
+            acc = acc + direct(fill.dir, fill.cos_radius, v3(fill.power, fill.power, fill.power));
+        }
         // céu e rebatidas: vários raios no primeiro ponto, um nos seguintes
         let k = if bounce == 0 { ((l.samples as f64 * self.opts.ao_mul).round() as u32).max(1) } else { 1 };
         let (bu, bv) = basis(n);

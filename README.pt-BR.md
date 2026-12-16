@@ -225,6 +225,8 @@ Além da oclusão de ambiente de 2010, o `sunflow-light` tem estes recursos para
 - **Sol e céu** (`--sun AZ EL`): luz direta com sombra suave, céu azul e luz rebatida entre os cubos, no
   lugar da oclusão de ambiente. `AZ` é o ângulo do sol em relação à câmera (0 = atrás dela, 90 = à direita,
   180 = contraluz) e `EL` a altura. No `.sc`, a luz `sunsky` do Sunflow faz o mesmo.
+- **Segunda luz** (`--fill AZ EL POWER DIAMETER`) adiciona uma fonte branca direcional a `--sun`.
+  Os ângulos seguem a mesma convenção. O diâmetro angular em graus controla a suavidade da sombra.
 - **Vidro e espelho** (`--material "#rrggbb=glass"`, `--material "#rrggbb=mirror"`): os objetos daquela
   cor viram vidro (que deixa passar a luz, tingida pela cor) ou espelho. No `.sc`, os shaders `glass` e
   `mirror`. Se a cor não existir na cena, o aviso lista as cores mais usadas.

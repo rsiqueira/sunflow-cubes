@@ -223,6 +223,8 @@ For new scenes, Sunflow Light offers these features in addition to the original 
 - **Sun and sky** (`--sun AZ EL`) replaces ambient occlusion with direct sunlight, soft shadows,
   a blue sky and light bouncing between cubes. AZ is relative to the camera (0 behind the camera,
   90 to the right, 180 for backlighting). EL is elevation. In `.sc` scenes, use the `sunsky` light.
+- **Second light** (`--fill AZ EL POWER DIAMETER`) adds a white directional light to `--sun`.
+  It uses the same angles. The angular diameter in degrees controls shadow softness.
 - **Glass and mirrors** (`--material "#rrggbb=glass"`, `--material "#rrggbb=mirror"`) turn objects
   of the chosen color into tinted glass or mirrors. Use the `glass` and `mirror` shaders in `.sc` files.
   If the color is missing, a warning lists the most common colors in the scene.

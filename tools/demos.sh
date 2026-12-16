@@ -38,7 +38,7 @@ roda intervalo-perspectiva-azul render exemplos/novos/intervalo-branco.es --eye 
   --size 1600x1840 --aa 4
 
 roda intervalo-noturno render exemplos/novos/intervalo-visitantes.es --eye 8.1 -9.5 -5.64 --up 0 0 1 --look 0 0 2 --fov 78 \
-  --bg '#010101' --bg-bottom '#6d6d6d' --sun -62 38 --sun-size 13 --sun-power 3.3 \
+  --bg '#010101' --bg-bottom '#6d6d6d' --sun -62 38 --sun-size 13 --sun-power 3.3 --fill 180 74 1.8 3 \
   --zenith '#ffffff' --horizon '#ffffff' --ground '#222222' --sun-color '#ffffff' \
   --exposure .28 --texture .09 32 --bounces 1 \
   --size 560x644 --aa 2 --light-samples 9

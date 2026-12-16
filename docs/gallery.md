@@ -301,3 +301,33 @@ target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --
   --eye -5.9336217 20.4360084 -2.97 --look 16 12 2.8 --up 0 0 1 --fov 104 \
   --floor -5.95 --texture charcoal --linear --bg '#f9f9f9' --size 768x432 --aa 3 --ao .5 -o renders/demos/kite-angulo.png
 ```
+
+## kite-interior
+
+**Between the ribbons** · [Source](../src/kite.rs)
+
+The camera sits 11.05 units above the floor, at a horizontal distance of 0.42 from its target. The field of view is 104°.
+
+<img src="img/kite-interior.png" width="768" alt="Black and white ribbons seen from within, with large cubes on the right.">
+
+```sh
+target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
+  --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 \
+  --eye 14.807 11.798 5.1 --look 15.1911369 11.6281799 5.2033287 --up 0 0 1 --fov 104 \
+  --floor -5.95 --texture charcoal --linear --bg '#f9f9f9' --size 768x432 --aa 3 --ao .75 -o renders/demos/kite-interior.png
+```
+
+## kite-interior-srgb
+
+**Between the ribbons · sRGB** · [Source](../src/kite.rs)
+
+The same camera with sRGB output to reveal detail in the shadows.
+
+<img src="img/kite-interior-srgb.png" width="768" alt="Black and white ribbons seen from within, with large cubes on the right.">
+
+```sh
+target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
+  --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 \
+  --eye 14.807 11.798 5.1 --look 15.1911369 11.6281799 5.2033287 --up 0 0 1 --fov 104 \
+  --floor -5.95 --texture charcoal --bg '#f2f2f2' --size 768x432 --aa 3 --ao .75 -o renders/demos/kite-interior-srgb.png
+```

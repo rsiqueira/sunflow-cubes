@@ -303,3 +303,33 @@ target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --
   --eye -5.9336217 20.4360084 -2.97 --look 16 12 2.8 --up 0 0 1 --fov 104 \
   --floor -5.95 --texture charcoal --linear --bg '#f9f9f9' --size 768x432 --aa 3 --ao .5 -o renders/demos/kite-angulo.png
 ```
+
+## kite-interior
+
+**Entre as fitas** · [Código-fonte](../src/kite.rs)
+
+A câmera fica 11,05 unidades acima do piso e a 0,42 do alvo no plano horizontal. O campo de visão é de 104°.
+
+<img src="img/kite-interior.png" width="768" alt="Fitas de cubos pretos e brancos vistas por dentro, com cubos grandes à direita.">
+
+```sh
+target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
+  --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 \
+  --eye 14.807 11.798 5.1 --look 15.1911369 11.6281799 5.2033287 --up 0 0 1 --fov 104 \
+  --floor -5.95 --texture charcoal --linear --bg '#f9f9f9' --size 768x432 --aa 3 --ao .75 -o renders/demos/kite-interior.png
+```
+
+## kite-interior-srgb
+
+**Entre as fitas · sRGB** · [Código-fonte](../src/kite.rs)
+
+A mesma câmera com saída sRGB para revelar detalhes nas sombras.
+
+<img src="img/kite-interior-srgb.png" width="768" alt="Fitas de cubos pretos e brancos vistas por dentro, com cubos grandes à direita.">
+
+```sh
+target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
+  --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 \
+  --eye 14.807 11.798 5.1 --look 15.1911369 11.6281799 5.2033287 --up 0 0 1 --fov 104 \
+  --floor -5.95 --texture charcoal --bg '#f2f2f2' --size 768x432 --aa 3 --ao .75 -o renders/demos/kite-interior-srgb.png
+```

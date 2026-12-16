@@ -145,6 +145,13 @@ kite_alto() {
 kite_alto kite-alto --size 768x432 --aa 3 --ao .5
 kite_alto kite-alto-4k --size 3840x2160 --aa 4 --ao .75
 
+for finish in charcoal concrete; do
+  roda "kite-curva-$finish" kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
+    --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 --texture "$finish" \
+    --eye -1.07212 4.44067 10.87483 --look 18.74787 7.66608 7.97296 --up 0 0 1 --fov 104 \
+    --floor -5.95 --linear --bg '#f9f9f9' --size 768x432 --aa 3 --ao .5
+done
+
 roda kite-interior kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
   --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 \
   --eye 14.807 11.798 5.1 --look 15.1911369 11.6281799 5.2033287 --up 0 0 1 --fov 104 \

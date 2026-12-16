@@ -373,6 +373,18 @@ sh tools/demos.sh kite-alto
 sh tools/demos.sh kite-alto-4k
 ```
 
+## kite-curva
+
+**Reflexo · Na curva** · [Concrete](img/kite-curva-concrete.png) · [Charcoal](img/kite-curva-charcoal.png)
+
+A câmera acompanha as fitas de perto, com campo de visão horizontal de 104° e inclinação de −8,22°. Compare o grão fino de `concrete` com as manchas maiores de `charcoal` nos cubos em primeiro plano.
+
+<img src="img/kite-curva-concrete.png" width="768" alt="Fileiras de cubos pretos e brancos se curvam para cima e se afinam ao longe.">
+
+```sh
+sh tools/demos.sh kite-curva-charcoal kite-curva-concrete
+```
+
 ## kite-interior
 
 **Entre as fitas** · [Código-fonte](../src/kite.rs)

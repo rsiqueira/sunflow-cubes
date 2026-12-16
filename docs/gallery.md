@@ -371,6 +371,18 @@ sh tools/demos.sh kite-alto
 sh tools/demos.sh kite-alto-4k
 ```
 
+## kite-curva
+
+**Reflection · At the bend** · [Concrete](img/kite-curva-concrete.png) · [Charcoal](img/kite-curva-charcoal.png)
+
+The camera follows the ribbons up close with a 104° horizontal field of view and a pitch of −8.22°. Compare the fine grain of `concrete` with the larger patches of `charcoal` on the foreground cubes.
+
+<img src="img/kite-curva-concrete.png" width="768" alt="Rows of black and white cubes curve upward and taper into the distance.">
+
+```sh
+sh tools/demos.sh kite-curva-charcoal kite-curva-concrete
+```
+
 ## kite-interior
 
 **Between the ribbons** · [Source](../src/kite.rs)

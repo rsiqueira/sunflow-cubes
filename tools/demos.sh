@@ -37,6 +37,12 @@ roda intervalo-perspectiva-azul render exemplos/novos/intervalo-branco.es --eye 
   --exposure .44 --texture .09 32 --bounces 1 --light-samples 16 \
   --size 1600x1840 --aa 4
 
+roda intervalo-noturno render exemplos/novos/intervalo-visitantes.es --eye 9.7 -14.5 -4.64 --up 0 0 1 --look 0.5 0.5 0.85 --fov 70 \
+  --bg '#010101' --bg-bottom '#6d6d6d' --sun -62 38 --sun-size 13 --sun-power 3.3 \
+  --zenith '#ffffff' --horizon '#ffffff' --ground '#222222' --sun-color '#ffffff' \
+  --exposure .28 --texture .09 32 --bounces 1 \
+  --size 560x644 --aa 2 --light-samples 9
+
 # cidade de cubos com prédios de vidro, sol baixo e desfoque de maquete
 roda cidade render exemplos/novos/cidade.es --az -40 --el 24 --zoom 1.8 \
   --sun 120 30 --material "#d4ecff=glass" --dof 2 --bounces 1 --light-samples 8

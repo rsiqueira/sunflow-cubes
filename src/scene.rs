@@ -90,6 +90,7 @@ pub struct Light {
     pub sun_cos: f64,
     /// Segunda fonte branca: direção, potência e cosseno do raio angular.
     pub fill: Option<FillLight>,
+    pub point: Option<PointLight>,
     pub zenith: V3,
     pub horizon: V3,
     pub ground: V3,
@@ -114,6 +115,13 @@ pub struct FillLight {
     pub cos_radius: f64,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct PointLight {
+    pub position: V3,
+    pub power: f64,
+    pub radius: f64,
+}
+
 impl Light {
     /// Sol e céu com as cores padrão.
     pub fn sunsky(up: V3, sun_dir: V3) -> Light {
@@ -121,6 +129,7 @@ impl Light {
             up: up.norm(),
             sun_dir: sun_dir.norm(),
             fill: None,
+            point: None,
             sun: hex("#fff0d8") * 3.0,
             sun_cos: (3.0f64.to_radians() * 0.5).cos(),
             zenith: hex("#7fa8e6"),

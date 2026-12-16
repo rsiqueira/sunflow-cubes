@@ -700,22 +700,25 @@ impl<'a> Ctx<'a> {
         }
     }
 
-    /// Quanto da luz do sol chega por esta direção: o vidro deixa passar, tingido.
-    fn transmittance(&self, mut o: V3, d: V3) -> V3 {
+    /// Transmissão até a fonte, incluindo o efeito do vidro colorido.
+    fn transmittance(&self, mut o: V3, d: V3, mut remaining: f64) -> V3 {
         if !self.has_clear {
-            return if self.accel.occluded(o, d, f64::INFINITY) { v3(0.0, 0.0, 0.0) } else { v3(1.0, 1.0, 1.0) };
+            return if self.accel.occluded(o, d, remaining) { v3(0.0, 0.0, 0.0) } else { v3(1.0, 1.0, 1.0) };
         }
         let mut f = v3(1.0, 1.0, 1.0);
         for _ in 0..32 {
             let Some(hit) = self.accel.closest(o, d) else {
                 return f;
             };
+            if hit.t >= remaining { return f; }
             match self.scene.materials[hit.mat as usize] {
                 Material::Glass { color, .. } => {
                     // duas faces por cubo: meia tinta em cada
                     f = f.mul_elem(v3(color.x.sqrt(), color.y.sqrt(), color.z.sqrt()));
                     let p = o + d * hit.t;
-                    o = p + d * (1e-7 * (1.0 + p.max_abs()));
+                    let step = 1e-7 * (1.0 + p.max_abs());
+                    remaining -= hit.t + step;
+                    o = p + d * step;
                 }
                 _ => return v3(0.0, 0.0, 0.0),
             }
@@ -760,11 +763,28 @@ impl<'a> Ctx<'a> {
             let st = (1.0 - ct * ct).max(0.0).sqrt();
             let ldir = (su * (ph.cos() * st) + sv * (ph.sin() * st) + dir * ct).norm();
             let ndl = n.dot(ldir);
-            if ndl > 0.0 { color.mul_elem(self.transmittance(origin, ldir)) * ndl } else { v3(0.0, 0.0, 0.0) }
+            if ndl > 0.0 { color.mul_elem(self.transmittance(origin, ldir, f64::INFINITY)) * ndl } else { v3(0.0, 0.0, 0.0) }
         };
         let mut acc = direct(l.sun_dir, l.sun_cos, l.sun);
         if let Some(fill) = l.fill {
             acc = acc + direct(fill.dir, fill.cos_radius, v3(fill.power, fill.power, fill.power));
+        }
+        if let Some(point) = l.point {
+            let delta = point.position - origin;
+            let distance = delta.len();
+            if distance > eps && point.power > 0.0 {
+                // Amostra um disco voltado para o ponto sombreado. Raio zero dá sombra dura.
+                let (u, v) = basis(delta / distance);
+                let offset = (u * ph.cos() + v * ph.sin()) * (point.radius * radius.sqrt());
+                let ray = delta + offset;
+                let len = ray.len();
+                let dir = ray / len;
+                let cosine = n.dot(dir);
+                if cosine > 0.0 {
+                    let visibility = self.transmittance(origin, dir, len);
+                    acc = acc + visibility * (cosine * point.power / (len * len));
+                }
+            }
         }
         // céu e rebatidas: vários raios no primeiro ponto, um nos seguintes
         let k = if bounce == 0 { ((l.samples as f64 * self.opts.ao_mul).round() as u32).max(1) } else { 1 };
@@ -1119,6 +1139,40 @@ mod tests {
         let glazed = center(&scene);
         scene.materials[0] = Material::Diffuse { color };
         assert!(glazed > center(&scene));
+    }
+
+    #[test]
+    fn point_light_stops_shadow_rays_at_the_source() {
+        let camera = Camera {
+            eye: v3(0., -3., 0.), target: v3(0., 0., 0.), up: v3(0., 0., 1.),
+            fov: 1., aspect: 1.,
+        };
+        let opts = RenderOpts {
+            texture_color: None, floor: None, aa_side: 1, ao_mul: 1., srgb_output: false,
+            width: 9, height: 9, pixel_offset: (0., 0.), light_bg: false, texture: None, bg_bottom: None,
+        };
+        let center = |distance: f64, blocker: f64| {
+            let mut scene = Scene::default();
+            let black = v3(0., 0., 0.);
+            let mut light = Light::sunsky(camera.up, camera.up);
+            light.sun = black;
+            light.zenith = black;
+            light.horizon = black;
+            light.ground = black;
+            light.bounces = 0;
+            let at = |t: f64| v3(t, -1. - t, 0.);
+            light.point = Some(crate::scene::PointLight { position: at(distance), power: 2., radius: 0. });
+            scene.light = Some(light);
+            scene.materials.push(Material::Diffuse { color: v3(0.5, 0.5, 0.5) });
+            for (c, r) in [(black, 1.), (at(blocker), 0.15)] {
+                scene.prims.push(Prim { shape: Shape::Sphere { c, r }, mat: 0 });
+            }
+            let (accel, _) = Accel::build(&scene);
+            render(&scene, &camera, &accel, &opts, false).rgb[120]
+        };
+        assert_eq!(center(1., 0.5), 0);
+        assert!(center(1., 3.) > center(2., 3.));
+        assert!(center(2., 3.) > 0);
     }
 
     #[test]

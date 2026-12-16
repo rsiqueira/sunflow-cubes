@@ -273,3 +273,33 @@ target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --
   --eye -10 22 -5.35 --look 16 12 2.8 --up 0 0 1 --fov 104 \
   --floor -5.95 --texture charcoal --linear --bg '#f9f9f9' --size 768x432 --aa 3 --ao .5 -o renders/demos/kite-reflexo-horizontal.png
 ```
+
+## charcoal
+
+**Pedra preta** · [Código-fonte](../exemplos/novos/charcoal.sc)
+
+Uma luz local cria um brilho atrás do cubo. A textura `charcoal` dá grão às faces e mantém o piso liso.
+
+<img src="img/charcoal.png" width="672" alt="Cubo de pedra preta com o topo iluminado e uma sombra projetada para a esquerda">
+
+```sh
+target/release/sunflow-light render exemplos/novos/charcoal.sc --texture charcoal --sun 137 46 --sun-size 10 --sun-power 1.45 \
+  --fill 65 12 .59 10 --sun-color '#ffffff' --point 58 94 21 2350 2 \
+  --zenith '#949494' --horizon '#555555' --ground '#303030' \
+  --exposure .54 --bounces 1 --light-samples 4 --aa 3 -o renders/demos/charcoal.png
+```
+
+## kite-angulo
+
+**Reflexo · De perto** · [Código-fonte](../src/kite.rs)
+
+A câmera fica 2,98 unidades acima do piso e a 23,5 unidades do alvo no plano horizontal. O campo de visão horizontal é de 104°.
+
+<img src="img/kite-angulo.png" width="768" alt="Canto superior do bloco cortado pelo enquadramento, com fitas de cubos se estendendo à esquerda">
+
+```sh
+target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
+  --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 \
+  --eye -5.9336217 20.4360084 -2.97 --look 16 12 2.8 --up 0 0 1 --fov 104 \
+  --floor -5.95 --texture charcoal --linear --bg '#f9f9f9' --size 768x432 --aa 3 --ao .5 -o renders/demos/kite-angulo.png
+```

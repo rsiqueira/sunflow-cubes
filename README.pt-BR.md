@@ -238,6 +238,9 @@ Além da oclusão de ambiente de 2010, o `sunflow-light` tem estes recursos para
   180 = contraluz) e `EL` a altura. No `.sc`, a luz `sunsky` do Sunflow faz o mesmo.
 - **Segunda luz** (`--fill AZ EL POWER DIAMETER`) adiciona uma fonte branca direcional a `--sun`.
   Os ângulos seguem a mesma convenção. O diâmetro angular em graus controla a suavidade da sombra.
+- **Luz local** (`--point X Y Z P R`) acrescenta uma fonte branca a `--sun`. A intensidade
+  cai com o quadrado da distância. P é a potência e R é o raio em unidades da cena.
+  Use raio zero para sombra dura. Veja [Pedra preta](docs/galeria.md#charcoal).
 - **Vidro e espelho** (`--material "#rrggbb=glass"`, `--material "#rrggbb=mirror"`): os objetos daquela
   cor viram vidro (que deixa passar a luz, tingida pela cor) ou espelho. No `.sc`, os shaders `glass` e
   `mirror`. Se a cor não existir na cena, o aviso lista as cores mais usadas.
@@ -292,7 +295,7 @@ sunflow-light kite --grid 32 --length 400 --size 3840x2160 --dof 1
 
 ## O que não está implementado
 
-Luzes pontuais e de área, metal, texturas, fótons e cáusticas do Sunflow: shaders desconhecidos viram
+Luzes pontuais e de área declaradas em arquivos de cena, metal, texturas, fótons e cáusticas do Sunflow: shaders desconhecidos viram
 difusos, com aviso. Do Structure Synth, `grid` vira arestas finas e `line` e `point` são ignorados. Scripts com escolhas
 aleatórias feitos em versões antigas do Structure Synth podem gerar cubos diferentes, porque essas versões
 usavam outro gerador aleatório.

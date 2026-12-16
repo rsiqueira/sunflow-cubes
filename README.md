@@ -236,6 +236,9 @@ For new scenes, Sunflow Light offers these features in addition to the original 
   90 to the right, 180 for backlighting). EL is elevation. In `.sc` scenes, use the `sunsky` light.
 - **Second light** (`--fill AZ EL POWER DIAMETER`) adds a white directional light to `--sun`.
   It uses the same angles. The angular diameter in degrees controls shadow softness.
+- **Local light** (`--point X Y Z P R`) adds a white source to `--sun`. Intensity falls
+  with the square of the distance. P is power and R is the radius in scene units.
+  Use zero radius for hard shadows. See [Black stone](docs/gallery.md#charcoal).
 - **Glass and mirrors** (`--material "#rrggbb=glass"`, `--material "#rrggbb=mirror"`) turn objects
   of the chosen color into tinted glass or mirrors. Use the `glass` and `mirror` shaders in `.sc` files.
   If the color is missing, a warning lists the most common colors in the scene.
@@ -290,7 +293,7 @@ sunflow-light kite --grid 32 --length 400 --size 3840x2160 --dof 1
 
 ## Limitations
 
-Sunflow point and area lights, metal shaders, image textures, photons and caustics are unsupported.
+Point and area lights declared in Sunflow scene files, metal shaders, image textures, photons and caustics are unsupported.
 Unknown shaders fall back to diffuse shading with a warning. For Structure Synth, `grid` produces thin
 edges and the renderer skips `line` and `point`. Older Structure Synth versions used a different random
 number generator, so scripts with random choices can produce different cubes.

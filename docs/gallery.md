@@ -271,3 +271,33 @@ target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --
   --eye -10 22 -5.35 --look 16 12 2.8 --up 0 0 1 --fov 104 \
   --floor -5.95 --texture charcoal --linear --bg '#f9f9f9' --size 768x432 --aa 3 --ao .5 -o renders/demos/kite-reflexo-horizontal.png
 ```
+
+## charcoal
+
+**Black stone** · [Source](../exemplos/novos/charcoal.sc)
+
+A local light creates a glow behind the cube. The `charcoal` preset adds grain to the faces and leaves the floor smooth.
+
+<img src="img/charcoal.png" width="672" alt="Black stone cube lit from above with a shadow stretching to the left">
+
+```sh
+target/release/sunflow-light render exemplos/novos/charcoal.sc --texture charcoal --sun 137 46 --sun-size 10 --sun-power 1.45 \
+  --fill 65 12 .59 10 --sun-color '#ffffff' --point 58 94 21 2350 2 \
+  --zenith '#949494' --horizon '#555555' --ground '#303030' \
+  --exposure .54 --bounces 1 --light-samples 4 --aa 3 -o renders/demos/charcoal.png
+```
+
+## kite-angulo
+
+**Reflection · Close up** · [Source](../src/kite.rs)
+
+The camera sits 2.98 units above the floor and 23.5 units from the target in the horizontal plane. The horizontal field of view is 104°.
+
+<img src="img/kite-angulo.png" width="768" alt="The frame crops the upper corner of the block as ribbons of cubes extend to the left">
+
+```sh
+target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
+  --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 \
+  --eye -5.9336217 20.4360084 -2.97 --look 16 12 2.8 --up 0 0 1 --fov 104 \
+  --floor -5.95 --texture charcoal --linear --bg '#f9f9f9' --size 768x432 --aa 3 --ao .5 -o renders/demos/kite-angulo.png
+```

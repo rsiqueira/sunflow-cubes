@@ -52,6 +52,8 @@ A galeria, Maré e o bestiário seguem o idioma do navegador. Use o menu de idio
 
 Abra o [Kite horizontal interativo](http://127.0.0.1:8310/3d/#kite-reflexo-horizontal).
 Ajuste a altura sobre o piso, o campo de visão horizontal e a distância horizontal até o alvo.
+Arraste com o botão esquerdo para orbitar ou ajuste **Giro horizontal** (ângulo do alvo até a câmera a partir de +X).
+A inclinação positiva indica que a câmera olha para cima. O painel mostra as coordenadas da câmera e do alvo.
 Arraste com o botão direito para mudar o alvo. **Guardar ângulo** salva uma posição neste navegador.
 Use **Recuperar ângulo** para comparar e **Copiar comando do Sunflow** para renderizar a vista
 na raiz do projeto após `cargo build --release`. A prévia em 16:9 aproxima a luz, a textura e o reflexo.

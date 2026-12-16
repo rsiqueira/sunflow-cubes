@@ -44,6 +44,8 @@ export function studio(scene) {
 export function cameraPanel(camera,controls,floor,initialFov,resize,spin) {
   const key = 'sunflow-light.kite-reflexo-horizontal.angle'
   const height = $('height'), fov = $('fov'), distance = $('distance')
+  const azimuth = $('azimuth')
+  const coordinates = v => v.toArray().map(n => pretty.format(n)).join(' · ')
   const status = $('status'), command = $('command')
   const eye = camera.position, target = controls.target
   let saved
@@ -72,7 +74,13 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin) {
     height.min = floor.visible ? .05 : Math.min(-60,Math.floor(eye.z-floorZ))
     setValue(height,eye.z-floorZ)
     setValue(fov,+fov.value,'°')
-    setValue(distance,Math.hypot(eye.x-target.x,eye.y-target.y))
+    const dx = eye.x-target.x, dy = eye.y-target.y
+    const radius = Math.hypot(dx,dy)
+    setValue(distance,radius)
+    setValue(azimuth,T.MathUtils.radToDeg(Math.atan2(dy,dx)),'°')
+    $('pitch').textContent = pretty.format(T.MathUtils.radToDeg(Math.atan2(target.z-eye.z,radius)))+'°'
+    $('eye-position').textContent = coordinates(eye)
+    $('look-position').textContent = coordinates(target)
   }
   height.oninput = () => {
     pause()
@@ -80,13 +88,14 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin) {
     controls.update()
   }
   fov.oninput = () => { pause(); resize() }
-  distance.oninput = () => {
+  function orbit(az,radius) {
     pause()
-    const az = Math.atan2(eye.y-target.y,eye.x-target.x)
-    eye.x = target.x + Math.cos(az)*distance.value
-    eye.y = target.y + Math.sin(az)*distance.value
+    eye.x = target.x + Math.cos(az)*radius
+    eye.y = target.y + Math.sin(az)*radius
     controls.update()
   }
+  distance.oninput = () => orbit(Math.atan2(eye.y-target.y,eye.x-target.x),+distance.value)
+  azimuth.oninput = () => orbit(T.MathUtils.degToRad(+azimuth.value),Math.hypot(eye.x-target.x,eye.y-target.y))
   $('save-view').onclick = () => {
     pause()
     saved = {eye:eye.toArray(),target:target.toArray(),fov:+fov.value,floor:floor.visible}
@@ -132,7 +141,7 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin) {
     reset() { pause(); fov.value = initialFov },
     dispose() {
       controls.removeEventListener('start',pause)
-      height.oninput = distance.oninput = fov.oninput = null
+      height.oninput = azimuth.oninput = distance.oninput = fov.oninput = null
       $('save-view').onclick = $('load-view').onclick = $('copy-view').onclick = null
     }
   }

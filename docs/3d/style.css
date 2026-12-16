@@ -41,6 +41,15 @@ nav button:hover,nav button[aria-current=true],#status { color:#a53811 }
 #language{font:inherit;border:1px solid #c6c3bc;border-radius:7px;padding:6px;color:inherit;background:transparent}
 @media(max-width:440px){header{flex-wrap:wrap;gap:6px}strong{font-size:17px}}
 #stage canvas.framed { position:absolute; inset:0; margin:auto }
+#camera-info { display:none; position:absolute; background:#fffffff0; color:#252622;
+  border-radius:8px; padding:7px 10px; font:13px system-ui,sans-serif; pointer-events:none }
+canvas.framed:not([hidden]) + #camera-info { display:block }
+#camera-info summary { cursor:pointer; pointer-events:auto; font-weight:600 }
+#camera-values { white-space:pre-line; font:12px/1.5 monospace; margin-top:4px }
+@media(max-width:520px) {
+  #camera-info { padding:4px 6px; font-size:12px }
+  #camera-values { font-size:10px }
+}
 #camera { border-top:1px solid #cfcdc5; padding:14px 0; font-size:14px }
 #sliders { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px }
 #pose { display:flex; flex-wrap:wrap; gap:6px 24px; margin-top:12px }

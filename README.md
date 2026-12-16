@@ -54,6 +54,8 @@ Open the [interactive landscape Kite](http://127.0.0.1:8310/3d/#kite-reflexo-hor
 Adjust the height above the floor, horizontal field of view and horizontal distance to the target.
 Left-drag to orbit or adjust **Azimuth** (the angle from +X to the camera around the target).
 Positive pitch means the camera looks up. The panel shows both eye and target coordinates.
+**Camera settings** in the upper left of the image updates as you move, including in full screen.
+Click the heading to hide or show the values before taking a screenshot.
 Right-drag to move the target. **Save angle** stores one view in this browser.
 Use **Recall angle** to compare views and **Copy Sunflow command** to render the current view
 from the project root after `cargo build --release`. The 16:9 preview approximates lighting, texture and reflection.

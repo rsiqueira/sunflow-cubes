@@ -4,6 +4,7 @@ import {locale,text} from './language.js'
 const floorZ = -5.95
 const $ = id => document.getElementById(id)
 const pretty = new Intl.NumberFormat(locale,{maximumFractionDigits:2})
+const precise = new Intl.NumberFormat(locale,{maximumFractionDigits:5,useGrouping:false})
 const number = n => String(+n.toFixed(5))
 const vector = v => v.toArray().map(number).join(' ')
 
@@ -45,6 +46,8 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin) {
   const key = 'sunflow-light.kite-reflexo-horizontal.angle'
   const height = $('height'), fov = $('fov'), distance = $('distance')
   const azimuth = $('azimuth')
+  const info = $('camera-info'), values = $('camera-values')
+  const xyz = v => v.toArray().map(n => precise.format(n)).join('  ')
   const coordinates = v => v.toArray().map(n => pretty.format(n)).join(' · ')
   const status = $('status'), command = $('command')
   const eye = camera.position, target = controls.target
@@ -81,6 +84,13 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin) {
     $('pitch').textContent = pretty.format(T.MathUtils.radToDeg(Math.atan2(target.z-eye.z,radius)))+'°'
     $('eye-position').textContent = coordinates(eye)
     $('look-position').textContent = coordinates(target)
+    values.textContent = [
+      text('Height','Altura')+' '+pretty.format(eye.z-floorZ)+' · '+text('Distance','Distância')+' '+pretty.format(radius),
+      'FOV '+fov.value+'° · '+text('Floor','Piso')+' '+(floor.visible ? precise.format(floorZ) : text('off','desligado')),
+      text('Azimuth','Giro')+' '+azimuth.getAttribute('aria-valuetext')+' · '+text('Pitch','Inclinação')+' '+$('pitch').textContent,
+      text('Eye','Câmera')+'  '+xyz(eye),
+      text('Target','Alvo')+'  '+xyz(target)
+    ].join('\n')
   }
   height.oninput = () => {
     pause()
@@ -137,6 +147,10 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin) {
   controls.addEventListener('start',pause)
   return {
     update,
+    place(x,y) {
+      info.style.left = (x+8)+'px'
+      info.style.top = (y+8)+'px'
+    },
     get fov() { return +fov.value },
     reset() { pause(); fov.value = initialFov },
     dispose() {

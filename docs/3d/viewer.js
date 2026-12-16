@@ -93,6 +93,7 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
     if (framed) {
       canvas.style.width = width+'px'
       canvas.style.height = height+'px'
+      panel.place((w-width)/2,(h-height)/2)
     }
     renderer.setSize(width,height,false)
     camera.aspect = width/height

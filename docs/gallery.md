@@ -86,12 +86,12 @@ target/release/sunflow-light render exemplos/novos/intervalo-branco.es --eye 8.1
 
 **Interval in white · Night preview** · [Source](../exemplos/novos/intervalo-visitantes.es)
 
-This 560 × 644 preview keeps the camera at eye level and darkens the sky. The lower sample count makes shadows grainier.
+This 560 × 644 preview uses the same camera as [Looking up](#intervalo-perspectiva). Each cube is 3 m wide, with 3 m gaps. The sculpture spans 33 m along each axis and the person on the right stands about 1.76 m tall. The lower sample count makes shadows grainier.
 
 <img src="img/intervalo-noturno.png" width="560" alt="A lone silhouette on the right looks up at the white cubes suspended above the pale floor">
 
 ```sh
-target/release/sunflow-light render exemplos/novos/intervalo-visitantes.es --eye 9.7 -14.5 -4.64 --up 0 0 1 --look 0.5 0.5 0.85 --fov 70 \
+target/release/sunflow-light render exemplos/novos/intervalo-visitantes.es --eye 8.1 -9.5 -5.64 --up 0 0 1 --look 0 0 2 --fov 78 \
   --bg '#010101' --bg-bottom '#6d6d6d' --sun -62 38 --sun-size 13 --sun-power 3.3 \
   --zenith '#ffffff' --horizon '#ffffff' --ground '#222222' --sun-color '#ffffff' \
   --exposure .28 --texture .09 32 --bounces 1 \

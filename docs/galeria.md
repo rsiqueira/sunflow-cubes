@@ -87,12 +87,12 @@ target/release/sunflow-light render exemplos/novos/intervalo-branco.es --eye 8.1
 
 **Intervalo em branco · Prévia noturna** · [Cena](../exemplos/novos/intervalo-visitantes.es)
 
-Esta prévia de 560 × 644 mantém a câmera na altura dos olhos e escurece o céu. As sombras ficam mais granuladas com a amostragem reduzida.
+Esta prévia de 560 × 644 usa a mesma câmera de [De baixo para cima](#intervalo-perspectiva). Cada cubo e cada vão medem 3 m de lado. A escultura mede 33 m por eixo e a pessoa à direita tem cerca de 1,76 m de altura. As sombras ficam mais granuladas com a amostragem reduzida.
 
 <img src="img/intervalo-noturno.png" width="560" alt="Uma silhueta à direita observa os cubos brancos suspensos sobre o piso claro">
 
 ```sh
-target/release/sunflow-light render exemplos/novos/intervalo-visitantes.es --eye 9.7 -14.5 -4.64 --up 0 0 1 --look 0.5 0.5 0.85 --fov 70 \
+target/release/sunflow-light render exemplos/novos/intervalo-visitantes.es --eye 8.1 -9.5 -5.64 --up 0 0 1 --look 0 0 2 --fov 78 \
   --bg '#010101' --bg-bottom '#6d6d6d' --sun -62 38 --sun-size 13 --sun-power 3.3 \
   --zenith '#ffffff' --horizon '#ffffff' --ground '#222222' --sun-color '#ffffff' \
   --exposure .28 --texture .09 32 --bounces 1 \

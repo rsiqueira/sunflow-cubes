@@ -5,9 +5,9 @@ rule Lattice {
   6 * { x 2 } 6 * { y 2 } 6 * { z 2 } box
 }
 
-{ z -6.75 s 240 240 1 color #cecece } box
+{ z -7.195 s 240 240 1 color #cecece } box
 
-{ color #050505 x 8.4 y -3.8 z -5.68 rz 70 s 1.14 } Standing
+{ color #050505 x 5.85 y -4.35 z -6.395 rz 70 s 0.60 } Standing
 
 rule Standing { Body Legs Arms }
 rule Body {

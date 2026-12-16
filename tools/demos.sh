@@ -93,10 +93,15 @@ roda charcoal render exemplos/novos/charcoal.sc --texture charcoal --sun 137 46 
   --zenith '#949494' --horizon '#555555' --ground '#303030' \
   --exposure .54 --bounces 1 --light-samples 4 --aa 3
 
-roda kite-angulo kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
-  --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 \
-  --eye -5.9336217 20.4360084 -2.97 --look 15.550964 10.914319 6.3 --up 0 0 1 --fov 104 \
-  --floor -5.95 --texture charcoal --linear --bg '#f9f9f9' --size 768x432 --aa 3 --ao .5
+kite_angulo() {
+  name=$1; shift
+  roda "$name" kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
+    --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 \
+    --eye -5.9336217 20.4360084 -2.97 --look 15.550964 10.914319 6.3 --up 0 0 1 --fov 104 \
+    --floor -5.95 --texture charcoal --linear --bg '#f9f9f9' "$@"
+}
+kite_angulo kite-angulo --size 768x432 --aa 3 --ao .5
+kite_angulo kite-angulo-4k --size 3840x2160 --aa 5 --ao 1
 
 roda kite-interior kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
   --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 \

@@ -30,6 +30,20 @@ target/release/sunflow-light render "exemplos/Master Cube chaos-40.es" --size 19
   --up .17213 -.390217 -.90449 --fov 55.1814 -o renders/demos/caos-40.png
 ```
 
+## intervalo
+
+**Intervalo** · [Cena](../exemplos/novos/intervalo.es)
+
+Cada fileira tem 16 cubos e 15 vãos da largura de um cubo. O padrão se repete nos três eixos, formando uma escultura de 4.096 cubos.
+
+<img src="img/intervalo.jpg" width="480" alt="Cubos dourados suspensos em fileiras regulares contra um fundo azul-escuro">
+
+```sh
+target/release/sunflow-light render exemplos/novos/intervalo.es --eye 62 -116 46 --up 0 0 1 --look 0 0 0 --fov 23 \
+  --bg '#31465b' --bg-bottom '#09121f' --sun -50 48 --sun-size 9 --exposure .44 \
+  --light-samples 6 --bounces 1 --size 1600x1600 --aa 3 -o renders/demos/intervalo.png
+```
+
 ## menger-tunel
 
 **Menger por dentro** · [Código-fonte](../exemplos/novos/menger.es)

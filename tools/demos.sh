@@ -16,6 +16,10 @@ roda() {
 }
 ALVOS="$*"
 
+roda intervalo render exemplos/novos/intervalo.es --eye 62 -116 46 --up 0 0 1 --look 0 0 0 --fov 23 \
+  --bg '#31465b' --bg-bottom '#09121f' --sun -50 48 --sun-size 9 --exposure .44 \
+  --light-samples 6 --bounces 1 --size 1600x1600 --aa 3
+
 # cidade de cubos com prédios de vidro, sol baixo e desfoque de maquete
 roda cidade render exemplos/novos/cidade.es --az -40 --el 24 --zoom 1.8 \
   --sun 120 30 --material "#d4ecff=glass" --dof 2 --bounces 1 --light-samples 8

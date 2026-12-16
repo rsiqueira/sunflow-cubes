@@ -29,6 +29,20 @@ target/release/sunflow-light render "exemplos/Master Cube chaos-40.es" --size 19
   --up .17213 -.390217 -.90449 --fov 55.1814 -o renders/demos/caos-40.png
 ```
 
+## intervalo
+
+**Interval** · [Source](../exemplos/novos/intervalo.es)
+
+Each row has 16 cubes and 15 gaps, each one cube wide. Repeating the pattern along all three axes gives the sculpture 4,096 cubes.
+
+<img src="img/intervalo.jpg" width="480" alt="Golden cubes suspended in evenly spaced rows against a dark blue background">
+
+```sh
+target/release/sunflow-light render exemplos/novos/intervalo.es --eye 62 -116 46 --up 0 0 1 --look 0 0 0 --fov 23 \
+  --bg '#31465b' --bg-bottom '#09121f' --sun -50 48 --sun-size 9 --exposure .44 \
+  --light-samples 6 --bounces 1 --size 1600x1600 --aa 3 -o renders/demos/intervalo.png
+```
+
 ## menger-tunel
 
 **Inside the Menger sponge** · [Source](../exemplos/novos/menger.es)

@@ -256,3 +256,18 @@ target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .99 --
   --eye -13.076 29.544 29.691 --look 12.076 9.664 5.771 --up .41756 -.43293 .79889 \
   --fov 48 --floor -9 --linear --bg '#f9f9f9' --size 1280x1920 --aa 6 --ao .75 -o renders/demos/kite-reflexo.png
 ```
+
+## kite-reflexo-horizontal
+
+**Reflexo · Vista horizontal** · [Código-fonte](../src/kite.rs)
+
+A câmera fica logo acima do piso e aponta para cima. Esta prévia em 16:9 mantém os 13.200 cubos da vista vertical.
+
+<img src="3d/data/kite-reflexo-horizontal.png" width="768" alt="Fitas de cubos pretos e brancos saem de um bloco à direita, com reflexo suave no piso.">
+
+```sh
+target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .99 --white .46 \
+  --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 \
+  --eye -10 22 -5.35 --look 16 12 2.8 --up 0 0 1 --fov 104 \
+  --floor -5.95 --linear --bg '#f9f9f9' --size 768x432 --aa 3 --ao .5 -o renders/demos/kite-reflexo-horizontal.png
+```

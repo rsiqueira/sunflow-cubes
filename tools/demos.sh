@@ -83,6 +83,11 @@ roda kite-reflexo kite --grid 10 --length 132 --seed 70 --cube .99 --white .46 \
   --eye -13.076 29.544 29.691 --look 12.076 9.664 5.771 --up .41756 -.43293 .79889 \
   --fov 48 --floor -9 --linear --bg '#f9f9f9' --size 1280x1920 --aa 6 --ao .75
 
+roda kite-reflexo-horizontal kite --grid 10 --length 132 --seed 70 --cube .99 --white .46 \
+  --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 \
+  --eye -10 22 -5.35 --look 16 12 2.8 --up 0 0 1 --fov 104 \
+  --floor -5.95 --linear --bg '#f9f9f9' --size 768x432 --aa 3 --ao .5
+
 roda porcelana render exemplos/novos/porcelana.es --eye 1 -8.6 3.6 --look .5 .5 .8 --up 0 0 1 \
   --fov 41 --sun 125 35 --sun-size 7 --light-samples 8 --bounces 1 --size 1280x720 \
   --material '#405467=shiny:0.7' --material '#ed925c=shiny:0.35' \

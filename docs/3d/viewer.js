@@ -49,7 +49,7 @@ export function decode(buffer, floorIndex) {
 }
 
 // The Sunflow azimuth is relative to the camera, in the horizontal plane.
-function studioLight(scene,interval,bounds,ambient,reflection) {
+function studioLight(scene,interval,bounds,ambient) {
   function cast() {
     for (const obj of scene.children) {
       if (obj.name !== 'boxes' && obj.name !== 'spheres') continue
@@ -76,12 +76,24 @@ function studioLight(scene,interval,bounds,ambient,reflection) {
   up.shadow.radius = 13
   up.shadow.normalBias = .025
   scene.add(fill,bounce,up,up.target)
-  if (!reflection) {
-    const bg = new T.DataTexture(new Uint8Array([188,188,188,255,130,130,130,255]),1,2)
-    bg.colorSpace = T.SRGBColorSpace
-    bg.minFilter = bg.magFilter = T.LinearFilter
+  const pixels = new Uint8Array(8)
+  const bg = new T.DataTexture(pixels,1,2)
+  bg.colorSpace = T.SRGBColorSpace
+  bg.minFilter = bg.magFilter = T.LinearFilter
+  // Interpolate between texel centers across the full frame, like Rust's backdrop.
+  bg.offset.y = .25
+  bg.repeat.y = .5
+  scene.background = bg
+  let lastTop, lastBottom
+  function backdrop([top,bottom]) {
+    if (top===lastTop && bottom===lastBottom) return
+    lastTop = top
+    lastBottom = bottom
+    for (const [i,color] of [bottom,top].entries()) {
+      const rgb = parseInt(color.slice(1),16)
+      pixels.set([rgb>>16,(rgb>>8)&255,rgb&255,255],4*i)
+    }
     bg.needsUpdate = true
-    scene.background = bg
   }
 
   function fit(next) {
@@ -98,6 +110,7 @@ function studioLight(scene,interval,bounds,ambient,reflection) {
   return {
     fit,
     update(eye,target,style) {
+      backdrop(style.sky)
       const lights = style.lights()
       const angle = Math.atan2(eye.y-target.y,eye.x-target.x)
       function set(light,spec) {
@@ -180,8 +193,6 @@ export async function openScene(canvas,id,floorIndex,signal) {
   controls.update()
   controls.saveState()
 
-  renderer.setClearColor(id === 'binary-kite' ? 0xd5d5d5 : id === 'kite-ss' ? 0xaaaaaa :
-    id.startsWith('kite-reflexo') ? 0xf2f2f2 : id.startsWith('kite-') ? 0xc4cad0 : 0xe9e7e1)
   let key
   if (reflection) {
     key = new T.DirectionalLight(0xffffff,2.35)
@@ -190,7 +201,7 @@ export async function openScene(canvas,id,floorIndex,signal) {
   }
   const ambient = new T.AmbientLight(0xffffff,interval ? .69 : 1.12)
   scene.add(camera,ambient)
-  const studio = studioLight(scene,interval,bounds,ambient,reflection)
+  const studio = studioLight(scene,interval,bounds,ambient)
   studio.enable(!reflection)
   if (baked) {
     floor.userData.floorZ = floorZ

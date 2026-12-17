@@ -202,20 +202,19 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
         'exemplos/novos/'+(original ? 'intervalo-branco' : 'intervalo-sem-piso')+'.es'
       const floorArg = (editor.edited ? ' --interval-floor '+(original ? 'on' : 'off') : '')+(original ? '' : floorArgs())
       return 'target/release/sunflow-light render '+source+floorArg+' '+view+
-        " --bg '#828282' --bg-bottom '#bcbcbc'"+style.lightArgs(original)+style.materialArgs+
+        style.backgroundArgs+style.lightArgs(original)+style.materialArgs+
         size+' -o renders/intervalo-angle.png'
     } else if (id!=='kite-reflexo-horizontal') {
       const source = id==='stonehenge' ? (editor.edited ? 'stonehenge-editado.es' : 'docs/3d/data/stonehenge.es')
         : 'docs/3d/data/'+id+'.cub'+(floorIndex>=0 ? ' --cub-floor-index '+floorIndex : '')
-      const light = style.sunlight ? " --bg '#828282' --bg-bottom '#bcbcbc'"+style.lightArgs(false)
-        : " --studio --bg '#f2f2f2' --ao .75"
+      const light = style.backgroundArgs+(style.sunlight ? style.lightArgs(false) : ' --studio --ao .75')
       return 'target/release/sunflow-light render '+source+' '+view+light+style.materialArgs+floorArgs()+
         size+' -o renders/'+id+'-angle.png'
     } else {
       const floorArg = floorArgs()
       return 'target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 '+
         '--end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155'+style.materialArgs+
-        ' '+view+floorArg+(style.sunlight ? style.lightArgs(floor.visible)+" --bg '#f9f9f9'" : " --studio --bg '#f2f2f2'")+size+
+        ' '+view+floorArg+(style.sunlight ? style.lightArgs(floor.visible) : ' --studio')+style.backgroundArgs+size+
         ' --ao .5 -o renders/kite-angle.png'
     }
   }

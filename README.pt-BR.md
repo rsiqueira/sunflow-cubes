@@ -115,9 +115,14 @@ usam as cores originais da escultura como seletores de material. Se mudar as cor
 ajuste os seletores `--material` no comando. A prévia é aproximada.
 No modo de luz solar, ajuste a direção relativa à câmera e a elevação
 do sol. **Guardar ângulo** também guarda essas opções, o material e a proporção.
-O comando copiado usa a resolução selecionada para o PNG. Com luz solar, **Amostras de luz**
-começa em 16. Escolha **64 · Menos ruído** para suavizar as sombras e a luz indireta.
-As amostras extras aumentam o tempo de renderização. A escolha fica salva com a cena.
+Com luz solar, **Qualidade do render PNG** começa em 16 amostras de luz. Escolha **64 amostras · Menos ruído**
+para suavizar sombras e luz indireta. Isso leva mais tempo e afeta apenas o PNG e o comando copiado.
+Use **Qualidade da prévia** para ajustar o detalhe durante a navegação.
+
+Em **Céu**, experimente Névoa, Grafite ou Noite. Escolha uma cor sólida ou defina as cores do topo
+e da base de um degradê vertical. O fundo muda na prévia, no PNG e no comando copiado
+(`--bg` e, opcionalmente, `--bg-bottom`). As luzes continuam iguais. O espelho pode refletir
+a nova cor. **Padrão da cena** restaura o fundo original. As cenas salvas incluem os dois ajustes.
 
 **Mesmas luzes da prévia** é o padrão com luz solar. A prévia, o PNG e o comando copiado
 compartilham quatro luzes direcionais e uma ambiente. Ajuste cada cor separadamente.

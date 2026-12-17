@@ -115,9 +115,14 @@ use the original sculpture colors as material selectors. If you change the color
 update the `--material` selectors in the command. The preview is approximate.
 In sunlight mode, adjust the sun azimuth relative to the camera
 and its elevation. **Save angle** also stores those settings, material and aspect ratio.
-The copied command uses the selected PNG resolution. With sunlight, **Light samples**
-defaults to 16. Choose **64 · Lower noise** for smoother shadows and indirect light.
-The extra samples increase render time. This setting is saved with the scene.
+With sunlight, **PNG render quality** defaults to 16 light samples. Choose **64 samples · Lower noise**
+for smoother shadows and indirect light. This takes longer and affects only the PNG and copied command.
+Use **Preview quality** for interactive detail.
+
+Under **Sky**, try Mist, Graphite or Night. Choose a solid color or set the top and bottom
+of a vertical gradient. The background updates in the preview, PNG and copied command
+(`--bg` and optionally `--bg-bottom`). Light settings stay the same. The mirror can reflect
+the new color. **Scene default** restores the original background. Saved scenes include both settings.
 
 **Match preview lights** is the sunlight default. The preview, PNG and copied command
 share four directional lights and ambient light. Set each color independently. The sun

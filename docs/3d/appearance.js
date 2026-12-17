@@ -7,6 +7,23 @@ export function appearance(id,aspect,refresh) {
   const reflection = id.startsWith('kite-reflexo')
   const ratio = $('ratio'), finish = $('finish'), lighting = $('lighting')
   const az = $('sun-az'), el = $('sun-el')
+  const sky = $('sky'), top = $('sky-top'), bottom = $('sky-bottom')
+  const skies = {
+    mist:['#c2c2c2','#fafafa'], graphite:['#282828','#929292'], night:['#000000','#646464']
+  }
+  function syncSky() {
+    if (sky.value==='default') {
+      const white = lighting.value==='studio' ? '#f2f2f2' : id==='kite-reflexo-horizontal' ? '#f9f9f9' : null
+      top.value = white ?? '#828282'
+      bottom.value = white ?? '#bcbcbc'
+    } else if (skies[sky.value]) {
+      [top.value,bottom.value] = skies[sky.value]
+    }
+    const solid = sky.value==='solid' || (sky.value==='default' && top.value===bottom.value)
+    bottom.parentElement.hidden = $('sky-top-label').hidden = solid
+    $('sky-color-label').hidden = !solid
+    $('sky-preview').style.background = solid ? top.value : 'linear-gradient('+top.value+','+bottom.value+')'
+  }
   const samples = $('samples'), tone = $('tone')
   const surface = $('surface'), width = $('floor-width'), depth = $('floor-depth')
   const colors = Array.from(document.querySelectorAll('#colors input'))
@@ -15,13 +32,14 @@ export function appearance(id,aspect,refresh) {
     return diff(next)<diff(best) ? next : best
   })
   const defaults = {
+    sky:'default','sky-top':'#828282','sky-bottom':'#bcbcbc',
     surface:reflection?'mirror':henge?'sandstone':'matte',
     'floor-width':interval?240:360,'floor-depth':interval?240:238,
     tone:'shared',samples:'16',ratio:closest.value,finish:henge?'grit':'concrete',
     lighting:reflection?'studio':'sun','sun-az':henge?-54:-66,'sun-el':henge?30:50
   }
   for (const color of colors) defaults[color.id] = '#ffffff'
-  const inputs = [ratio,finish,lighting,az,el,samples,tone,surface,width,depth,...colors]
+  const inputs = [sky,top,bottom,ratio,finish,lighting,az,el,samples,tone,surface,width,depth,...colors]
   $('floor-config').hidden = false
   $('floor-config').onclick = () => {
     const panel = $('floor-panel')
@@ -61,6 +79,7 @@ export function appearance(id,aspect,refresh) {
   })
   $('ratio-options').replaceChildren(...formats)
   function sync() {
+    syncSky()
     formats.forEach((button,i)=>button.ariaPressed = String(i===ratio.selectedIndex))
     $('colors').hidden = !shared()
     const mirror = surface.value==='mirror'
@@ -89,6 +108,7 @@ export function appearance(id,aspect,refresh) {
   }
   restore()
   for (const input of inputs) input.oninput = () => {
+    if (input===top || input===bottom) sky.value = bottom.parentElement.hidden ? 'solid' : 'gradient'
     if (input===az || input===el) lighting.value='sun'
     if ((input===lighting || input===az || input===el) && lighting.value==='sun' && surface.value==='mirror') surface.value='sandstone'
     if (input===surface && surface.value==='mirror') lighting.value='studio'
@@ -97,6 +117,11 @@ export function appearance(id,aspect,refresh) {
   }
   return {
     lights,
+    get sky() { return [top.value, sky.value==='solid' ? top.value : bottom.value] },
+    get backgroundArgs() {
+      const [a,b] = this.sky
+      return " --bg '"+a+"'" + (a===b ? '' : " --bg-bottom '"+b+"'")
+    },
     get floor() { return {material:surface.value,width:+width.value,depth:+depth.value} },
     get aspect() { const [x,y] = ratio.value.split('x'); return x/y },
     get size() { return ratio.value },

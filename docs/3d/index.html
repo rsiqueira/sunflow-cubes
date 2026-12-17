@@ -46,10 +46,10 @@
           <option value="contrast" data-pt="Contraste · como na prévia">Contrast · like preview</option>
         </select>
       </label>
-      <label id="light-quality"><span data-pt="Amostras de luz">Light samples</span>
+      <label id="light-quality"><span data-pt="Qualidade do render PNG">PNG render quality</span>
         <select id="samples">
-          <option value="16" data-pt="16 · Padrão">16 · Standard</option>
-          <option value="64" data-pt="64 · Menos ruído">64 · Lower noise</option>
+          <option value="16" data-pt="16 amostras · Padrão">16 samples · Standard</option>
+          <option value="64" data-pt="64 amostras · Menos ruído">64 samples · Lower noise</option>
         </select>
       </label>
       <button id="render-start" data-pt="Renderizar PNG">Render PNG</button>
@@ -102,6 +102,24 @@
         </label>
         <small id="mirror-note" data-pt="O piso refletor é infinito. Escolha outro material para ajustar as dimensões.">The reflective floor is infinite. Choose another material to set dimensions.</small>
       </div>
+      <details id="sky-panel">
+        <summary><span data-pt="Céu">Sky</span> <span id="sky-preview" aria-hidden="true"></span></summary>
+        <div>
+          <label><b data-pt="Fundo">Background</b>
+            <select id="sky">
+              <option value="default" data-pt="Padrão da cena">Scene default</option>
+              <option value="mist" data-pt="Névoa">Mist</option>
+              <option value="graphite" data-pt="Grafite">Graphite</option>
+              <option value="night" data-pt="Noite">Night</option>
+              <option value="solid" data-pt="Cor sólida">Solid color</option>
+              <option value="gradient" data-pt="Degradê">Gradient</option>
+            </select>
+          </label>
+          <label><input id="sky-top" type="color"><b id="sky-top-label" data-pt="Topo">Top</b><b id="sky-color-label" data-pt="Cor">Color</b></label>
+          <label><input id="sky-bottom" type="color"><b data-pt="Base">Bottom</b></label>
+          <small data-pt="O fundo muda na prévia e no PNG. As luzes continuam iguais.">Changes the background in the preview and PNG. Lighting stays the same.</small>
+        </div>
+      </details>
       <details id="colors" hidden>
         <summary data-pt="Cores das luzes">Light colors</summary>
         <div>

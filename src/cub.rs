@@ -4,7 +4,7 @@ use scene::{Prim, Shape};
 
 const HEADER: usize = 48;
 const STRIDE: usize = 52;
-pub const LIMIT: usize = HEADER + 50_001 * STRIDE;
+pub const LIMIT: usize = HEADER + 110_000 * STRIDE;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub fn read(path: &Path) -> Result<Vec<u8>, String> {
@@ -36,6 +36,7 @@ pub fn load(data: &[u8], args: &Args, w: u32, h: u32) -> Result<(Scene, Camera),
     apply_camera_overrides(args, &mut cam)?;
     let skip = args.get("--cub-floor-index").map(|v| v.parse::<usize>().map_err(|_| invalid)).transpose()?;
     let mut scene = Scene::default();
+    let mut palette = std::collections::HashMap::new();
     for (index, i) in (HEADER..data.len()).step_by(STRIDE).enumerate() {
         if Some(index) == skip { continue }
         let mut m = math::M4::IDENTITY;
@@ -51,10 +52,12 @@ pub fn load(data: &[u8], args: &Args, w: u32, h: u32) -> Result<(Scene, Camera),
             1 => Shape::Sphere { c: m.col(3), r: m.col(0).len() },
             _ => return Err(invalid.into()),
         };
-        let rgb = |j: usize| srgb_to_linear(data[i+j] as f64 / 255.);
-        let color = v3(rgb(48),rgb(49),rgb(50));
-        let mat = scene.materials.len();
-        scene.materials.push(Material::Diffuse { color });
+        let mat = *palette.entry(&data[i+48..i+51]).or_insert_with(|| {
+            let rgb = |j: usize| srgb_to_linear(data[i+j] as f64 / 255.);
+            let color = v3(rgb(48),rgb(49),rgb(50));
+            scene.materials.push(Material::Diffuse { color });
+            scene.materials.len()-1
+        });
         scene.prims.push(Prim { shape, mat });
     }
     if scene.prims.is_empty() { return Err(invalid.into()); }

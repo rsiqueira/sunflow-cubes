@@ -24,6 +24,8 @@ export function appearance(id,aspect,refresh) {
     $('sky-color-label').hidden = !solid
     $('sky-preview').style.background = solid ? top.value : 'linear-gradient('+top.value+','+bottom.value+')'
   }
+  const fog = $('fog'), fogTint = $('fog-tint')
+  $('clear-fog').onclick = () => { fog.value = 0; fog.oninput() }
   const samples = $('samples'), tone = $('tone')
   const surface = $('surface'), width = $('floor-width'), depth = $('floor-depth')
   const colors = Array.from(document.querySelectorAll('#colors input'))
@@ -32,14 +34,14 @@ export function appearance(id,aspect,refresh) {
     return diff(next)<diff(best) ? next : best
   })
   const defaults = {
-    sky:'default','sky-top':'#828282','sky-bottom':'#bcbcbc',
+    fog:'0','fog-tint':'#eeeeee',sky:'default','sky-top':'#828282','sky-bottom':'#bcbcbc',
     surface:reflection?'mirror':henge?'sandstone':'matte',
     'floor-width':interval?240:360,'floor-depth':interval?240:238,
     tone:'shared',samples:'16',ratio:closest.value,finish:henge?'grit':'concrete',
     lighting:reflection?'studio':'sun','sun-az':henge?-54:-66,'sun-el':henge?30:50
   }
   for (const color of colors) defaults[color.id] = '#ffffff'
-  const inputs = [sky,top,bottom,ratio,finish,lighting,az,el,samples,tone,surface,width,depth,...colors]
+  const inputs = [fog,fogTint,sky,top,bottom,ratio,finish,lighting,az,el,samples,tone,surface,width,depth,...colors]
   $('floor-config').hidden = false
   $('floor-config').onclick = () => {
     const panel = $('floor-panel')
@@ -80,6 +82,7 @@ export function appearance(id,aspect,refresh) {
   $('ratio-options').replaceChildren(...formats)
   function sync() {
     syncSky()
+    fog.nextElementSibling.textContent = fog.value+'%'
     formats.forEach((button,i)=>button.ariaPressed = String(i===ratio.selectedIndex))
     $('colors').hidden = !shared()
     const mirror = surface.value==='mirror'
@@ -117,10 +120,13 @@ export function appearance(id,aspect,refresh) {
   }
   return {
     lights,
+    get fog() { return {color:fogTint.value,density:(+fog.value)**2/40000} },
     get sky() { return [top.value, sky.value==='solid' ? top.value : bottom.value] },
     get backgroundArgs() {
       const [a,b] = this.sky
-      return " --bg '"+a+"'" + (a===b ? '' : " --bg-bottom '"+b+"'")
+      const {density,color} = this.fog
+      const atmosphere = density ? " --fog "+density+" '"+color+"'" : ''
+      return atmosphere+" --bg '"+a+"'" + (a===b ? '' : " --bg-bottom '"+b+"'")
     },
     get floor() { return {material:surface.value,width:+width.value,depth:+depth.value} },
     get aspect() { const [x,y] = ratio.value.split('x'); return x/y },
@@ -164,7 +170,7 @@ export function appearance(id,aspect,refresh) {
     save() { return Object.fromEntries(inputs.map(input=>[input.id,input.value])) },
     restore,
     dispose() {
-      $('floor-config').onclick = $('reset-colors').onclick = null
+      $('clear-fog').onclick = $('floor-config').onclick = $('reset-colors').onclick = null
       $('floor-panel').hidden = $('floor-config').hidden = true
       $('floor-config').setAttribute('aria-expanded','false')
       $('ratio-options').replaceChildren()

@@ -77,6 +77,7 @@
         <input id="detail" type="range" min="0" max="4" step="1" value="2">
       </div>
       <button id="spin" aria-pressed="false" data-pt="Giro automático">Auto-rotate</button>
+      <button id="vr" hidden data-pt="Entrar em RV">Enter VR</button>
       <button id="wire" aria-pressed="false">Wireframe</button>
       <button id="floor" aria-pressed="true" data-pt="Piso">Floor</button>
       <button id="floor-config" aria-controls="floor-panel" aria-expanded="false" hidden data-pt="Configurar piso">Floor settings</button>
@@ -118,6 +119,17 @@
           <label><input id="sky-top" type="color"><b id="sky-top-label" data-pt="Topo">Top</b><b id="sky-color-label" data-pt="Cor">Color</b></label>
           <label><input id="sky-bottom" type="color"><b data-pt="Base">Bottom</b></label>
           <small data-pt="O fundo muda na prévia e no PNG. As luzes continuam iguais.">Changes the background in the preview and PNG. Lighting stays the same.</small>
+        </div>
+      </details>
+      <details id="atmosphere">
+        <summary data-pt="Atmosfera · Névoa">Atmosphere · Fog</summary>
+        <div>
+          <label><b data-pt="Densidade">Density</b>
+            <input id="fog" type="range" min="0" max="100" step="1" value="0">
+            <output for="fog"></output>
+          </label>
+          <label><input type="color" id="fog-tint" value="#eeeeee"><b data-pt="Cor da névoa">Fog color</b></label>
+          <button id="clear-fog" data-pt="Remover névoa">Clear fog</button>
         </div>
       </details>
       <details id="colors" hidden>

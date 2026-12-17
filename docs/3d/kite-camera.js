@@ -206,7 +206,7 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
         style.backgroundArgs+style.lightArgs(original)+style.materialArgs+
         size+' -o renders/intervalo-angle.png'
     } else if (id!=='kite-reflexo-horizontal') {
-      const source = id==='stonehenge' ? (editor.edited ? 'stonehenge-editado.es' : 'docs/3d/data/stonehenge.es')
+      const source = editor ? editor.commandSource
         : 'docs/3d/data/'+id+'.cub'+(floorIndex>=0 ? ' --cub-floor-index '+floorIndex : '')
       const light = style.backgroundArgs+(style.sunlight ? style.lightArgs(false) : ' --studio --ao .75')
       return 'target/release/sunflow-light render '+source+' '+view+light+style.materialArgs+floorArgs()+
@@ -232,7 +232,7 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
     try {
       await navigator.clipboard.writeText(value)
       if (command.hidden || command.textContent!==value) return
-      const file = id==='stonehenge' ? 'stonehenge-editado.es' : 'intervalo-editado.es'
+      const file = editor?.filename
       status.textContent = editor?.edited ? text('Command copied. Download '+file+' to the project root.','Comando copiado. Baixe '+file+' na raiz do projeto.') : text('Render command copied.','Comando de renderização copiado.')
     } catch {
       if (command.hidden || command.textContent!==value) return

@@ -487,6 +487,7 @@ pub struct RenderOpts {
     /// Com sol: o fundo vem de --bg (senão, o céu aparece atrás).
     pub light_bg: bool,
     pub studio: bool,
+    pub fog: Option<(f64, V3)>,
 }
 
 pub(crate) struct Ctx<'a> {
@@ -692,7 +693,10 @@ impl<'a> Ctx<'a> {
     }
 
     fn shade(&self, o: V3, d: V3, rng: &mut Rng, depth: u32) -> V3 {
-        let hit = self.accel.closest(o, d);
+        self.shade_hit(o, d, rng, depth, self.accel.closest(o, d))
+    }
+
+    fn shade_hit(&self, o: V3, d: V3, rng: &mut Rng, depth: u32, hit: Option<Hit>) -> V3 {
         if depth == 0 && d.z < -1e-8 {
             if let Some(z) = self.opts.floor {
                 let t = (z - o.z) / d.z;
@@ -789,7 +793,11 @@ impl<'a> Ctx<'a> {
 
     /// Iluminação com sol, céu e luz rebatida (caminho de luz com amostragem do sol em cada ponto).
     fn radiance(&self, l: &Light, o: V3, d: V3, rng: &mut Rng, bounce: u32, depth: u32) -> V3 {
-        let Some(hit) = self.accel.closest(o, d) else {
+        self.radiance_hit(l, o, d, rng, bounce, depth, self.accel.closest(o, d))
+    }
+
+    fn radiance_hit(&self, l: &Light, o: V3, d: V3, rng: &mut Rng, bounce: u32, depth: u32, hit: Option<Hit>) -> V3 {
+        let Some(hit) = hit else {
             return if depth == 0 { self.camera_bg.map_or_else(|| l.sky(d), |bg| self.backdrop(d, bg)) } else { l.sky(d) };
         };
         let p = o + d * hit.t;
@@ -901,7 +909,7 @@ impl<'a> Ctx<'a> {
     }
 
     /// Cor de uma amostra na posição contínua (sx, sy), y para baixo.
-    fn sample(&self, sx: f64, sy: f64, rng: &mut Rng) -> V3 {
+    fn sample(&self, sx: f64, sy: f64, rng: &mut Rng) -> (V3, f64) {
         let (w, h) = (self.opts.width as f64, self.opts.height as f64);
         let x = sx - self.opts.pixel_offset.0;
         let y = (h - 1.0) - (sy - self.opts.pixel_offset.1);
@@ -917,10 +925,25 @@ impl<'a> Ctx<'a> {
             o = o + self.cam.u * (r * a.cos()) + self.cam.v * (r * a.sin());
             d = (fp - o).norm();
         }
-        match &self.scene.light {
-            Some(l) => self.radiance(l, o, d, rng, 0, 0),
-            None => self.shade(o, d, rng, 0),
+        let hit = self.accel.closest(o, d);
+        // FogExp2 uses view-space Z at the first surface, including the studio
+        // floor. Sky pixels and secondary rays keep their original colors.
+        let mut fog = 0.;
+        if let Some((density, _)) = self.opts.fog {
+            let mut t = hit.as_ref().map_or(f64::INFINITY, |h| h.t);
+            if let Some(z) = self.opts.floor {
+                if d.z < -1e-8 { t = t.min((z - o.z) / d.z); }
+            }
+            if t.is_finite() {
+                let x = density * t * d.dot(self.cam.w);
+                fog = 1. - (-x*x).exp();
+            }
         }
+        let color = match &self.scene.light {
+            Some(l) => self.radiance_hit(l, o, d, rng, 0, 0, hit),
+            None => self.shade_hit(o, d, rng, 0, hit),
+        };
+        (color, fog)
     }
 }
 
@@ -1030,13 +1053,14 @@ pub(crate) fn tile_rgb(ctx: &Ctx<'_>, x0: i64, y0: i64) -> Vec<u8> {
     const R: i64 = 2;
     let side = opts.aa_side.max(1) as i64;
     let light = ctx.scene.light.as_ref();
-    let enc = |c: f64| {
+    let enc = |c: f64, fog: f64, tint: f64| {
         let c = match light {
             Some(e) => tone(c.max(0.0), e),
             None => c,
         };
         let c = c.clamp(0.0, 1.0);
         let c = if opts.srgb_output { linear_to_srgb(c) } else { c };
+        let c = c + (tint - c) * fog;
         (c * 255.0 + 0.5).floor().clamp(0.0, 255.0) as u8
     };
     let x1 = (x0 + TILE).min(w);
@@ -1048,15 +1072,15 @@ pub(crate) fn tile_rgb(ctx: &Ctx<'_>, x0: i64, y0: i64) -> Vec<u8> {
     let by1 = (y1 + R).min(h);
     let bw = (bx1 - bx0) as usize;
     let per = (side * side) as usize;
-    let mut samples: Vec<(f64, f64, V3)> = Vec::with_capacity(bw * (by1 - by0) as usize * per);
+    let mut samples: Vec<(f64, f64, V3, f64)> = Vec::with_capacity(bw * (by1 - by0) as usize * per);
     for py in by0..by1 {
         for px in bx0..bx1 {
             let mut rng = Rng(hash((py as u64) << 32 | px as u64));
             for s in 0..per as i64 {
                 let sx = px as f64 + ((s % side) as f64 + rng.next()) / side as f64;
                 let sy = py as f64 + ((s / side) as f64 + rng.next()) / side as f64;
-                let c = ctx.sample(sx, sy, &mut rng);
-                samples.push((sx, sy, c));
+                let (c, fog) = ctx.sample(sx, sy, &mut rng);
+                samples.push((sx, sy, c, fog));
             }
         }
     }
@@ -1065,21 +1089,25 @@ pub(crate) fn tile_rgb(ctx: &Ctx<'_>, x0: i64, y0: i64) -> Vec<u8> {
         for px in x0..x1 {
             let (cx, cy) = (px as f64 + 0.5, py as f64 + 0.5);
             let mut acc = v3(0.0, 0.0, 0.0);
+            let mut fog_sum = 0.;
             let mut wsum = 0.0;
             for ny in (py - R).max(by0)..(py + R + 1).min(by1) {
                 for nx in (px - R).max(bx0)..(px + R + 1).min(bx1) {
                     let base = (((ny - by0) as usize) * bw + (nx - bx0) as usize) * per;
-                    for &(sx, sy, c) in &samples[base..base + per] {
+                    for &(sx, sy, c, fog) in &samples[base..base + per] {
                         let wgt = mitchell(sx - cx) * mitchell(sy - cy);
                         if wgt != 0.0 {
                             acc = acc + c * wgt;
+                            fog_sum += fog * wgt;
                             wsum += wgt;
                         }
                     }
                 }
             }
             let c = if wsum != 0.0 { acc / wsum } else { v3(0.0, 0.0, 0.0) };
-            out.extend_from_slice(&[enc(c.x), enc(c.y), enc(c.z)]);
+            let tint = opts.fog.map_or(v3(0.,0.,0.), |(_, tint)| tint);
+            let fog = if wsum != 0. { (fog_sum / wsum).clamp(0., 1.) } else { 0. };
+            out.extend_from_slice(&[enc(c.x, fog, tint.x), enc(c.y, fog, tint.y), enc(c.z, fog, tint.z)]);
         }
     }
     out
@@ -1233,7 +1261,7 @@ mod tests {
         scene.background = v3(0.8, 0., 0.);
         let opts = RenderOpts {
             floor: None, aa_side: 3, ao_mul: 1., srgb_output: false,
-            width: 9, height: 9, pixel_offset: (0., 0.), studio: false, light_bg: true,
+            width: 9, height: 9, pixel_offset: (0., 0.), studio: false, fog: None, light_bg: true,
             texture: Texture::Noise(1.0, 15.0), bg_bottom: Some(v3(0., 0., 0.8)),
         };
         let (accel, _) = Accel::build(&scene);
@@ -1279,7 +1307,7 @@ mod tests {
         };
         let opts = RenderOpts {
             floor: None, aa_side: 1, ao_mul: 1., srgb_output: false,
-            width: 9, height: 9, pixel_offset: (0., 0.), studio: false, light_bg: false, texture: Texture::Plain, bg_bottom: None,
+            width: 9, height: 9, pixel_offset: (0., 0.), studio: false, fog: None, light_bg: false, texture: Texture::Plain, bg_bottom: None,
         };
         let center = |s: &Scene| {
             let (accel, _) = Accel::build(s);
@@ -1302,7 +1330,7 @@ mod tests {
         };
         let opts = RenderOpts {
             floor: None, aa_side: 1, ao_mul: 1., srgb_output: false,
-            width: 9, height: 9, pixel_offset: (0., 0.), studio: false, light_bg: false, texture: Texture::Plain, bg_bottom: None,
+            width: 9, height: 9, pixel_offset: (0., 0.), studio: false, fog: None, light_bg: false, texture: Texture::Plain, bg_bottom: None,
         };
         let center = |distance: f64, blocker: f64| {
             let mut scene = Scene::default();
@@ -1346,7 +1374,7 @@ mod tests {
         };
         let mut opts = RenderOpts {
             floor: None, aa_side: 2, ao_mul: 1., srgb_output: false,
-            width: 9, height: 9, pixel_offset: (0., 0.), studio: false, light_bg: false, texture: Texture::Plain, bg_bottom: None,
+            width: 9, height: 9, pixel_offset: (0., 0.), studio: false, fog: None, light_bg: false, texture: Texture::Plain, bg_bottom: None,
         };
         let plain = render(&scene, &camera, &accel, &opts, false);
         assert!(plain.rgb.iter().all(|&v| v == 255));

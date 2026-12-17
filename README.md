@@ -98,8 +98,17 @@ from the project root after `cargo build --release`. The preview approximates li
 
 Try [Stonehenge](http://127.0.0.1:8310/3d/#stonehenge), a study of 65 granular stone blocks
 on sandstone. The [EisenScript source](docs/3d/data/stonehenge.es) is editable in the browser.
-For older works, the command reads compressed `.cub` geometry and colors from the gallery.
-These scenes use the studio lighting and materials and may differ from the original photos.
+The studio lighting and materials can differ from the original photos.
+
+**Atmosphere · Fog** blends distant surfaces toward the chosen color. Try 15% on a Kite
+or 25% on Stonehenge. **Clear fog** restores the default of zero. The sky stays unchanged.
+Saved views, PNGs and copied commands include fog. For example, 20% gives `--fog 0.01 '#eeeeee'`.
+This is a depth effect. It does not simulate light shafts or scattering between objects.
+
+**Enter VR** appears when the browser reports immersive WebXR support in a secure context.
+For a standalone headset, open the hosted gallery over HTTPS on the headset itself.
+Choose your camera position and direction first. The horizon stays level and the headset
+controls the view. Exit through the headset menu. This mode has no controller navigation.
 
 Use **Save scene** to name a view of any work. In **My scenes**, click a thumbnail to restore
 the camera, lights, material, floor, framing, PNG settings and applied edits. Rename or delete
@@ -145,17 +154,25 @@ The copied command carries custom floors through `--floor` and `--floor-size`.
 
 #### EisenScript editor
 
-In Interval or Stonehenge, choose **Edit .es**, change the sculpture and click **Apply**.
-The floor and camera are separate. The editor supports boxes and spheres, up to 50,000 objects
-and 256 KiB of source. The browser stops generation after five seconds.
-On error, the last valid preview stays on screen. To keep your code, click **Download .es**
-before leaving. Save `stonehenge-editado.es` or `intervalo-editado.es` in the project root to use the copied command.
+Choose **Edit .es** and **Apply** on Interval, Stonehenge, Master Cube, Master Sphere,
+Spiral Mandala, Spiral Forest, Binary Kite or [Binary Kite · Structure Synth](http://127.0.0.1:8310/3d/#kite-ss).
+The two editable Kites use `--seed 2`. Structure Synth includes 8,000 cubes and 96,000 grid edges.
+The other four Kite views use Rust generators without corresponding EisenScript files.
+
+The editor accepts `box`, `sphere` and `grid`. Each grid adds 12 edges. Limits are 50,000 source
+objects, 110,000 visible parts, 256 KiB of source and five seconds for generation.
+Camera, floor and sky are separate. Applying unchanged code preserves the view.
+On error, the last valid preview stays on screen. Use **Download .es** and save the file
+under its suggested name in the project root before running the copied command.
+For older scenes the gallery adapts the original axes and uses `--es-srgb` for box colors.
+To register an editable example, place its matching `.es` next to the `.cub` in
+`docs/3d/data/` and run `python3 tools/package-web.py` to rebuild the script list and ZIP.
+
 Only the original Interval floor is included when visible. For edited Interval scenes the copied
 command uses `--interval-floor on` or `--interval-floor off`. This works both with the
 script pasted from the editor and with the standalone download. It recognizes only
 the exact final floor line exported by the editor. Rebuild older binaries with
 `cargo build --release` before using this option.
-The landscape Kite uses a Rust generator and has no EisenScript editor.
 
 The gallery includes the WebAssembly interpreter. To rebuild it and verify the geometry:
 

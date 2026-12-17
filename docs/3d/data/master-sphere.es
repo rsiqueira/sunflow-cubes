@@ -1,0 +1,13 @@
+set maxdepth 8
+
+{ y -1 z -1 fy fz hue 18 sat 0.7 } R1
+
+rule R1 {
+  { x  1.0 z 0 s 0.5 sat 0.7 hue 10} R1
+  { x -1.0 z 0 s 0.5 sat 0.7 hue 10} R1
+
+  { y  1.0 z 0 s 0.5 sat 0.7 hue 10} R1
+  { y -1.0 z 0 s 0.5 sat 0.7 hue 10} R1
+
+   sphere
+}

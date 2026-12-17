@@ -6,6 +6,25 @@ use crate::math::{v3, M4, V3};
 use crate::scene::{srgb_to_linear, Camera, Material, Prim, Scene, Shape};
 use std::collections::HashMap;
 
+// Bound grid expansion before allocating geometry in either browser worker.
+#[cfg(target_arch = "wasm32")]
+pub fn browser_scene(objects: &[Obj], grids: bool) -> Result<Scene, String> {
+    let mut count = 0;
+    for obj in objects {
+        count += match obj.kind {
+            PrimKind::Box | PrimKind::Sphere => 1,
+            PrimKind::Grid if grids => 12,
+            PrimKind::Grid => 0,
+            _ => return Err("shape".into()),
+        };
+    }
+    if count == 0 || objects.len() > 50_001 || count > 110_000 {
+        return Err("count".into());
+    }
+    let opts = ConvertOpts { grids, grid_width: 0.05, ao_samples: 16, ao_dist: 6.0 };
+    Ok(objects_to_scene(objects, &opts, &mut Vec::new()))
+}
+
 pub struct ConvertOpts {
     /// Desenha "grid" como arestas finas (o template do Sunflow ignorava grids).
     pub grids: bool,

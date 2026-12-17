@@ -1,3 +1,5 @@
+import {headset} from './vr.js'
+import scripts from './data/scripts.js'
 import {sculptureMaterial} from './appearance.js'
 import * as T from 'three'
 import { OrbitControls } from './node_modules/three/examples/jsm/controls/OrbitControls.js'
@@ -111,6 +113,12 @@ function studioLight(scene,interval,bounds,ambient) {
     fit,
     update(eye,target,style) {
       backdrop(style.sky)
+      const fog = style.fog
+      if (fog.density) {
+        scene.fog ??= new T.FogExp2(fog.color,fog.density)
+        scene.fog.density = fog.density
+        scene.fog.color.set(fog.color)
+      } else scene.fog = null
       const lights = style.lights()
       const angle = Math.atan2(eye.y-target.y,eye.x-target.x)
       function set(light,spec) {
@@ -157,7 +165,7 @@ function studioLight(scene,interval,bounds,ambient) {
 export async function openScene(canvas,id,floorIndex,signal) {
   const interval = id === 'intervalo-perspectiva'
   const henge = id==='stonehenge'
-  const editorModule = interval || henge ? await import('./editor.js') : null
+  const editorModule = scripts[id] ? await import('./editor.js') : null
   const kite = await import('./kite-camera.js')
   const response = await fetch('./data/'+id+'.cub',{signal})
   if (!response.ok) throw Error(response.status)
@@ -209,9 +217,15 @@ export async function openScene(canvas,id,floorIndex,signal) {
   }
   const editor = editorModule?.sceneEditor(replace,id,()=>panel.originalFloor())
   const panel = kite.cameraPanel(camera,controls,floor,fov,resize,spin,id,floorZ,editor,aspect,buffer,floorIndex)
-  function replace(bytes) {
-    if (bytes.byteLength > 48+50000*52) throw Error()
-    const next = decode(bytes,-1)
+  function replace(bytes,original) {
+    if (bytes.byteLength > 48+110000*52) throw Error()
+    const next = original ? decode(buffer,floorIndex) : decode(bytes,-1)
+    const oldFloor = next.scene.getObjectByName('floor')
+    if (oldFloor) {
+      next.scene.remove(oldFloor)
+      oldFloor.geometry.dispose()
+      oldFloor.dispose()
+    }
     next.material.dispose()
     if (!Number.isFinite(next.bounds.getSize(new T.Vector3()).length())) throw Error()
     for (const obj of [...scene.children]) {
@@ -231,6 +245,7 @@ export async function openScene(canvas,id,floorIndex,signal) {
   canvas.classList.add('framed')
   let quality = 1, ao
   const draw = () => {
+    if (renderer.xr.isPresenting) return
     panel?.update()
     {
       const style = panel.style
@@ -245,6 +260,7 @@ export async function openScene(canvas,id,floorIndex,signal) {
     if (!sculpture.wireframe) ao?.draw()
   }
   function resize() {
+    if (renderer.xr.isPresenting) return
     const frame = panel?.style.aspect ?? aspect
     canvas.classList.toggle('portrait',frame <= 1)
     const {clientWidth:w,clientHeight:h} = canvas.parentElement
@@ -272,6 +288,7 @@ export async function openScene(canvas,id,floorIndex,signal) {
     ao?.resize(canvas.width,canvas.height)
     draw()
   }
+  headset(renderer,scene,camera,controls,spin,resize,signal)
   const observer = new ResizeObserver(resize)
   observer.observe(canvas.parentElement)
   resize()

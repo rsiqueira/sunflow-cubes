@@ -48,17 +48,9 @@ fn setup(input: &[u8]) -> Result<Job, String> {
         Some("render") => {
             if source.len() > 300_000 { return Err("source".into()); }
             let source = std::str::from_utf8(source).map_err(|_| "UTF-8")?;
-            let built = render_script(&args, source, 1, None)?;
-            if built.objects.is_empty() || built.objects.len() > 50_001 {
-                return Err("objects".into());
-            }
-            let opts = build::ConvertOpts {
-                grids: false,
-                grid_width: 0.05,
-                ao_samples: 16,
-                ao_dist: 6.0,
-            };
-            let scene = build::objects_to_scene(&built.objects, &opts, &mut Vec::new());
+            let seed = args.f("--seed")?.unwrap_or(1.) as u32;
+            let built = render_script(&args, source, seed, None)?;
+            let scene = build::browser_scene(&built.objects, !args.has("--no-grid"))?;
             let cam = camera_for_generated(&args, &scene, &built.view, w, h, false)?;
             (scene, cam)
         }

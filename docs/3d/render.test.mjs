@@ -110,3 +110,20 @@ test('Studio keeps white concrete distinct from dark blocks inside the Kite',()=
   assert(studio(47,19)>15 && studio(47,19)<85)
   assert.equal(studio(15,13),242)
 })
+
+test('fog follows camera depth and preserves empty sky',()=>{
+  function pixels(distance,flags) {
+    const command='sunflow render fog.es --eye 0 -'+distance+' 0 --look 0 0 0 --up 0 0 1 --fov 58'+
+      " --bg '#114488' --size 32x32 --aa 1 "+flags
+    const job=prepareJob(command,'{ x -0.5 y -0.5 z -0.5 color #000000 } box','32x32')
+    const w=renderer(module,job.input)
+    return w.tile(tiles(32,32,w.side,1)[0])
+  }
+  assert.deepEqual(pixels(3,''),pixels(3,"--fog 0 '#ffffff'"))
+  const near=pixels(3,"--fog .2 '#ffffff'"), far=pixels(6,"--fog .2 '#ffffff'")
+  const center=4*(16*32+16)
+  assert(near[center]>40 && near[center]<70)
+  assert(far[center]>150 && far[center]<200)
+  assert.deepEqual([...far.slice(0,3)],[17,68,136])
+  assert.throws(()=>pixels(3,"--fog -1 '#ffffff'"))
+})

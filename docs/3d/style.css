@@ -135,18 +135,20 @@ canvas.framed:not([hidden]) + #camera-info { display:block }
 #quality-name { color:#9e380f; text-align:right; font-weight:500 }
 #detail { grid-column:1/-1; width:100%; accent-color:#b63d12; margin:0; cursor:pointer }
 
+#fog { accent-color:#b63d12; width:min(200px,42vw); cursor:pointer }
+#atmosphere output { color:#9e380f; min-width:4ch }
 #sky-preview { display:inline-block; width:36px; height:18px; vertical-align:middle; border:1px solid #bbbab3; border-radius:4px; margin-left:5px }
-#floor-panel,:is(#colors,#sky-panel) { background:#e9e7e1; padding:12px; border-radius:10px; margin-bottom:12px }
-#floor-panel,:is(#colors,#sky-panel)>div,#scene-json>div { display:flex; gap:10px 20px; align-items:center; flex-wrap:wrap }
+#floor-panel,:is(#colors,#sky-panel,#atmosphere) { background:#e9e7e1; padding:12px; border-radius:10px; margin-bottom:12px }
+#floor-panel,:is(#colors,#sky-panel,#atmosphere)>div,#scene-json>div { display:flex; gap:10px 20px; align-items:center; flex-wrap:wrap }
 #floor-panel label { display:grid; grid-template-columns:1fr auto; gap:6px; flex:1 1 180px }
 #floor-panel :is(input,select) { grid-column:1/-1; accent-color:#b63d12; margin:0; min-width:0; font:inherit }
 :is(#floor-panel,#sky-panel) select { font:inherit; padding:5px; color:inherit; background:white; border:1px solid #bbbab3; border-radius:6px }
 #floor-panel output { color:#9e380f }
-:is(#colors,#sky-panel) summary { cursor:pointer; font-weight:500 }
-:is(#colors,#sky-panel)>div { margin-top:10px }
-:is(#colors,#sky-panel) label { display:flex; gap:6px; align-items:center }
-:is(#colors,#sky-panel) input { cursor:pointer; width:38px; height:30px; border:1px solid #bbbab3; border-radius:6px; padding:2px; background:white }
-:is(#colors,#sky-panel,#floor-panel) b { font-weight:500 }
+:is(#colors,#sky-panel,#atmosphere) summary { cursor:pointer; font-weight:500 }
+:is(#colors,#sky-panel,#atmosphere)>div { margin-top:10px }
+:is(#colors,#sky-panel,#atmosphere) label { display:flex; gap:6px; align-items:center }
+:is(#colors,#sky-panel,#atmosphere) input[type=color] { cursor:pointer; width:38px; height:30px; border:1px solid #bbbab3; border-radius:6px; padding:2px; background:white }
+:is(#colors,#sky-panel,#atmosphere,#floor-panel) b { font-weight:500 }
 #library>button { margin:6px; font-size:13px }
 #scene-list button:not(:first-child) { margin-bottom:5px }
 #scene-json { width:min(680px,94vw); color:inherit; padding:18px; border:none; border-radius:14px; background:#f6f4ef; overflow-wrap:anywhere }

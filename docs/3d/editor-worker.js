@@ -1,5 +1,5 @@
 // A fresh instance per edit keeps failed or expensive scripts off the UI thread.
-self.onmessage = async ({data}) => {
+self.onmessage = async ({data:{source:data,seed}}) => {
   let w
   try {
     const response = await fetch('./editor.wasm')
@@ -12,7 +12,7 @@ self.onmessage = async ({data}) => {
   }
   const ptr = w.input(data.length)
   new Uint8Array(w.memory.buffer,ptr,data.length).set(data)
-  const length = w.compile()
+  const length = w.compile(seed)
   const start = w.output()
   const bytes = w.memory.buffer.slice(start,start+Math.abs(length))
   if (length <= 0) self.postMessage({error:new TextDecoder().decode(bytes)})

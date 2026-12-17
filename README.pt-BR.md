@@ -98,8 +98,17 @@ na raiz do projeto após `cargo build --release`. A prévia aproxima a luz, a te
 
 Experimente [Stonehenge](http://127.0.0.1:8310/3d/#stonehenge), um estudo de 65 blocos de pedra
 granulada sobre arenito. O [código EisenScript](docs/3d/data/stonehenge.es) é editável no navegador.
-Nas obras antigas, o comando lê a geometria e as cores dos arquivos compactados `.cub` da galeria.
-Essas cenas usam luzes e materiais do estúdio e podem diferir das fotos originais.
+As luzes e os materiais do estúdio podem diferir das fotos originais.
+
+**Atmosfera · Névoa** aproxima a cor das superfícies distantes da cor escolhida. Experimente 15%
+no Kite ou 25% em Stonehenge. **Remover névoa** restaura o padrão de zero. O céu permanece igual.
+As vistas salvas, o PNG e o comando copiado incluem a névoa. Por exemplo, 20% gera `--fog 0.01 '#eeeeee'`.
+É um efeito de profundidade. Ele não simula fachos de luz ou dispersão entre objetos.
+
+**Entrar em RV** aparece quando o navegador informa suporte a WebXR imersivo em contexto seguro.
+Em óculos autônomos, abra a galeria hospedada em HTTPS no navegador dos próprios óculos.
+Escolha a posição e a direção da câmera antes de entrar. O horizonte fica nivelado e os movimentos
+da cabeça controlam a vista. Saia pelo menu dos óculos. Não há locomoção por controles.
 
 Use **Salvar cena** para nomear uma vista de qualquer obra. Em **Minhas cenas**, clique na miniatura
 para recuperar câmera, luzes, material, piso, enquadramento, opções do PNG e edições aplicadas.
@@ -145,17 +154,25 @@ O comando copiado leva o piso personalizado em `--floor` e `--floor-size`.
 
 #### Editor de EisenScript
 
-No Intervalo ou em Stonehenge, escolha **Editar .es**, altere a escultura e clique em **Aplicar**.
-O piso e a câmera ficam separados. O editor aceita caixas e esferas, até 50 mil objetos
-e 256 KiB de código. O navegador interrompe a geração após cinco segundos.
-Se houver erro, a última prévia válida fica na tela. Para preservar o código, clique em
-**Baixar .es** antes de sair. Salve `stonehenge-editado.es` ou `intervalo-editado.es` na raiz do projeto para usar o comando
-copiado. Só o piso original do Intervalo é incluído quando visível. Para cenas do Intervalo
+Use **Editar .es** e **Aplicar** no Intervalo, Stonehenge, Master Cube, Master Sphere,
+Spiral Mandala, Spiral Forest, Binary Kite ou [Binary Kite · Structure Synth](http://127.0.0.1:8310/3d/#kite-ss).
+Os dois Kites editáveis usam `--seed 2`. O Structure Synth inclui 8 mil cubos e 96 mil arestas de grade.
+As outras quatro vistas do Kite usam geradores Rust sem arquivos EisenScript correspondentes.
+
+O editor aceita `box`, `sphere` e `grid`. Cada grade acrescenta 12 arestas. Os limites são 50 mil
+objetos no código, 110 mil peças visíveis, 256 KiB de código e cinco segundos para a geração.
+Câmera, piso e céu ficam separados. Aplicar sem mudar o código preserva a vista.
+Em caso de erro, a última prévia válida fica na tela. Use **Baixar .es** e salve o arquivo
+com o nome sugerido na raiz do projeto antes de executar o comando copiado.
+Nas cenas antigas, a galeria adapta os eixos originais e usa `--es-srgb` nas cores das caixas.
+Para registrar um exemplo editável, coloque o `.es` de mesmo nome ao lado do `.cub` em
+`docs/3d/data/` e execute `python3 tools/package-web.py` para atualizar a lista de códigos e o ZIP.
+
+Só o piso original do Intervalo é incluído quando visível. Para cenas do Intervalo
 editadas, o comando copiado usa `--interval-floor on` ou `--interval-floor off`. Funciona
 tanto com o código colado do editor quanto com o arquivo baixado. O programa reconhece
 apenas a linha final exata do piso exportado pelo editor. Para usar essa opção com uma
 instalação antiga, recompile com `cargo build --release`.
-O Kite horizontal usa um gerador Rust e não oferece edição de EisenScript.
 
 O interpretador WebAssembly já acompanha a galeria. Para recompilá-lo e conferir a geometria:
 

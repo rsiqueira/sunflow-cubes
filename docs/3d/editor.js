@@ -1,3 +1,4 @@
+import scripts from './data/scripts.js'
 import {text,locale} from './language.js'
 
 const $ = id => document.getElementById(id)
@@ -20,7 +21,9 @@ function diagnostic(message) {
 }
 
 export function sceneEditor(replace,id,originalFloor) {
-  const file = id==='stonehenge' ? 'stonehenge' : 'intervalo-sem-piso'
+  const file = scripts[id]
+  const seed = id==='kite-ss' || id==='binary-kite' ? 2 : 1
+  const filename = (id==='intervalo-perspectiva' ? 'intervalo' : id)+'-editado.es'
   let draft = drafts.get(id)
   const toggle = $('edit-scene'), panel = $('editor'), source = $('source')
   const feedback = $('feedback'), apply = $('apply')
@@ -49,7 +52,7 @@ export function sceneEditor(replace,id,originalFloor) {
     if (!original) {
       source.disabled = apply.disabled = $('original').disabled = $('download').disabled = true
       try {
-        const res = await fetch('./data/'+file+'.es',{signal:abort.signal})
+        const res = await fetch('./data/'+file,{signal:abort.signal})
         if (!res.ok) throw Error()
         original = applied = await res.text()
         source.value = draft ?? original
@@ -65,6 +68,11 @@ export function sceneEditor(replace,id,originalFloor) {
   apply.onclick = () => build()
   function build(done = ()=>{}) {
     const script = source.value
+    if (script===applied) {
+      feedback.textContent = text('Preview is up to date.','A prévia está atualizada.')
+      done(true)
+      return
+    }
     const data = new TextEncoder().encode(script)
     if (data.length > 262144) {
       done(false)
@@ -77,8 +85,8 @@ export function sceneEditor(replace,id,originalFloor) {
       done(false)
       stop()
       const reason = {
-        count:text('Use 1 to 50,000 objects.','Use de 1 a 50 mil objetos.'),
-        shape:text('Use boxes or spheres.','Use caixas ou esferas.'),
+        count:text('Use up to 50,000 objects and 110,000 visible parts.','Use até 50 mil objetos e 110 mil peças visíveis.'),
+        shape:text('Use box, sphere or grid.','Use box, sphere ou grid.'),
         load:text('Could not load the editor.','Não foi possível carregar o editor.'),
         limit:text('Time or memory limit reached.','Limite de tempo ou memória atingido.')
       }[error]
@@ -90,7 +98,7 @@ export function sceneEditor(replace,id,originalFloor) {
     worker.onmessage = ({data:{error,bytes}}) => {
       if (!bytes) return fail(error)
       try {
-        const count = replace(bytes)
+        const count = replace(bytes,script===original)
         $('number').textContent = $('number').textContent.split(' · ')[0]+' · '+
           count.toLocaleString(locale)+text(' objects',' peças')
         $('status').textContent = ''
@@ -102,7 +110,7 @@ export function sceneEditor(replace,id,originalFloor) {
         done(true)
       } catch { fail('count') }
     }
-    worker.postMessage(data,[data.buffer])
+    worker.postMessage({source:data,seed},[data.buffer])
   }
   $('download').onclick = () => {
     if (source.value !== applied) {
@@ -111,11 +119,16 @@ export function sceneEditor(replace,id,originalFloor) {
     }
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob([source.value,originalFloor() ? floorCode : ''],{type:'text/plain'}))
-    link.download = id==='stonehenge' ? 'stonehenge-editado.es' : 'intervalo-editado.es'
+    link.download = filename
     link.click()
     setTimeout(()=>URL.revokeObjectURL(link.href),1000)
   }
   return {
+    filename,
+    get commandSource() {
+      const path = this.edited ? filename : 'docs/3d/data/'+file
+      return path+(seed===2 ? ' --seed 2' : '')+(id==='stonehenge' ? '' : ' --es-srgb')
+    },
     get script() { return applied === original ? undefined : applied },
     async restore(script) {
       await load()
@@ -128,7 +141,7 @@ export function sceneEditor(replace,id,originalFloor) {
     async sceneText(includeFloor) {
       if (this.edited) return applied
       if (applied !== undefined) return applied+(includeFloor ? floorCode : '')
-      const res = await fetch('./data/'+file+'.es')
+      const res = await fetch('./data/'+file)
       if (!res.ok) throw Error()
       return await res.text()+(includeFloor ? floorCode : '')
     },

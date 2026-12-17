@@ -9,7 +9,7 @@ roda() {
   case " $ALVOS " in *" $nome "*|"  ") ;; *) return ;; esac
   echo "== $nome"
   if [ "${PREVIEW3D:-}" = 1 ]; then
-    target/debug/sunflow-light "$@" --preview3d --no-grid -o "docs/3d/data/$nome.cub" || exit 1
+    target/debug/sunflow-light "$@" --preview3d -o "docs/3d/data/$nome.cub" || exit 1
     return
   fi
   $B "$@" -o "$O/$nome.png" 2>&1 | grep -v "render  " | grep -v '^\s*$'

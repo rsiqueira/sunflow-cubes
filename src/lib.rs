@@ -38,6 +38,8 @@ OPÇÕES DE RENDER
   --quick               prévia rápida (--aa 2 --ao 0.5)
   --preview3d           exporta instâncias compactadas para o visualizador (requer -o arquivo.cub)
   --grain N             grão monocromático nos meios-tons (0 a 1, padrão 0)
+  --fog DENSIDADE COR   névoa por profundidade, ex.: --fog .02 '#cccccc'
+  --es-srgb             interpreta cores de caixas .es como sRGB, como na galeria
   --studio              luz da câmera e ambiente da prévia 3D, com oclusão local
   --linear              grava sem a curva sRGB (o padrão é sRGB, como os PNGs do Sunflow)
   --texture concrete    grão fino nas peças escuras e mais sutil nas claras
@@ -105,7 +107,7 @@ struct Args {
 impl Args {
     fn parse(raw: Vec<String>) -> Args {
         let takes: &[(&str, usize)] = &[
-            ("--cub-floor-index", 1), ("--texture", 2), ("--bg-bottom", 1), ("--interval-floor", 1),
+            ("--fog", 2), ("--cub-floor-index", 1), ("--texture", 2), ("--bg-bottom", 1), ("--interval-floor", 1),
             ("--grain", 1), ("--floor", 1), ("--floor-size", 2), ("--floor-color", 1), ("-o", 1), ("--size", 1), ("--aa", 1), ("--ao", 1), ("--bg", 1), ("--sky", 1),
             ("--camera-from", 1), ("--view", 1), ("--az", 1), ("--el", 1), ("--zoom", 1),
             ("--target-shift", 3), ("--fov", 1), ("--seed", 1), ("--max-objects", 1), ("--grid", 1),
@@ -499,7 +501,8 @@ fn prepare(a: &Args, scene: &mut Scene, cam: &Camera, w: u32, h: u32) -> Result<
     apply_materials(a, scene)?;
     let studio_floor = add_studio_floor(a, scene, cam.eye.z)?;
     let texture = parse_texture(a)?;
-    if matches!(texture, Texture::Charcoal(_) | Texture::Concrete) {
+    // In gallery scripts pure black can be a grid outline next to dark concrete.
+    if matches!(texture, Texture::Charcoal(_)) || (matches!(texture, Texture::Concrete) && !a.has("--es-srgb")) {
         apply_charcoal(scene);
     }
     #[cfg(not(target_arch = "wasm32"))]
@@ -510,10 +513,10 @@ fn prepare(a: &Args, scene: &mut Scene, cam: &Camera, w: u32, h: u32) -> Result<
     }
     apply_light(a, scene, cam)?;
     let studio = a.has("--studio");
-    if studio {
-        if scene.light.is_some() {
-            return Err("--studio não combina com iluminação solar".into());
-        }
+    if studio && scene.light.is_some() {
+        return Err("--studio não combina com iluminação solar".into());
+    }
+    if studio || a.has("--es-srgb") {
         // CUB1 stores display RGB. Match the preview's linear diffuse colors.
         for mat in &mut scene.materials {
             if let Material::AmbOcc { bright: c, .. } = *mat {
@@ -563,7 +566,15 @@ fn prepare(a: &Args, scene: &mut Scene, cam: &Camera, w: u32, h: u32) -> Result<
         if a.get("--bg").is_none() { return Err("--bg-bottom requer --bg".into()) }
         Some(hex_linear(a.get("--bg-bottom").ok_or("faltou a cor de --bg-bottom")?)?)
     } else { None };
+    let fog = if let Some(values) = a.vals("--fog") {
+        let usage = "--fog espera densidade não negativa e cor #rrggbb";
+        let [amount, color] = values.as_slice() else { return Err(usage.into()) };
+        let density = amount.parse::<f64>().ok().filter(|v| v.is_finite() && *v >= 0.).ok_or(usage)?;
+        let tint = parse_hex(color)?;
+        (density > 0.).then_some((density, tint))
+    } else { None };
     let opts = RenderOpts {
+        fog,
         texture,
         bg_bottom,
         floor,

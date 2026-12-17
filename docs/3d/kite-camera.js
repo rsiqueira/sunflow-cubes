@@ -185,7 +185,8 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
     if (!floor.visible) return ''
     const {material,width,depth} = style.floor
     if (material==='mirror') return ' --floor '+floorZ
-    const tint = !style.sunlight && material==='sandstone' ? " --floor-color '#c9c5c1'" : ''
+    const tint = material!=='sandstone' ? '' : style.matchKite ? " --floor-color '#928c86'" :
+      style.sunlight ? '' : " --floor-color '#c9c5c1'"
     return ' --floor '+material+':'+number(floorZ)+' --floor-size '+width+' '+depth+tint
   }
   function settings() {
@@ -211,11 +212,14 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
       return 'target/release/sunflow-light render '+source+' '+view+light+style.materialArgs+floorArgs()+
         size+' -o renders/'+id+'-angle.png'
     } else {
-      const floorArg = floorArgs()
+      // Procedural Kite stores display RGB in AmbOcc. Use linear diffuse
+      // albedos for sunlight, as in the CUB1 viewer, before applying concrete.
+      const diffuse = style.matchKite && !['grit','shiny'].includes(style.finish)
+        ? " --material '#121212=diffuse' --material '#dbdbdb=diffuse'" : ''
+      const light = style.sunlight ? style.lightArgs(false)+diffuse : ' --studio --ao .5'
       return 'target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 '+
         '--end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155'+style.materialArgs+
-        ' '+view+floorArg+(style.sunlight ? style.lightArgs(floor.visible) : ' --studio')+style.backgroundArgs+size+
-        ' --ao .5 -o renders/kite-angle.png'
+        ' '+view+floorArgs()+light+style.backgroundArgs+size+' -o renders/kite-angle.png'
     }
   }
   const output = renderPanel(id,settings,()=>editor?.sceneText(originalFloor()) ?? (id==='kite-reflexo-horizontal' ? '' : buffer))

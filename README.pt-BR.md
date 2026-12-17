@@ -129,6 +129,11 @@ compartilham quatro luzes direcionais e uma ambiente. Ajuste cada cor separadame
 O sol e a luz superior projetam sombras. O PNG usa traçado de raios e uma rebatida difusa
 atenuada, por isso sombras e contraste ainda podem variar. O Intervalo também oferece **Suave** e **Contraste**.
 
+Nas duas vistas com reflexo do Kite, escolha **Sol · Arenito** e **Mesmas luzes da prévia**
+para obter concreto mais escuro, arenito mais claro e sombras mais definidas. **Suave** mantém
+sombras mais difusas. Ao adaptar um comando antigo do Kite horizontal com luz solar, remova
+`--ao .5`. Esse multiplicador reduz pela metade as amostras de luz solicitadas.
+
 Em **Configurar piso**, escolha branco fosco ou o arenito dos tetraminós.
 Ajuste a largura e a profundidade com o piso visível. As duas vistas com reflexo do Kite
 começam em Estúdio com espelho infinito. Mover o sol ativa a luz solar e o arenito.

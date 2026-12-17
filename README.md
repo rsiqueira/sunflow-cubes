@@ -129,6 +129,11 @@ share four directional lights and ambient light. Set each color independently. T
 and overhead light cast shadows. The PNG uses ray tracing and one diffuse bounce at reduced
 strength, so shadows and contrast can still differ. Interval also offers **Soft** and **Contrast**.
 
+For both Kite reflection views, choose **Sun · Sandstone** and **Match preview lights**
+for darker concrete, lighter sandstone and more defined shadows. **Soft** keeps wider shadows.
+When adapting an older landscape Kite command, remove `--ao .5` in sunlight mode.
+That multiplier halves the requested light samples.
+
 In **Floor settings**, choose matte white or the sandstone used for the tetrominoes.
 Adjust width and depth with the floor visible. Both reflection views of Kite start in Studio
 with an infinite mirror. Moving the sun switches to sunlight and sandstone.

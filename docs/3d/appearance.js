@@ -13,7 +13,7 @@ export function appearance(id,aspect,refresh) {
   }
   function syncSky() {
     if (sky.value==='default') {
-      const white = lighting.value==='studio' ? '#f2f2f2' : id==='kite-reflexo-horizontal' ? '#f9f9f9' : null
+      const white = reflection ? '#f2f2f2' : null
       top.value = white ?? '#828282'
       bottom.value = white ?? '#bcbcbc'
     } else if (skies[sky.value]) {
@@ -127,6 +127,7 @@ export function appearance(id,aspect,refresh) {
     get size() { return ratio.value },
     get label() { return ratio.selectedOptions[0].textContent.split(' · ')[0]+' · '+finish.selectedOptions[0].textContent },
     get finish() { return finish.value },
+    get matchKite() { return reflection && shared() },
     get sunlight() { return lighting.value === 'sun' },
     get az() { return +az.value },
     get el() { return +el.value },
@@ -134,8 +135,8 @@ export function appearance(id,aspect,refresh) {
       if (shared()) {
         const {sun,top,side,lower,ambient} = lights()
         const fill = l => ' --unshadowed '+[l.az,l.el,l.power].join(' ')+` '${l.color}'`
-        return ` --sun ${sun.az} ${sun.el} --sun-size 26 --sun-power ${sun.power} --sun-color '${sun.color}'`+
-          ` --fill ${top.az} ${top.el} ${top.power} 24 --fill-color '${top.color}'`+fill(side)+fill(lower)+
+        return ` --sun ${sun.az} ${sun.el} --sun-size ${reflection ? 4 : 26} --sun-power ${sun.power} --sun-color '${sun.color}'`+
+          ` --fill ${top.az} ${top.el} ${top.power} ${reflection ? 6 : 24} --fill-color '${top.color}'`+fill(side)+fill(lower)+
           ` --ambient ${ambient.power} '${ambient.color}' --bounces 1 --bounce-gain .24 --neutral-tones --exposure .34`+
           ' --light-samples '+samples.value+(floor ? " --material '#cecece=diffuse'" : '')
       }

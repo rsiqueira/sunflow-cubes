@@ -70,3 +70,5 @@ canvas.framed:not([hidden]) + #camera-info { display:block }
   #copy-view { margin-left:0 }
   #viewer:has(canvas.framed) #stage { height:52.875vw }
 }
+#viewer:has(canvas.portrait) #stage { height:min(68svh,850px,108vw) }
+#viewer:has(canvas.portrait) #camera-info { max-width:calc(100% - 72px) }

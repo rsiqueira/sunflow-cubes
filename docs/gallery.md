@@ -60,7 +60,7 @@ target/release/sunflow-light render exemplos/novos/intervalo-branco.es --eye 24 
 
 ## intervalo-perspectiva
 
-**Interval in white · Looking up** · [Source](../exemplos/novos/intervalo-branco.es)
+**Interval in white · Looking up** · [Source](../exemplos/novos/intervalo-branco.es) · [Explore in 3D](http://127.0.0.1:8310/3d/#intervalo-perspectiva)
 
 The camera sits near a corner, just above the floor and below the first layer. Moving in close exaggerates the apparent size difference between the cubes. A 78° field of view keeps the entire sculpture in frame.
 

@@ -43,6 +43,65 @@ export function decode(buffer, floorIndex) {
     fov:floats[10],aspect:floats[11],count:(bytes.length-48)/52}
 }
 
+// The Sunflow azimuth is relative to the camera, in the horizontal plane.
+function studioLight(scene,interval,bounds) {
+  const boxes = scene.getObjectByName('boxes')
+  boxes.castShadow = true
+  boxes.receiveShadow = interval
+  const sun = new T.DirectionalLight(0xffffff,interval ? 2.15 : 0)
+  const center = bounds.getCenter(new T.Vector3())
+  const radius = bounds.getSize(new T.Vector3()).length()*.56
+  sun.target.position.copy(center)
+  scene.add(sun,sun.target)
+  const shadow = sun.shadow
+  Object.assign(shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:.1,far:radius*6})
+  shadow.camera.updateProjectionMatrix()
+  shadow.mapSize.set(1024,1024)
+  shadow.normalBias = .024
+  shadow.radius = interval ? 5 : 3
+  shadow.bias = -.0002
+  let fill
+  if (interval) {
+    scene.getObjectByName('floor').receiveShadow = true
+    // Approximate skylight and the bounce from the large pale floor.
+    fill = new T.DirectionalLight(0xffffff,1.03)
+    const bounce = new T.DirectionalLight(0xffffff,.58)
+    bounce.position.set(0,0,-1)
+    scene.add(fill,bounce)
+    const up = new T.DirectionalLight(0xffffff,1.2)
+    up.position.set(0,-.01,24)
+    up.castShadow = true
+    Object.assign(up.shadow.camera,{left:-8,right:8,bottom:-8,top:8,far:42})
+    up.shadow.camera.updateProjectionMatrix()
+    up.shadow.radius = 13
+    up.shadow.normalBias = .025
+    scene.add(up)
+    const bg = new T.DataTexture(new Uint8Array([188,188,188,255,130,130,130,255]),1,2)
+    bg.colorSpace = T.SRGBColorSpace
+    bg.minFilter = bg.magFilter = T.LinearFilter
+    bg.needsUpdate = true
+    scene.background = bg
+  }
+  const az = T.MathUtils.degToRad(-66), el = T.MathUtils.degToRad(50)
+  return {
+    update(eye,target) {
+      const angle = Math.atan2(eye.y-target.y,eye.x-target.x)
+      fill?.position.set(Math.cos(angle+.64),Math.sin(angle+.64),.15)
+      const a = angle+az
+      sun.position.set(Math.cos(a)*Math.cos(el),Math.sin(a)*Math.cos(el),Math.sin(el))
+        .multiplyScalar(radius*3).add(center)
+    },
+    enable(on) {
+      renderer.shadowMap.enabled = sun.castShadow = on
+    },
+    dispose() {
+      renderer.shadowMap.enabled = false
+      scene.children.filter(light => light.shadow).forEach(light => light.shadow.dispose())
+      scene.background?.dispose()
+    }
+  }
+}
+
 export async function openScene(canvas,id,floorIndex,signal,framed=false) {
   const kite = framed ? await import('./kite-camera.js') : null
   const response = await fetch('./data/'+id+'.cub',{signal})
@@ -51,7 +110,9 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
   signal.throwIfAborted()
   renderer ??= new T.WebGLRenderer({canvas,antialias:true})
   const {scene,bounds,material,eye,target,up,fov,aspect,count} = decode(buffer,floorIndex)
-  const floor = framed ? kite.studio(scene) : scene.getObjectByName('floor')
+  const interval = id === 'intervalo-perspectiva'
+  const reflection = framed && !interval
+  const floor = reflection ? kite.studio(scene) : scene.getObjectByName('floor')
   const camera = new T.PerspectiveCamera()
   camera.position.copy(eye)
   camera.up.copy(up).normalize()
@@ -74,14 +135,21 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
 
   renderer.setClearColor(id === 'binary-kite' ? 0xd5d5d5 : id === 'kite-ss' ? 0xaaaaaa :
     id.startsWith('kite-reflexo') ? 0xf2f2f2 : id.startsWith('kite-') ? 0xc4cad0 : 0xe9e7e1)
-  const key = new T.DirectionalLight(framed ? 0xffffff : 0xfff9ef,2.35)
-  key.position.set(-4,7,4)
-  camera.add(key)
-  scene.add(camera,new T.AmbientLight(0xffffff,1.12))
-  const panel = framed ? kite.cameraPanel(camera,controls,floor,fov,resize,spin) : null
+  if (!interval) {
+    const key = new T.DirectionalLight(framed ? 0xffffff : 0xfff9ef,2.35)
+    key.position.set(-4,7,4)
+    camera.add(key)
+  }
+  scene.add(camera,new T.AmbientLight(0xffffff,interval ? .69 : 1.12))
+  const studio = framed ? studioLight(scene,interval,bounds) : null
+  studio?.enable(interval)
+  const floorZ = interval ? new T.Box3().setFromObject(floor).max.z : floor?.userData.floorZ
+  const panel = framed ? kite.cameraPanel(camera,controls,floor,fov,resize,spin,id,floorZ) : null
+  canvas.classList.toggle('portrait',interval)
   canvas.classList.toggle('framed',framed)
   const draw = () => {
     panel?.update()
+    studio?.update(camera.position,controls.target)
     renderer.render(scene,camera)
   }
   function resize() {
@@ -118,6 +186,7 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
   return {
     count,spin,hasFloor:Boolean(floor),
     reset() { panel?.reset(); controls.reset(); resize() },
+    shadows(on) { studio.enable(on); draw() },
     wire(on) { material.wireframe = on; draw() },
     floor(on) { floor.visible = on; draw() },
     dispose() {
@@ -125,8 +194,9 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
       observer.disconnect()
       panel?.dispose()
       if (framed) {
-        floor.dispose()
-        canvas.classList.remove('framed')
+        studio.dispose()
+        if (reflection) floor.dispose()
+        canvas.classList.remove('framed','portrait')
         canvas.style.width = canvas.style.height = ''
       }
       controls.dispose()

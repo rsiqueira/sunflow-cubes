@@ -61,7 +61,7 @@ target/release/sunflow-light render exemplos/novos/intervalo-branco.es --eye 24 
 
 ## intervalo-perspectiva
 
-**Intervalo em branco · De baixo para cima** · [Cena](../exemplos/novos/intervalo-branco.es)
+**Intervalo em branco · De baixo para cima** · [Cena](../exemplos/novos/intervalo-branco.es) · [Explorar em 3D](http://127.0.0.1:8310/3d/#intervalo-perspectiva)
 
 A câmera fica entre o piso e a primeira camada, perto de uma quina. A proximidade acentua a diferença de tamanho aparente entre os cubos. O campo de visão de 78° permite enquadrar a escultura inteira.
 

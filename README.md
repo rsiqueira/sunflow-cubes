@@ -50,16 +50,21 @@ and drag with the right mouse button or two fingers to pan. Turn off **Floor** t
 underneath. **Reset camera** stops the rotation and restores the original framing.
 The gallery, Maré and the bestiary follow your browser language. Use the language menu to switch between English and Portuguese.
 
-Open the [interactive landscape Kite](http://127.0.0.1:8310/3d/#kite-reflexo-horizontal).
+Open [Interval looking up](http://127.0.0.1:8310/3d/#intervalo-perspectiva)
+or the [landscape Kite](http://127.0.0.1:8310/3d/#kite-reflexo-horizontal).
+**Shadows** toggles approximate floor shadows in the 3D preview. It starts on for Interval and off for Kite.
+Sunflow calculates the final lighting. In Interval, try height 5 and distance 21 to see more of the floor.
+The Interval command keeps the portrait framing at 560 × 644. For the original resolution, use `--size 1600x1840 --aa 4`.
+
 Adjust the height above the floor, horizontal field of view and horizontal distance to the target.
 Left-drag to orbit or adjust **Azimuth** (the angle from +X to the camera around the target).
 Positive pitch means the camera looks up. The panel shows both eye and target coordinates.
 **Camera settings** in the upper left of the image updates as you move, including in full screen.
 Click the heading to hide or show the values before taking a screenshot.
-Right-drag to move the target. **Save angle** stores one view in this browser.
+Right-drag to move the target. **Save angle** stores one view per scene in this browser.
 Use **Recall angle** to compare views and **Copy Sunflow command** to render the current view
-from the project root after `cargo build --release`. The 16:9 preview approximates lighting, texture and reflection.
-The command uses `--texture concrete` to keep the grain fine in close-ups.
+from the project root after `cargo build --release`. The 16:9 Kite preview approximates lighting, texture and reflection.
+The Kite command uses `--texture concrete` to keep the grain fine in close-ups.
 To render in 4K, replace `--size 768x432 --aa 3` with `--size 3840x2160 --aa 4`.
 
 Three.js loads on demand and draws instanced geometry with simple lighting.

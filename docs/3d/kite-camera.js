@@ -32,21 +32,28 @@ export function studio(scene) {
   const surface = new T.Mesh(new T.PlaneGeometry(5000,5000),
     new T.MeshBasicMaterial({color:0xeaeaea,transparent:true,opacity:.76}))
   surface.position.z = floorZ
-  floor.add(mirror,surface)
+  const shadow = new T.Mesh(surface.geometry,new T.ShadowMaterial({opacity:.32,depthWrite:false}))
+  shadow.position.z = floorZ
+  shadow.renderOrder = 1
+  shadow.receiveShadow = true
+  floor.add(mirror,surface,shadow)
   floor.dispose = () => {
+    shadow.material.dispose()
     mirror.dispose()
     surface.geometry.dispose()
     surface.material.dispose()
   }
+  floor.userData.floorZ = floorZ
   scene.add(floor)
   return floor
 }
 
-export function cameraPanel(camera,controls,floor,initialFov,resize,spin) {
-  const key = 'sunflow-light.kite-reflexo-horizontal.angle'
+export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floorZ) {
+  const key = 'sunflow-light.'+id+'.angle'
   const height = $('height'), fov = $('fov'), distance = $('distance')
   const azimuth = $('azimuth')
   const info = $('camera-info'), values = $('camera-values')
+  info.open = id !== 'intervalo-perspectiva'
   const xyz = v => v.toArray().map(n => precise.format(n)).join('  ')
   const coordinates = v => v.toArray().map(n => pretty.format(n)).join(' · ')
   const status = $('status'), command = $('command')
@@ -130,10 +137,19 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin) {
   $('copy-view').onclick = async () => {
     pause()
     const floorArg = floor.visible ? ' --floor '+floorZ : ''
-    command.value = 'target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 '+
-      '--end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 --texture concrete '+
-      '--eye '+vector(eye)+' --look '+vector(target)+' --up 0 0 1 --fov '+fov.value+floorArg+
-      " --linear --bg '#f9f9f9' --size 768x432 --aa 3 --ao .5 -o renders/kite-angle.png"
+    const view = '--eye '+vector(eye)+' --look '+vector(target)+' --up 0 0 1 --fov '+fov.value
+    if (id === 'intervalo-perspectiva') {
+      const source = floor.visible ? 'intervalo-branco' : 'intervalo-sem-piso'
+      command.value = 'target/release/sunflow-light render exemplos/novos/'+source+'.es '+view+
+        " --bg '#828282' --bg-bottom '#bcbcbc' --sun -66 50 --sun-size 34 --sun-power 2.5"+
+        " --zenith '#ffffff' --horizon '#ffffff' --ground '#929292' --sun-color '#ffffff'"+
+        ' --exposure .44 --texture .09 32 --bounces 1 --light-samples 16'+
+        ' --size 560x644 --aa 3 -o renders/intervalo-angle.png'
+    } else {
+      command.value = 'target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 '+
+        '--end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 --texture concrete '+
+        view+floorArg+" --linear --bg '#f9f9f9' --size 768x432 --aa 3 --ao .5 -o renders/kite-angle.png"
+    }
     try {
       await navigator.clipboard.writeText(command.value)
       status.textContent = text('Render command copied.','Comando de renderização copiado.')

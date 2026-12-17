@@ -1,5 +1,7 @@
 import {locale,text} from './language.js'
 const landscape = 'kite-reflexo-horizontal'
+const interval = 'intervalo-perspectiva'
+const hasCamera = id => id === landscape || id === interval
 const works = [
   ['master-cube-caos-40',text('Master Cube · Chaos 40','Master Cube · Caos 40'),0],
   ['master-sphere','Master Sphere',1],
@@ -10,9 +12,10 @@ const works = [
   ['kite-3x3','Binary Kite · 3×3',-1],
   ['kite-ss','Binary Kite · Structure Synth',-1],
   ['kite-reflexo',text('Binary Kite · Reflection','Binary Kite · Reflexo'),-1],
-  [landscape,text('Binary Kite · Landscape reflection','Binary Kite · Reflexo horizontal'),-1]
+  [landscape,text('Binary Kite · Landscape reflection','Binary Kite · Reflexo horizontal'),-1],
+  [interval,text('Interval in white · Looking up','Intervalo em branco · De baixo para cima'),0]
 ]
-const imagePath = id => './data/'+id+(id.startsWith('kite-') ? '.png' : '.jpg')
+const imagePath = id => id === interval ? '../img/'+id+'.png' : './data/'+id+(id.startsWith('kite-') ? '.png' : '.jpg')
 const $ = selector => document.querySelector(selector)
 const canvas = $('canvas'), photo = $('#photo'), mode = $('#mode')
 let current, active, pending
@@ -38,11 +41,15 @@ works.forEach(([id,title],i) => {
   button.onclick = () => {
     history.replaceState(null,'','#'+id)
     select(i)
+    if (hasCamera(id)) mode.click()
     $('#viewer').scrollIntoView({block:"nearest"})
   }
   $('nav').append(button)
 })
-const selectHash = () => select(Math.max(0,works.findIndex(([id]) => id === location.hash.slice(1))))
+const selectHash = () => {
+  select(Math.max(0,works.findIndex(([id]) => id === location.hash.slice(1))))
+  if (hasCamera(works[current][0])) mode.click()
+}
 window.addEventListener("hashchange",selectHash)
 mode.onclick = async () => {
   if (active) return select(current)
@@ -54,17 +61,17 @@ mode.onclick = async () => {
   try {
     const {openScene} = await import('./viewer.js')
     signal.throwIfAborted()
-    active = await openScene(canvas,id,floorIndex,signal,id === landscape)
+    active = await openScene(canvas,id,floorIndex,signal,hasCamera(id))
     canvas.hidden = $('#controls').hidden = false
     mode.disabled = false
     photo.hidden = true
     mode.textContent = text('View render','Ver fotografia')
     $('#number').textContent += ' · '+active.count.toLocaleString(locale)+text(' objects',' peças')
     $('#floor').hidden = !active.hasFloor
-    $('#camera').hidden = id !== landscape
-    for (const name of ['spin','floor','wire']) {
+    $('#camera').hidden = $('#shadows').hidden = !hasCamera(id)
+    for (const name of ['spin','floor','wire','shadows']) {
       const button = $('#'+name)
-      button.ariaPressed = String(name==='floor')
+      button.ariaPressed = String(name==='floor' || (name==='shadows' && id===interval))
       button.onclick = () => {
         const enabled = button.ariaPressed !== 'true'
         button.ariaPressed = String(enabled)
@@ -87,4 +94,3 @@ $('#full').hidden = !document.fullscreenEnabled
 $('#full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('#viewer').requestFullscreen()
 
 selectHash()
-if (works[current][0] === landscape) mode.click()

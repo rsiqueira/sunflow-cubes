@@ -50,16 +50,21 @@ Desative **Piso** para olhar por baixo. **Restaurar câmera** interrompe o giro
 e volta ao enquadramento inicial.
 A galeria, Maré e o bestiário seguem o idioma do navegador. Use o menu de idioma para alternar entre inglês e português.
 
-Abra o [Kite horizontal interativo](http://127.0.0.1:8310/3d/#kite-reflexo-horizontal).
+Abra o [Intervalo em perspectiva](http://127.0.0.1:8310/3d/#intervalo-perspectiva)
+ou o [Kite horizontal](http://127.0.0.1:8310/3d/#kite-reflexo-horizontal).
+**Sombras** alterna a projeção aproximada no piso da prévia 3D. Começa ligada no Intervalo e desligada no Kite.
+A iluminação final é calculada pelo Sunflow. No Intervalo, experimente altura 5 e distância 21 para ver mais piso.
+O comando do Intervalo preserva o formato vertical em 560 × 644. Para a resolução original, use `--size 1600x1840 --aa 4`.
+
 Ajuste a altura sobre o piso, o campo de visão horizontal e a distância horizontal até o alvo.
 Arraste com o botão esquerdo para orbitar ou ajuste **Giro horizontal** (ângulo do alvo até a câmera a partir de +X).
 A inclinação positiva indica que a câmera olha para cima. O painel mostra as coordenadas da câmera e do alvo.
 O quadro **Dados da câmera** acompanha os movimentos no canto superior esquerdo da imagem, inclusive em tela cheia.
 Clique no título para recolher ou expandir os dados antes de tirar um print.
-Arraste com o botão direito para mudar o alvo. **Guardar ângulo** salva uma posição neste navegador.
+Arraste com o botão direito para mudar o alvo. **Guardar ângulo** salva uma posição por cena neste navegador.
 Use **Recuperar ângulo** para comparar e **Copiar comando do Sunflow** para renderizar a vista
-na raiz do projeto após `cargo build --release`. A prévia em 16:9 aproxima a luz, a textura e o reflexo.
-O comando usa `--texture concrete` para manter o grão fino nas vistas de perto.
+na raiz do projeto após `cargo build --release`. A prévia do Kite em 16:9 aproxima a luz, a textura e o reflexo.
+O comando do Kite usa `--texture concrete` para manter o grão fino nas vistas de perto.
 Para renderizar em 4K, substitua `--size 768x432 --aa 3` por `--size 3840x2160 --aa 4`.
 
 O Three.js carrega sob demanda e desenha as instâncias com iluminação simples.

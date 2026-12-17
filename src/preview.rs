@@ -2,10 +2,13 @@
 //! Cada instância tem 4 colunas de 3 floats, RGB de 8 bits e tipo (0 caixa, 1 esfera).
 use crate::math::M4;
 use crate::scene::{Camera, Scene, Shape};
+#[cfg(not(target_arch = "wasm32"))]
 use flate2::{write::GzEncoder, Compression};
-use std::{fs, io, path::Path};
+use std::io;
+#[cfg(not(target_arch = "wasm32"))]
+use std::{fs, path::Path};
 
-fn encode(scene: &Scene, cam: &Camera) -> io::Result<Vec<u8>> {
+pub(crate) fn encode(scene: &Scene, cam: &Camera) -> io::Result<Vec<u8>> {
     let mut data = b"CUB1".to_vec();
     for v in [cam.eye, cam.target, cam.up] {
         for n in [v.x, v.y, v.z] {
@@ -38,6 +41,7 @@ fn encode(scene: &Scene, cam: &Camera) -> io::Result<Vec<u8>> {
     Ok(data)
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub fn write(scene: &Scene, cam: &Camera, path: &Path) -> io::Result<()> {
     use io::Write;
     let data = encode(scene, cam)?;

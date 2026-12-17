@@ -149,13 +149,13 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
         'exemplos/novos/'+(floor.visible ? 'intervalo-branco' : 'intervalo-sem-piso')+'.es'
       const floorArg = editor.edited ? ' --interval-floor '+(floor.visible ? 'on' : 'off') : ''
       return 'target/release/sunflow-light render '+source+floorArg+' '+view+
-        " --bg '#828282' --bg-bottom '#bcbcbc'"+style.lightArgs+style.materialArgs+
+        " --bg '#828282' --bg-bottom '#bcbcbc'"+style.lightArgs(floor.visible)+style.materialArgs+
         size+' -o renders/intervalo-angle.png'
     } else {
       const floorArg = floor.visible ? ' --floor '+(style.sunlight ? 'sandstone:' : '')+floorZ : ''
       return 'target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 '+
         '--end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155'+style.materialArgs+
-        ' '+view+floorArg+(style.sunlight ? style.lightArgs : ' --linear')+" --bg '#f9f9f9'"+size+
+        ' '+view+floorArg+(style.sunlight ? style.lightArgs(floor.visible) : ' --linear')+" --bg '#f9f9f9'"+size+
         ' --ao .5 -o renders/kite-angle.png'
     }
   }

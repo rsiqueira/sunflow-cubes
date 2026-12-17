@@ -547,6 +547,17 @@ fn grit(p: V3, n: V3, frequency: f64) -> (f64, V3) {
 }
 
 impl Texture {
+    const LIGHT_GRAIN: f64 = 0.069;
+
+    fn albedo(self, mat: &Material, factor: f64) -> V3 {
+        let peak = match (self, mat) {
+            (Self::Concrete, Material::AmbOcc { .. } | Material::Diffuse { .. } | Material::Shiny { .. }) =>
+                1.0 + Self::LIGHT_GRAIN * (1.0 + 0.45 + 0.18),
+            _ => 0.0,
+        };
+        mat.albedo(factor, peak)
+    }
+
     fn factor(self, p: V3, mat: &Material) -> f64 {
         match self {
             Self::Plain => 1.0,
@@ -559,7 +570,7 @@ impl Texture {
                 let noise = |seed, f| crate::math::noise3(seed, q.x*f, q.y*f, q.z*f);
                 let grain = noise(37, 145.) + 0.45*noise(71, 63.) + 0.18*noise(103, 17.);
                 let dark = mat.hex().is_some_and(|rgb| rgb.into_iter().all(|c| c <= 64));
-                if dark { (0.91 + 0.51*grain).clamp(0.15, 1.65) } else { 1. + 0.069*grain }
+                if dark { (0.91 + 0.51*grain).clamp(0.15, 1.65) } else { 1. + Self::LIGHT_GRAIN*grain }
             }
         }
     }
@@ -784,7 +795,7 @@ impl<'a> Ctx<'a> {
             Material::Grit { frequency, .. } => grit(p, n, frequency),
             _ => (self.opts.texture.factor(p, mat), n),
         };
-        let a = mat.albedo(factor);
+        let a = self.opts.texture.albedo(mat, factor);
         if a.x + a.y + a.z <= 0.0 && !matches!(mat, Material::Shiny { .. }) {
             return v3(0.0, 0.0, 0.0);
         }
@@ -1141,6 +1152,21 @@ mod tests {
         };
         let white = spread(0.86);
         assert!(white > 0.1 && spread(0.04) > 4. * white);
+    }
+
+    #[test]
+    fn sunlit_white_concrete_preserves_grain_after_albedo_limit() {
+        let white = Material::Diffuse { color: v3(1., 1., 1.) };
+        let texture = Texture::Concrete;
+        let mut range = (1.0_f64, 0.0_f64);
+        for i in 0..128 {
+            let factor = texture.factor(v3(i as f64 / 256., 0.21, 0.7), &white);
+            let c = texture.albedo(&white, factor);
+            assert!(c.x <= 0.9 && c.x == c.y && c.y == c.z);
+            range = (range.0.min(c.x), range.1.max(c.x));
+        }
+        assert!(range.1 - range.0 > 0.04);
+        assert_eq!(Texture::Plain.albedo(&white, 1.).x, 0.9);
     }
 
     #[test]

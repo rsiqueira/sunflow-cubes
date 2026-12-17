@@ -93,9 +93,9 @@ canvas.framed:not([hidden]) + #camera-info { display:block }
 
 #render-actions,.render-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center }
 #render-actions { margin-bottom:12px }
-#light-quality { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
-#light-quality span { color:inherit; font:inherit; margin:0 }
-#render-size,#samples { padding:8px; border:1px solid #bbbab3; border-radius:8px; font:inherit; color:inherit; background:white }
+:is(#light-quality,#png-light) { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+:is(#light-quality,#png-light) span { color:inherit; font:inherit; margin:0 }
+#render-size,#samples,#tone { padding:8px; border:1px solid #bbbab3; border-radius:8px; font:inherit; color:inherit; background:white }
 #render-start,#render-download,:is(#detail,#super-detail)[aria-pressed=true] { background:#b63d12; color:white; border-color:#b63d12 }
 #render-dialog { color:inherit; width:min(1100px,96vw); padding:16px; border:none; border-radius:14px; background:#f6f4ef }
 #render-dialog::backdrop { background:#1e1d1bd9 }

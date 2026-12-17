@@ -119,6 +119,12 @@ O comando copiado usa a resolução selecionada para o PNG. Com luz solar, **Amo
 começa em 16. Escolha **64 · Menos ruído** para suavizar as sombras e a luz indireta.
 As amostras extras aumentam o tempo de renderização. A escolha fica salva com a cena.
 
+No Intervalo, **Luz do PNG** começa em **Suave**. Escolha **Contraste · como na prévia**
+para distinguir as faces brancas com uma luz alta, exposição menor e sem rebatidas difusas.
+O PNG mantém as sombras por traçado de raios. A opção afeta apenas o render e o comando copiado.
+Com o piso ligado, o acabamento difuso também se aplica a objetos editados com a cor
+do piso `#cecece`. O concreto sob luz solar agora preserva o grão nas superfícies brancas.
+
 #### Editor de EisenScript
 
 No Intervalo, escolha **Editar .es**, altere a escultura e clique em **Aplicar**.

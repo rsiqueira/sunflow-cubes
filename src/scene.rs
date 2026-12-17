@@ -37,19 +37,16 @@ pub enum Material {
 
 impl Material {
     /// Cor difusa usada pela iluminação com sol e céu (o `bright` do amb-occ vira o albedo).
-    pub fn albedo(&self, factor: f64) -> V3 {
+    pub fn albedo(&self, factor: f64, peak: f64) -> V3 {
         let c = match *self {
             Material::AmbOcc { bright, .. } => bright,
             Material::Diffuse { color } | Material::Grit { color, .. } | Material::Shiny { color, .. } => color,
             _ => v3(0.0, 0.0, 0.0),
-        } * factor;
-        // albedo 1 faz a luz rebater sem perda: limita a 0.9 mantendo a tonalidade
-        let m = c.x.max(c.y).max(c.z);
-        if m > 0.9 {
-            c * (0.9 / m)
-        } else {
-            c
-        }
+        };
+        // Reserva margem para os picos da textura antes de modular a cor.
+        // Assim o limite de 0.9 não uniformiza o concreto branco.
+        let m = c.x.max(c.y).max(c.z) * factor.max(peak);
+        if m > 0.9 { c * (0.9 / m) * factor } else { c * factor }
     }
 
     pub fn shiny(color: V3, refl: f64) -> Result<Self, String> {

@@ -119,6 +119,12 @@ The copied command uses the selected PNG resolution. With sunlight, **Light samp
 defaults to 16. Choose **64 · Lower noise** for smoother shadows and indirect light.
 The extra samples increase render time. This setting is saved with the scene.
 
+For Interval, **PNG lighting** defaults to **Soft**. Choose **Contrast · like preview**
+to separate white faces with an overhead fill, lower exposure and no diffuse bounces.
+The PNG retains ray-traced shadows. This affects the render and copied command only.
+With the floor enabled, the diffuse finish also applies to edited objects matching
+the floor color `#cecece`. Sunlit concrete now reserves room for grain on white surfaces.
+
 #### EisenScript editor
 
 In Interval, choose **Edit .es**, change the sculpture and click **Apply**.

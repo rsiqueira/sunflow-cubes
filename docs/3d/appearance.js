@@ -5,11 +5,12 @@ const $ = id => document.getElementById(id)
 export function appearance(interval,refresh) {
   const ratio = $('ratio'), finish = $('finish'), lighting = $('lighting')
   const az = $('sun-az'), el = $('sun-el')
-  const samples = $('samples')
-  const defaults = {samples:'16',ratio:interval?'560x644':'768x432',finish:'concrete',
+  const samples = $('samples'), tone = $('tone')
+  const defaults = {tone:'soft',samples:'16',ratio:interval?'560x644':'768x432',finish:'concrete',
     lighting:interval?'sun':'studio','sun-az':-66,'sun-el':50}
-  const inputs = [ratio,finish,lighting,az,el,samples]
+  const inputs = [ratio,finish,lighting,az,el,samples,tone]
   $('light-mode').hidden = interval
+  $('png-light').hidden = !interval
   finish.querySelector('[value="charcoal"]').disabled = interval
   const formats = Array.from(ratio.options,option=>{
     const button = document.createElement('button')
@@ -50,7 +51,13 @@ export function appearance(interval,refresh) {
     get sunlight() { return lighting.value === 'sun' },
     get az() { return +az.value },
     get el() { return +el.value },
-    get lightArgs() {
+    lightArgs(floor) {
+      if (interval && tone.value==='contrast') {
+        return ' --sun '+az.value+' '+el.value+" --sun-size 26 --sun-power 2.15"+
+          " --zenith '#ffffff' --horizon '#ffffff' --ground '#dddddd' --sun-color '#ffffff'"+
+          ' --exposure .35 --bounces 0 --light-samples '+samples.value+
+          ' --fill 35 70 1.1 40'+(floor ? " --material '#cecece=diffuse'" : '')
+      }
       return ' --sun '+az.value+' '+el.value+" --sun-size 34 --sun-power 2.5"+
         " --zenith '#ffffff' --horizon '#ffffff' --ground '#929292' --sun-color '#ffffff'"+
         ' --exposure .44 --bounces 1 --light-samples '+samples.value

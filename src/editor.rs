@@ -7,6 +7,7 @@ mod mt;
 mod preview;
 mod scene;
 
+use math::v3;
 use std::cell::RefCell;
 
 thread_local! {
@@ -31,8 +32,15 @@ fn generate(source: &[u8]) -> Result<Vec<u8>, String> {
     }
     let opts = build::ConvertOpts { grids: false, grid_width: 0.05, ao_samples: 16, ao_dist: 6.0 };
     let scene = build::objects_to_scene(&built.objects, &opts, &mut Vec::new());
-    // The interactive camera overrides the CUB1 header in the editor.
-    let camera = build::ss_camera(&built.view, 1.);
+    // Apply keeps the interactive camera, but the gallery uses the CUB1 up
+    // vector to orient geometry. Editor coordinates always use the XY floor.
+    let camera = scene::Camera {
+        eye: v3(0., -20., 0.),
+        target: v3(0., 0., 0.),
+        up: v3(0., 0., 1.),
+        fov: 29.,
+        aspect: 1.,
+    };
     preview::encode(&scene, &camera).map_err(|e| e.to_string())
 }
 

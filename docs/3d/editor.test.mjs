@@ -17,6 +17,15 @@ function compile(source) {
   return result
 }
 
+test('Apply preserves the vertical axis of both editable gallery scenes',()=>{
+  // decode() uses CUB1 camera up (bytes 28–39) to orient every instance.
+  for (const [source,scene] of [['stonehenge','stonehenge'],['intervalo-sem-piso','intervalo-perspectiva']]) {
+    const edited=compile(read('./data/'+source+'.es'))
+    const original=gunzipSync(read('./data/'+scene+'.cub'))
+    assert.deepEqual(edited.subarray(28,40),original.subarray(28,40),scene)
+  }
+})
+
 test('Interval instances match the native CUB1 export without its floor',()=>{
   const source = read('./data/intervalo-sem-piso.es')
   assert.deepEqual(source,read('../../exemplos/novos/intervalo-sem-piso.es'))

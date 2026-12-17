@@ -97,7 +97,7 @@ pub struct Light {
     pub ground: V3,
     /// Rebatidas difusas depois do primeiro ponto.
     pub bounces: u32,
-    /// Raios de luz rebatida no primeiro ponto visível.
+    /// Amostras por disco direcional e para a luz indireta no primeiro ponto difuso.
     pub samples: u32,
     pub exposure: f64,
 }

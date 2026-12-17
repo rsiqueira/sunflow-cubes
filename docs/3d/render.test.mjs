@@ -32,3 +32,22 @@ for (const command of [interval,kite]) {
     assert(pixels.flatMap(v=>Array.from(v)).some(v=>v<100))
   })
 }
+
+test('light samples reduce direct sunlight noise without changing mean brightness',()=>{
+  // A uniform plane and black sky isolate the finite solar disc.
+  const plane = '{ z -1 s 100 100 1 color #ffffff } box'
+  function stats(samples) {
+    const command = 'sunflow render scene.es --eye 0 -3 5 --look 0 0 0 --up 0 0 1 --fov 20'+
+      ' --sun 0 25 --sun-size 34 --sun-power 2 --sun-color #ffffff --bounces 0'+
+      ' --zenith #000000 --horizon #000000 --ground #000000 --aa 1 --light-samples '+samples
+    const {input} = prepareJob(command+' --size 32x32',plane,'32x32')
+    const wasm = renderer(module,input)
+    const pixels = wasm.tile(tiles(32,32,wasm.side,1)[0]).filter((_,i)=>i%4===0)
+    const mean = pixels.reduce((a,b)=>a+b,0)/pixels.length
+    return {mean, variance:pixels.reduce((sum,v)=>sum+(v-mean)**2,0)/pixels.length}
+  }
+  const single = stats(1), multi = stats(16)
+  assert(single.variance>10)
+  assert(multi.variance<single.variance/10)
+  assert(Math.abs(single.mean-multi.mean)<6)
+})

@@ -790,16 +790,27 @@ impl<'a> Ctx<'a> {
         }
         let eps = 1e-9 * (1.0 + p.max_abs());
         let origin = p + n * eps;
-        // Compartilhar as coordenadas da amostra preserva a sequência do céu e das rebatidas.
+        let k = if bounce == 0 { ((l.samples as f64 * self.opts.ao_mul).round() as u32).max(1) } else { 1 };
+        // Espiral de Fibonacci com rotação aleatória por ponto. Usa os mesmos
+        // dois sorteios mesmo com várias amostras, preservando os raios indiretos.
         let radius = rng.next();
-        let ph = 2.0 * std::f64::consts::PI * rng.next();
+        let ph = std::f64::consts::TAU * rng.next();
         let direct = |dir: V3, cos_radius: f64, color: V3| {
+            const GOLDEN_ANGLE: f64 = 2.399_963_229_728_653;
             let (su, sv) = basis(dir);
-            let ct = 1.0 - radius * (1.0 - cos_radius);
-            let st = (1.0 - ct * ct).max(0.0).sqrt();
-            let ldir = (su * (ph.cos() * st) + sv * (ph.sin() * st) + dir * ct).norm();
-            let ndl = shading_normal.dot(ldir);
-            if ndl > 0.0 { color.mul_elem(self.transmittance(origin, ldir, f64::INFINITY)) * ndl } else { v3(0.0, 0.0, 0.0) }
+            let count = if cos_radius == 1.0 { 1 } else { k };
+            let mut sum = v3(0.0, 0.0, 0.0);
+            for i in 0..count {
+                let ct = 1.0 - (i as f64 + radius) / count as f64 * (1.0 - cos_radius);
+                let st = (1.0 - ct * ct).max(0.0).sqrt();
+                let (sin, cos) = (ph + i as f64 * GOLDEN_ANGLE).sin_cos();
+                let ldir = su * (cos * st) + sv * (sin * st) + dir * ct;
+                let ndl = shading_normal.dot(ldir);
+                if ndl > 0.0 {
+                    sum = sum + self.transmittance(origin, ldir, f64::INFINITY) * ndl;
+                }
+            }
+            color.mul_elem(sum / count as f64)
         };
         let mut acc = direct(l.sun_dir, l.sun_cos, l.sun);
         if let Some(fill) = l.fill {
@@ -823,7 +834,6 @@ impl<'a> Ctx<'a> {
             }
         }
         // céu e rebatidas: vários raios no primeiro ponto, um nos seguintes
-        let k = if bounce == 0 { ((l.samples as f64 * self.opts.ao_mul).round() as u32).max(1) } else { 1 };
         let (bu, bv) = basis(n);
         let side = (k as f64).sqrt().floor().max(1.0) as u32;
         let strat = side * side;

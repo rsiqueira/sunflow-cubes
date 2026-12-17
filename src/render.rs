@@ -486,12 +486,14 @@ pub struct RenderOpts {
     pub pixel_offset: (f64, f64),
     /// Com sol: o fundo vem de --bg (senão, o céu aparece atrás).
     pub light_bg: bool,
+    pub studio: bool,
 }
 
 pub(crate) struct Ctx<'a> {
     scene: &'a Scene,
     accel: &'a Accel,
     cam: CamBasis,
+    studio_key: Option<V3>,
     opts: &'a RenderOpts,
     /// (raio, distância de foco) da lente fina
     lens: Option<(f64, f64)>,
@@ -721,6 +723,20 @@ impl<'a> Ctx<'a> {
             n = -n;
         }
         let scale = |s: u32| ((s as f64 * self.opts.ao_mul).round() as u32).max(1);
+        if let Some(key) = self.studio_key {
+            let (color, texture) = match *mat {
+                Material::Grit { color, frequency } => (color, grit(p, n, frequency).0),
+                Material::Diffuse { color } | Material::Shiny { color, .. } =>
+                    (color, self.opts.texture.factor(p, mat)),
+                _ => return v3(0., 0., 0.),
+            };
+            // Lambert diffuse in linear space. Only local contact shading attenuates
+            // the studio lights, so enclosed faces retain their material contrast.
+            let visibility = self.ao(p, n, scale(16), 1.45, rng);
+            let light = (1.12 + 2.35 * n.dot(key).max(0.)) / std::f64::consts::PI;
+            return color * (texture * light * (0.72 + 0.28 * visibility))
+                + self.shiny(mat, p, d, n, depth, rng);
+        }
         match *mat {
             Material::AmbOcc {
                 bright,
@@ -991,10 +1007,14 @@ pub(crate) fn context<'a>(scene: &'a Scene, cam: &Camera, accel: &'a Accel, opts
         )),
         _ => None,
     };
+    let cam = CamBasis::new(cam);
+    // viewer.js attaches the key to the camera. Its target stays at the world origin.
+    let studio_key = opts.studio.then(|| (cam.eye - cam.u * 4. + cam.v * 7. + cam.w * 4.).norm());
     Ctx {
+        studio_key,
         scene,
         accel,
-        cam: CamBasis::new(cam),
+        cam,
         opts,
         lens,
         has_clear: accel.has_clear(),
@@ -1213,7 +1233,7 @@ mod tests {
         scene.background = v3(0.8, 0., 0.);
         let opts = RenderOpts {
             floor: None, aa_side: 3, ao_mul: 1., srgb_output: false,
-            width: 9, height: 9, pixel_offset: (0., 0.), light_bg: true,
+            width: 9, height: 9, pixel_offset: (0., 0.), studio: false, light_bg: true,
             texture: Texture::Noise(1.0, 15.0), bg_bottom: Some(v3(0., 0., 0.8)),
         };
         let (accel, _) = Accel::build(&scene);
@@ -1259,7 +1279,7 @@ mod tests {
         };
         let opts = RenderOpts {
             floor: None, aa_side: 1, ao_mul: 1., srgb_output: false,
-            width: 9, height: 9, pixel_offset: (0., 0.), light_bg: false, texture: Texture::Plain, bg_bottom: None,
+            width: 9, height: 9, pixel_offset: (0., 0.), studio: false, light_bg: false, texture: Texture::Plain, bg_bottom: None,
         };
         let center = |s: &Scene| {
             let (accel, _) = Accel::build(s);
@@ -1282,7 +1302,7 @@ mod tests {
         };
         let opts = RenderOpts {
             floor: None, aa_side: 1, ao_mul: 1., srgb_output: false,
-            width: 9, height: 9, pixel_offset: (0., 0.), light_bg: false, texture: Texture::Plain, bg_bottom: None,
+            width: 9, height: 9, pixel_offset: (0., 0.), studio: false, light_bg: false, texture: Texture::Plain, bg_bottom: None,
         };
         let center = |distance: f64, blocker: f64| {
             let mut scene = Scene::default();
@@ -1326,7 +1346,7 @@ mod tests {
         };
         let mut opts = RenderOpts {
             floor: None, aa_side: 2, ao_mul: 1., srgb_output: false,
-            width: 9, height: 9, pixel_offset: (0., 0.), light_bg: false, texture: Texture::Plain, bg_bottom: None,
+            width: 9, height: 9, pixel_offset: (0., 0.), studio: false, light_bg: false, texture: Texture::Plain, bg_bottom: None,
         };
         let plain = render(&scene, &camera, &accel, &opts, false);
         assert!(plain.rgb.iter().all(|&v| v == 255));

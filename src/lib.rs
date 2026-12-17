@@ -38,6 +38,7 @@ OPÇÕES DE RENDER
   --quick               prévia rápida (--aa 2 --ao 0.5)
   --preview3d           exporta instâncias compactadas para o visualizador (requer -o arquivo.cub)
   --grain N             grão monocromático nos meios-tons (0 a 1, padrão 0)
+  --studio              luz da câmera e ambiente da prévia 3D, com oclusão local
   --linear              grava sem a curva sRGB (o padrão é sRGB, como os PNGs do Sunflow)
   --texture concrete    grão fino nas peças escuras e mais sutil nas claras
   --texture charcoal    concreto carvão nas superfícies pretas e cinza-escuras
@@ -508,6 +509,20 @@ fn prepare(a: &Args, scene: &mut Scene, cam: &Camera, w: u32, h: u32) -> Result<
         return Ok(None);
     }
     apply_light(a, scene, cam)?;
+    let studio = a.has("--studio");
+    if studio {
+        if scene.light.is_some() {
+            return Err("--studio não combina com iluminação solar".into());
+        }
+        // CUB1 stores display RGB. Match the preview's linear diffuse colors.
+        for mat in &mut scene.materials {
+            if let Material::AmbOcc { bright: c, .. } = *mat {
+                *mat = Material::Diffuse {
+                    color: v3(srgb_to_linear(c.x), srgb_to_linear(c.y), srgb_to_linear(c.z)),
+                };
+            }
+        }
+    }
     let focus = match a.get("--focus") {
         None | Some("auto") => None,
         Some(f) => Some(f.parse::<f64>().map_err(|_| format!("--focus espera distância ou auto: {}", f))?),
@@ -561,6 +576,7 @@ fn prepare(a: &Args, scene: &mut Scene, cam: &Camera, w: u32, h: u32) -> Result<
             Some(v) if v.len() == 2 => (v[0].parse().unwrap_or(0.0), v[1].parse().unwrap_or(0.0)),
             _ => (0.0, 0.0),
         },
+        studio,
         light_bg: a.has("--bg"),
     };
     Ok(Some((opts, grain)))

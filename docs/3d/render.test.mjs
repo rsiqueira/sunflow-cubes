@@ -86,3 +86,27 @@ test('gallery CUB1 scenes render directly in WebAssembly',()=>{
     assert.equal(w.tile(tiles(12,12,w.side,1)[0]).length,12*12*4)
   }
 })
+
+test('Studio keeps white concrete distinct from dark blocks inside the Kite',()=>{
+  const command = 'sunflow kite --grid 10 --length 132 --seed 70 --cube .89 --white .46'+
+    ' --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155'+
+    ' --texture concrete --eye 9.55227 9.22995 3.17501 --look 13.59458 8.28285 6.15094'+
+    ' --up 0 0 1 --fov 104 --floor -5.95 --size 96x54 --aa 2 --ao .5'
+  function sample(flags) {
+    const {input}=prepareJob(command+flags,'','96x54')
+    const w=renderer(module,input)
+    const pixels=new Uint8Array(96*54)
+    for (const t of tiles(96,54,w.side,1)) {
+      const rgba=w.tile(t)
+      for(let i=0;i<t.width*t.height;i++)
+        pixels[(t.y+Math.floor(i/t.width))*96+t.x+i%t.width]=rgba[i*4]
+    }
+    return (x,y)=>pixels[y*96+x]
+  }
+  const original=sample(" --linear --bg '#f9f9f9'")
+  const studio=sample(" --studio --bg '#f2f2f2'")
+  assert(original(55,15)<80)
+  assert(studio(55,15)>160)
+  assert(studio(47,19)>15 && studio(47,19)<85)
+  assert.equal(studio(15,13),242)
+})

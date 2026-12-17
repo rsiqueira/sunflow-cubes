@@ -127,6 +127,10 @@ strength, so shadows and contrast can still differ. Interval also offers **Soft*
 In **Floor settings**, choose matte white or the sandstone used for the tetrominoes.
 Adjust width and depth with the floor visible. Both reflection views of Kite start in Studio
 with an infinite mirror. Moving the sun switches to sunlight and sandstone.
+The copied command uses `--studio` for the same ambient and camera lights as the preview.
+Local occlusion preserves detail between rows. The PNG traces reflections and contact
+shadows, so these may differ from the interactive view. For older Studio commands,
+replace `--linear --bg '#f9f9f9'` with `--studio --bg '#f2f2f2'` after rebuilding.
 The copied command carries custom floors through `--floor` and `--floor-size`.
 
 #### EisenScript editor

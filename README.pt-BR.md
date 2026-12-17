@@ -127,6 +127,10 @@ atenuada, por isso sombras e contraste ainda podem variar. O Intervalo também o
 Em **Configurar piso**, escolha branco fosco ou o arenito dos tetraminós.
 Ajuste a largura e a profundidade com o piso visível. As duas vistas com reflexo do Kite
 começam em Estúdio com espelho infinito. Mover o sol ativa a luz solar e o arenito.
+O comando copiado usa `--studio` para reproduzir a luz ambiente e a luz da câmera da prévia.
+A oclusão local preserva os detalhes entre fileiras. O PNG calcula reflexos e sombras de
+contato por traçado de raios, por isso eles podem diferir da prévia. Em comandos antigos
+do Estúdio, troque `--linear --bg '#f9f9f9'` por `--studio --bg '#f2f2f2'` após recompilar.
 O comando copiado leva o piso personalizado em `--floor` e `--floor-size`.
 
 #### Editor de EisenScript

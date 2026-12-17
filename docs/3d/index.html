@@ -36,7 +36,28 @@
       <div><small id="number"></small><h1></h1></div>
       <button id="mode" data-pt="Explorar em 3D">Explore in 3D</button>
     </div>
+    <div id="render-actions" hidden>
+      <label for="render-size" data-pt="Resolução do PNG">PNG resolution</label>
+      <select id="render-size"></select>
+      <button id="render-start" data-pt="Renderizar PNG">Render PNG</button>
+    </div>
+    <dialog id="render-dialog" aria-labelledby="render-title">
+      <div class="render-head">
+        <strong id="render-title">Sunflow Light</strong>
+        <output id="render-dimensions"></output>
+        <button id="render-close" data-pt="Voltar ao 3D">Back to 3D</button>
+      </div>
+      <div id="render-image"></div>
+      <progress id="render-progress" max="100" value="0" aria-label="Rendering progress" data-pt-aria-label="Progresso do render"></progress>
+      <div class="render-head">
+        <div id="render-status" role="status"></div>
+        <button id="render-cancel" data-pt="Cancelar">Cancel</button>
+        <button id="render-download" hidden data-pt="Baixar PNG">Download PNG</button>
+      </div>
+      <small id="render-tip" data-pt="Mantenha esta aba aberta. Imagens grandes podem levar vários minutos.">Keep this tab open. Large images may take several minutes.</small>
+    </dialog>
     <div id="controls" hidden>
+      <button id="detail" aria-pressed="false" data-pt="Prévia detalhada">Detailed preview</button>
       <button id="spin" aria-pressed="false" data-pt="Giro automático">Auto-rotate</button>
       <button id="wire" aria-pressed="false">Wireframe</button>
       <button id="floor" aria-pressed="true" data-pt="Piso">Floor</button>

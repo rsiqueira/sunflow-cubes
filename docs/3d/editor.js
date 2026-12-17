@@ -106,6 +106,12 @@ export function sceneEditor(replace,floor) {
     setTimeout(()=>URL.revokeObjectURL(link.href),1000)
   }
   return {
+    async sceneText() {
+      if (applied !== undefined) return applied+(floor.visible ? floorCode : '')
+      const res = await fetch('./data/intervalo-sem-piso.es')
+      if (!res.ok) throw Error()
+      return await res.text()+(floor.visible ? floorCode : '')
+    },
     get edited() { return applied !== original },
     get pending() { return original && applied !== source.value },
     dispose() {

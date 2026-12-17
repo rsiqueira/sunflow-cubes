@@ -2,6 +2,7 @@ import {locale,text} from './language.js'
 const landscape = 'kite-reflexo-horizontal'
 const interval = 'intervalo-perspectiva'
 const hasCamera = id => id === landscape || id === interval
+const studioOnly = document.documentElement.hasAttribute('data-studio')
 const works = [
   ['master-cube-caos-40',text('Master Cube · Chaos 40','Master Cube · Caos 40'),0],
   ['master-sphere','Master Sphere',1],
@@ -14,8 +15,8 @@ const works = [
   ['kite-reflexo',text('Binary Kite · Reflection','Binary Kite · Reflexo'),-1],
   [landscape,text('Binary Kite · Landscape reflection','Binary Kite · Reflexo horizontal'),-1],
   [interval,text('Interval in white · Looking up','Intervalo em branco · De baixo para cima'),0]
-]
-const imagePath = id => id === interval ? '../img/'+id+'.png' : './data/'+id+(id.startsWith('kite-') ? '.png' : '.jpg')
+].filter(([id])=>!studioOnly || hasCamera(id))
+const imagePath = id => id === interval ? (studioOnly ? './data/' : '../img/')+id+'.png' : './data/'+id+(id.startsWith('kite-') ? '.png' : '.jpg')
 const $ = selector => document.querySelector(selector)
 const canvas = $('canvas'), photo = $('#photo'), mode = $('#mode')
 let current, active, pending
@@ -32,7 +33,7 @@ function select(i) {
   $('#status').textContent = ''
   mode.textContent = text('Explore in 3D','Explorar em 3D')
   mode.disabled = photo.hidden = false
-  canvas.hidden = $('#controls').hidden = $('#camera').hidden = true
+  $('#render-actions').hidden = canvas.hidden = $('#controls').hidden = $('#camera').hidden = true
   document.querySelectorAll('nav button').forEach((button,j) => button.ariaCurrent = String(i===j))
 }
 works.forEach(([id,title],i) => {
@@ -62,20 +63,28 @@ mode.onclick = async () => {
     const {openScene} = await import('./viewer.js')
     signal.throwIfAborted()
     active = await openScene(canvas,id,floorIndex,signal,hasCamera(id))
-    canvas.hidden = $('#controls').hidden = false
+    $('#render-actions').hidden = canvas.hidden = $('#controls').hidden = false
     mode.disabled = false
     photo.hidden = true
     mode.textContent = text('View render','Ver fotografia')
     $('#number').textContent += ' · '+active.count.toLocaleString(locale)+text(' objects',' peças')
     $('#floor').hidden = !active.hasFloor
-    $('#camera').hidden = $('#shadows').hidden = !hasCamera(id)
-    for (const name of ['spin','floor','wire','shadows']) {
+    $('#render-actions').hidden = $('#camera').hidden = $('#shadows').hidden = !hasCamera(id)
+    for (const name of ['spin','floor','wire','shadows','detail']) {
       const button = $('#'+name)
       button.ariaPressed = String(name==='floor' || (name==='shadows' && id===interval))
-      button.onclick = () => {
+      button.onclick = async () => {
         const enabled = button.ariaPressed !== 'true'
         button.ariaPressed = String(enabled)
-        active[name](enabled)
+        try {
+          await active[name](enabled)
+        } catch (error) {
+          if (signal.aborted) return
+          if (name !== 'detail') throw error
+          button.ariaPressed = 'false'
+          await active.detail(false)
+          $('#status').textContent = text('Detailed preview unavailable. Using normal quality.','Prévia detalhada indisponível. Usando qualidade normal.')
+        }
       }
     }
   } catch (error) {

@@ -106,6 +106,17 @@ function studioLight(scene,interval,bounds) {
       sun.position.set(Math.cos(a)*Math.cos(el),Math.sin(a)*Math.cos(el),Math.sin(el))
         .multiplyScalar(radius*3).add(center)
     },
+    detail(on) {
+      for (const light of scene.children.filter(o=>o.shadow)) {
+        const size = (light === sun ? 1024 : 512)*(on ? 2 : 1)
+        const map = light.shadow
+        if (map.mapSize.x === size) continue
+        map.map?.dispose()
+        map.map = null
+        map.mapSize.set(size,size)
+        map.radius *= on ? 2.4 : 1/2.4
+      }
+    },
     enable(on) {
       renderer.shadowMap.enabled = sun.castShadow = on
     },
@@ -185,6 +196,7 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
     return next.count
   }
   canvas.classList.toggle('framed',framed)
+  let detailed = false, ao
   const draw = () => {
     panel?.update()
     if (panel) {
@@ -197,13 +209,13 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
       }
     }
     renderer.render(scene,camera)
+    if (!sculpture.wireframe) ao?.draw()
   }
   function resize() {
     const frame = panel?.style.aspect ?? aspect
     canvas.classList.toggle('portrait',framed && frame <= 1)
     const {clientWidth:w,clientHeight:h} = canvas.parentElement
     if (!w || !h) return
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))
     const width = framed ? Math.min(w,h*frame) : w
     const height = framed ? width/frame : h
     if (framed) {
@@ -211,11 +223,16 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
       canvas.style.height = height+'px'
       panel.place((w-width)/2,(h-height)/2)
     }
+    // Keep supersampling within a practical GPU budget on large screens.
+    const ratio = detailed ? Math.min(3,Math.max(1.8,devicePixelRatio*1.5),
+      Math.sqrt(3500000/(width*height))) : Math.min(devicePixelRatio,1.6)
+    renderer.setPixelRatio(ratio)
     renderer.setSize(width,height,false)
     camera.aspect = width/height
     const half = Math.tan(T.MathUtils.degToRad((panel?.fov ?? fov)/2))
     camera.fov = T.MathUtils.radToDeg(2*Math.atan(half/Math.min(frame,camera.aspect)))
     camera.updateProjectionMatrix()
+    ao?.resize(canvas.width,canvas.height)
     draw()
   }
   const observer = new ResizeObserver(resize)
@@ -234,12 +251,26 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
   return {
     count,spin,hasFloor:Boolean(floor),
     reset() { panel?.reset(); controls.reset(); resize() },
+    async detail(on) {
+      detailed = on
+      ao?.dispose()
+      ao = null
+      if (on) {
+        const {occlusion} = await import('./quality.js')
+        if (signal.aborted || !detailed || ao) return
+        ao = occlusion(renderer,scene,camera)
+      }
+      sculpture.detailed?.(on)
+      if (studio) studio.detail(on)
+      resize()
+    },
     shadows(on) { studio.enable(on); draw() },
     wire(on) { sculpture.wireframe = on; draw() },
     floor(on) { floor.visible = on; draw() },
     dispose() {
       spin(false)
       observer.disconnect()
+      ao?.dispose()
       editor?.dispose()
       panel?.dispose()
       if (framed) {

@@ -33,6 +33,38 @@ sun and sky lighting, glass, mirrors and [depth of field](#sun-glass-and-depth-o
 Compared with the original 2010 Sunflow PNGs, the new renders differ by about
 2 levels out of 255 per pixel on average, consistent with ambient occlusion noise.
 
+## Sunflow in the browser
+
+[Download the static studio](docs/sunflow-light-web.zip). Unzip and upload the contents
+of the folder containing `index.html`, preserving the paths. The studio works in a
+subdirectory. Use HTTP or HTTPS with JavaScript modules, Web Workers, WebGL 2 and
+WebAssembly enabled. Opening the HTML directly from the filesystem may block modules.
+Visitors need only their browser. No terminal or rendering server is required.
+
+- **Detailed preview** keeps camera rotation and zoom interactive. It increases material
+  and shadow detail, supersamples the frame and adds screen-space ambient occlusion on
+  compatible GPUs. Turn it off if navigation becomes slow.
+- **Render PNG** runs the Rust engine for Interval and landscape Kite. Choose a resolution
+  up to 3840 × 2160 at 16:9 or 3200 × 3680 at 20:23. The first pass shows the entire frame
+  at low resolution. Final tiles fill in from the center out. Click the image to inspect
+  individual pixels. **Cancel** stops processing and keeps the partial preview until you
+  return to 3D. Once complete, use **Download PNG** before closing.
+- Keep the tab open. Large images can take minutes and use considerable memory. The scene
+  is processed locally. Preview shadows and wireframe are display controls. The render
+  uses scene lighting and materials to calculate shading and shadows.
+
+To rebuild the package after changing the code, use these commands from the project root.
+The ZIP includes both WebAssembly modules, Three.js, the scenes and engine sources.
+
+```sh
+npm ci --prefix docs/3d
+rustup target add wasm32-unknown-unknown
+sh tools/editor.sh
+sh tools/web-render.sh
+node --test docs/3d/*.test.mjs
+python3 tools/package-web.py
+```
+
 ## Explore in 3D
 
 The local gallery includes Master Cube · Chaos 40, Master Sphere, Spiral Mandala, Spiral Forest
@@ -72,7 +104,7 @@ use the original sculpture colors as material selectors. If you change the color
 update the `--material` selectors in the command. The preview is approximate.
 In Interval and Kite’s **Sun · Sandstone** mode, adjust the sun azimuth relative to the camera
 and its elevation. **Save angle** also stores those settings, material and aspect ratio.
-For a 16:9 Kite in 4K, replace `--size 768x432 --aa 3` with `--size 3840x2160 --aa 4`.
+The copied command uses the selected PNG resolution.
 
 #### EisenScript editor
 

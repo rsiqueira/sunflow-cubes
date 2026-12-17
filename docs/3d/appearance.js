@@ -60,16 +60,38 @@ export function appearance(interval,refresh) {
 export function sculptureMaterial() {
   const material = new T.MeshPhongMaterial({side:T.DoubleSide,shininess:48})
   const grain = {value:new T.Vector3()}
+  const high = {value:false}
+  material.detailed = enabled => { high.value=enabled }
   material.onBeforeCompile = shader => {
     shader.uniforms.grain = grain
+    shader.uniforms.fineSurface = high
     shader.vertexShader = 'varying vec3 blockPoint;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nblockPoint = (instanceMatrix * vec4(position,1.0)).xyz;')
-    shader.fragmentShader = 'varying vec3 blockPoint; uniform vec3 grain;\n'+shader.fragmentShader.replace(
+    shader.fragmentShader = `
+      varying vec3 blockPoint;
+      uniform vec3 grain;
+      uniform bool fineSurface;
+      float speck(vec3 p) {
+        p = fract(p * vec3(.1031, .11369, .13787));
+        p += dot(p, p.yzx + 19.19);
+        return fract((p.x + p.y) * p.z);
+      }
+      float stone(vec3 p) {
+        vec3 q = floor(p), f = smoothstep(vec3(0.),vec3(1.),fract(p));
+        vec3 x=vec3(1,0,0), y=vec3(0,1,0), z=vec3(0,0,1);
+        return mix(mix(mix(speck(q),speck(q+x),f.x),mix(speck(q+y),speck(q+x+y),f.x),f.y),
+          mix(mix(speck(q+z),speck(q+x+z),f.x),mix(speck(q+y+z),speck(q+x+y+z),f.x),f.y),f.z);
+      }
+    `+shader.fragmentShader.replace(
       '#include <color_fragment>', `#include <color_fragment>
       float amount = diffuseColor.r < .1 ? grain.y : grain.z;
       if (amount > 0.) {
-        vec3 cell = floor(blockPoint * grain.x);
-        float speckle = fract(sin(dot(cell,vec3(12.9898,78.233,37.719))) * 43758.5453);
+        vec3 cell = blockPoint * grain.x;
+        float speckle = speck(floor(cell));
+        if (fineSurface) {
+          vec3 q = mat3(1.,2.,-2.,2.,1.,2.,2.,-2.,-1.) * cell / 3.;
+          speckle = stone(q)+.45*(stone(q*.43)-.5)+.18*(stone(q*.12)-.5);
+        }
         float fade = 1.0 / (1.0 + length(fwidth(blockPoint)) * grain.x * .15);
         diffuseColor.rgb *= 1.0 + fade * (speckle - 0.5) * amount;
       }`)

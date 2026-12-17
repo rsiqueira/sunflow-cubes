@@ -32,6 +32,38 @@ O renderizador suporta cubos, esferas e triângulos, oclusão de ambiente
 céu, vidro, espelho e profundidade de campo (veja [Sol, vidro e desfoque](#sol-vidro-e-desfoque)). Comparadas aos PNGs que o Sunflow gerou
 em 2010, as imagens diferem em média 2 tons em 255 por pixel, que é o ruído da oclusão.
 
+## Sunflow no navegador
+
+[Baixe o estúdio para hospedagem estática](docs/sunflow-light-web.zip). Extraia o ZIP e
+publique o conteúdo da pasta com `index.html`, preservando os caminhos. O site pode ficar
+em uma subpasta. Use HTTP ou HTTPS, com JavaScript em módulos, Web Workers, WebGL 2 e
+WebAssembly habilitados. Abrir o HTML diretamente pelo sistema de arquivos pode bloquear
+os módulos. O visitante usa o navegador, sem terminal ou servidor de renderização.
+
+- **Prévia detalhada** mantém o giro e o zoom interativos. Aumenta a definição dos
+  materiais e das sombras, usa mais amostras por pixel e, nas GPUs compatíveis,
+  acrescenta oclusão de ambiente em espaço de tela. Desative se a navegação ficar lenta.
+- **Renderizar PNG** usa o motor Rust no Intervalo e no Kite horizontal. Escolha a
+  resolução, até 3840 × 2160 em 16:9 ou 3200 × 3680 em 20:23. A primeira passagem mostra
+  o quadro inteiro em baixa resolução. Os blocos finais aparecem do centro para as bordas.
+  Clique na imagem para inspecionar os pixels. **Cancelar** interrompe o cálculo e mantém
+  a prévia parcial até voltar ao 3D. Ao concluir, use **Baixar PNG** antes de fechar.
+- Mantenha a aba aberta. Imagens grandes podem levar minutos e exigir bastante memória.
+  A cena é processada localmente. Sombras da prévia e wireframe são controles de visualização.
+  O render usa a luz e os materiais da cena, inclusive para calcular sombras.
+
+Para recriar o pacote depois de alterar o código, use as ferramentas abaixo na raiz do projeto.
+O ZIP inclui os dois módulos WebAssembly, o Three.js, as cenas e os fontes do motor.
+
+```sh
+npm ci --prefix docs/3d
+rustup target add wasm32-unknown-unknown
+sh tools/editor.sh
+sh tools/web-render.sh
+node --test docs/3d/*.test.mjs
+python3 tools/package-web.py
+```
+
 ## Explorar em 3D
 
 A galeria local contém Master Cube · Caos 40, Master Sphere, Spiral Mandala, Spiral Forest
@@ -72,7 +104,7 @@ usam as cores originais da escultura como seletores de material. Se mudar as cor
 ajuste os seletores `--material` no comando. A prévia é aproximada.
 No Intervalo e no modo **Sol · Arenito** do Kite, ajuste a direção relativa à câmera e a elevação
 do sol. **Guardar ângulo** também guarda essas opções, o material e a proporção.
-No Kite em 16:9, substitua `--size 768x432 --aa 3` por `--size 3840x2160 --aa 4` para renderizar em 4K.
+O comando copiado usa a resolução selecionada para o PNG.
 
 #### Editor de EisenScript
 

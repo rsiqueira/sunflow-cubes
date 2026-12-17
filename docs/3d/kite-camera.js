@@ -1,3 +1,4 @@
+import {renderPanel} from './render-panel.js'
 import {appearance} from './appearance.js'
 import * as T from 'three'
 import {locale,text} from './language.js'
@@ -73,6 +74,7 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
     input.setAttribute('aria-valuetext',label)
   }
   function update() {
+    output.update(style.size)
     if (floor.visible && eye.z < floorZ + .05) {
       eye.z = floorZ + .05
       camera.lookAt(target)
@@ -132,27 +134,33 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
     controls.update()
     resize()
   }
-  $('copy-view').onclick = async () => {
+  function settings() {
     pause()
     if (editor?.pending) {
-      status.textContent = text('Apply your changes before copying.','Aplique as mudanças antes de copiar.')
+      status.textContent = text('Apply your edits first.','Aplique suas mudanças primeiro.')
       return
     }
     const view = '--eye '+vector(eye)+' --look '+vector(target)+' --up 0 0 1 --fov '+fov.value
-    const size = ' --size '+style.size+' --aa 3'
+    const size = ' --size '+output.size+' --aa 3'
     if (id === 'intervalo-perspectiva') {
       const source = editor.edited ? 'intervalo-editado.es' :
         'exemplos/novos/'+(floor.visible ? 'intervalo-branco' : 'intervalo-sem-piso')+'.es'
-      command.value = 'target/release/sunflow-light render '+source+' '+view+
+      return 'target/release/sunflow-light render '+source+' '+view+
         " --bg '#828282' --bg-bottom '#bcbcbc'"+style.lightArgs+style.materialArgs+
         size+' -o renders/intervalo-angle.png'
     } else {
       const floorArg = floor.visible ? ' --floor '+(style.sunlight ? 'sandstone:' : '')+floorZ : ''
-      command.value = 'target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 '+
+      return 'target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 '+
         '--end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155'+style.materialArgs+
         ' '+view+floorArg+(style.sunlight ? style.lightArgs : ' --linear')+" --bg '#f9f9f9'"+size+
         ' --ao .5 -o renders/kite-angle.png'
     }
+  }
+  const output = renderPanel(id,settings,()=>editor?.sceneText() ?? '')
+  $('copy-view').onclick = async () => {
+    const value = settings()
+    if (!value) return
+    command.value = value
     try {
       await navigator.clipboard.writeText(command.value)
       status.textContent = editor?.edited ? text('Command copied. Download intervalo-editado.es to the project root.','Comando copiado. Baixe intervalo-editado.es na raiz do projeto.') : text('Render command copied.','Comando de renderização copiado.')
@@ -173,6 +181,7 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
     get fov() { return +fov.value },
     reset() { pause(); fov.value = initialFov; style.restore() },
     dispose() {
+      output.dispose()
       style.dispose()
       controls.removeEventListener('start',pause)
       height.oninput = azimuth.oninput = distance.oninput = fov.oninput = null

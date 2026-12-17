@@ -40,7 +40,8 @@ em uma subpasta. Use HTTP ou HTTPS, com JavaScript em módulos, Web Workers, Web
 WebAssembly habilitados. Abrir o HTML diretamente pelo sistema de arquivos pode bloquear
 os módulos. O visitante usa o navegador, sem terminal ou servidor de renderização.
 
-- **Prévia detalhada** mantém o giro e o zoom interativos. Aumenta a definição dos
+- **Prévia detalhada** começa ativada. O navegador guarda sua escolha entre cenas e visitas.
+  O giro e o zoom continuam interativos. Aumenta a definição dos
   materiais e das sombras, usa mais amostras por pixel e, nas GPUs compatíveis,
   acrescenta oclusão de ambiente em espaço de tela. Desative se a navegação ficar lenta.
 - **Renderizar PNG** usa o motor Rust no Intervalo e no Kite horizontal. Escolha a

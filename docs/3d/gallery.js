@@ -19,6 +19,9 @@ const works = [
 const imagePath = id => id === interval ? (studioOnly ? './data/' : '../img/')+id+'.png' : './data/'+id+(id.startsWith('kite-') ? '.png' : '.jpg')
 const $ = selector => document.querySelector(selector)
 const canvas = $('canvas'), photo = $('#photo'), mode = $('#mode')
+const detailKey = 'sunflow-light.detailedPreview'
+let preferDetail = true
+try { preferDetail = localStorage.getItem(detailKey) !== 'false' } catch {}
 let current, active, pending
 function select(i) {
   pending?.abort()
@@ -70,23 +73,34 @@ mode.onclick = async () => {
     $('#number').textContent += ' · '+active.count.toLocaleString(locale)+text(' objects',' peças')
     $('#floor').hidden = !active.hasFloor
     $('#render-actions').hidden = $('#camera').hidden = $('#shadows').hidden = !hasCamera(id)
-    for (const name of ['spin','floor','wire','shadows','detail']) {
+    for (const name of ['spin','floor','wire','shadows']) {
       const button = $('#'+name)
       button.ariaPressed = String(name==='floor' || (name==='shadows' && id===interval))
-      button.onclick = async () => {
+      button.onclick = () => {
         const enabled = button.ariaPressed !== 'true'
         button.ariaPressed = String(enabled)
-        try {
-          await active[name](enabled)
-        } catch (error) {
-          if (signal.aborted) return
-          if (name !== 'detail') throw error
-          button.ariaPressed = 'false'
-          await active.detail(false)
-          $('#status').textContent = text('Detailed preview unavailable. Using normal quality.','Prévia detalhada indisponível. Usando qualidade normal.')
-        }
+        active[name](enabled)
       }
     }
+    const detail = $('#detail')
+    async function setDetail(enabled) {
+      detail.ariaPressed = String(enabled)
+      try {
+        await active.detail(enabled)
+      } catch {
+        if (signal.aborted) return
+        detail.ariaPressed = 'false'
+        await active.detail(false)
+        $('#status').textContent = text('Detailed preview unavailable. Using normal quality.','Prévia detalhada indisponível. Usando qualidade normal.')
+      }
+    }
+    detail.onclick = () => {
+      preferDetail = detail.ariaPressed !== 'true'
+      try { localStorage.setItem(detailKey,String(preferDetail)) } catch {}
+      return setDetail(preferDetail)
+    }
+    detail.ariaPressed = 'false'
+    if (preferDetail) await setDetail(true)
   } catch (error) {
     if (signal.aborted) return
     console.error(error)

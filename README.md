@@ -41,7 +41,8 @@ subdirectory. Use HTTP or HTTPS with JavaScript modules, Web Workers, WebGL 2 an
 WebAssembly enabled. Opening the HTML directly from the filesystem may block modules.
 Visitors need only their browser. No terminal or rendering server is required.
 
-- **Detailed preview** keeps camera rotation and zoom interactive. It increases material
+- **Detailed preview** starts on. The browser remembers your choice across scenes and visits.
+  Rotation and zoom stay interactive. It increases material
   and shadow detail, supersamples the frame and adds screen-space ambient occlusion on
   compatible GPUs. Turn it off if navigation becomes slow.
 - **Render PNG** runs the Rust engine for Interval and landscape Kite. Choose a resolution

@@ -82,6 +82,18 @@ target/release/sunflow-light render exemplos/novos/intervalo-branco.es --eye 8.1
   --size 1600x1840 --aa 4 -o renders/demos/intervalo-perspectiva-azul.png
 ```
 
+## intervalo-concrete
+
+**Interval in white · Concrete** · [Open 3200 × 3680 PNG](img/intervalo-concrete.png)
+
+Close view with the camera 0.69 units above the floor and a 78° horizontal field of view. The `--texture concrete` finish adds subtle grain to the white faces.
+
+<img src="img/intervalo-concrete.png" width="400" alt="Looking up between the white concrete cubes of Interval.">
+
+```sh
+sh tools/demos.sh intervalo-concrete
+```
+
 ## intervalo-noturno
 
 **Interval in white · Night preview** · [Source](../exemplos/novos/intervalo-visitantes.es)

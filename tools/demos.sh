@@ -25,6 +25,12 @@ roda intervalo-branco render exemplos/novos/intervalo-branco.es --eye 24 -43 20 
   --ground '#bcbcbc' --sun-color '#ffffff' --exposure .44 --texture .09 32 \
   --bounces 1 --light-samples 16 --size 1600x1600 --aa 4
 
+roda intervalo-concrete render exemplos/novos/intervalo-branco.es \
+  --eye 4.63721 -4.4849 -5.05509 --look 0.8655 0.67181 2.40074 --up 0 0 1 --fov 78 \
+  --bg '#828282' --bg-bottom '#bcbcbc' --sun -66 50 --sun-size 34 --sun-power 2.5 \
+  --zenith '#ffffff' --horizon '#ffffff' --ground '#929292' --sun-color '#ffffff' \
+  --exposure .44 --texture concrete --bounces 1 --light-samples 16 --size 3200x3680 --aa 3
+
 roda intervalo-perspectiva render exemplos/novos/intervalo-branco.es --eye 8.1 -9.5 -5.64 --up 0 0 1 --look 0 0 2 --fov 78 \
   --bg '#828282' --bg-bottom '#bcbcbc' --sun -66 50 --sun-size 34 --sun-power 2.5 \
   --zenith '#ffffff' --horizon '#ffffff' --ground '#929292' --sun-color '#ffffff' \

@@ -94,6 +94,20 @@ roda kite-reflexo-horizontal kite --grid 10 --length 132 --seed 70 --cube .89 --
   --eye -10 22 -5.35 --look 16 12 2.8 --up 0 0 1 --fov 104 \
   --floor -5.95 --texture charcoal --linear --bg '#f9f9f9' --size 768x432 --aa 3 --ao .5
 
+# A névoa usa a mesma geometria interativa de kite-reflexo-horizontal.
+if [ "${PREVIEW3D:-}" != 1 ]; then
+  roda kite-nevoa kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 \
+    --end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 --texture concrete \
+    --eye -9.50813 25.2985 -1.06103 --look 16 12 2.8 --up 0 0 1 --fov 104 \
+    --floor sandstone:-5.95 --floor-size 360 238 --floor-color '#928c86' \
+    --sun -66 50 --sun-size 4 --sun-power 2.15 --sun-color '#ffffff' \
+    --fill 0 90 1.2 6 --fill-color '#ffffff' --unshadowed 36.6693 8.53077 1.03 '#ffffff' \
+    --unshadowed 0 -90 0.58 '#ffffff' --ambient 0.69 '#ffffff' \
+    --bounces 1 --bounce-gain .24 --neutral-tones --exposure .34 --light-samples 16 \
+    --material '#121212=diffuse' --material '#dbdbdb=diffuse' \
+    --fog 0.018225 '#eeeeee' --bg '#f2f2f2' --size 768x432 --aa 3
+fi
+
 roda charcoal render exemplos/novos/charcoal.sc --texture charcoal --sun 137 46 --sun-size 10 --sun-power 1.45 \
   --fill 65 12 .59 10 --sun-color '#ffffff' --point 58 94 21 2350 2 \
   --zenith '#949494' --horizon '#555555' --ground '#303030' \

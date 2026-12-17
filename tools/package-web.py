@@ -39,7 +39,7 @@ with ZipFile(out.with_suffix('.tmp'), 'w') as archive:
     for name in ('appearance', 'editor', 'editor-worker', 'gallery', 'kite-camera', 'language', 'library',
                  'quality', 'render-core', 'render-panel', 'render-worker', 'viewer', 'vr'):
         put(name+'.js', bundled(gallery / (name+'.js')))
-    for name in ('render.wasm', 'editor.wasm', 'style.css', 'data/scripts.js', *('data/'+name for name in scripts.values())):
+    for name in ('render.wasm', 'editor.wasm', 'style.css', 'data/scripts.js', 'data/kite-nevoa.png', *('data/'+name for name in scripts.values())):
         put(name, (gallery / name).read_bytes())
     for cub in sorted((gallery / 'data').glob('*.cub')):
         put('data/'+cub.name, cub.read_bytes())

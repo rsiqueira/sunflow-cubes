@@ -398,6 +398,21 @@ sh tools/demos.sh kite-curva-charcoal kite-curva-concrete
 sh tools/demos.sh kite-curva-concrete-4k
 ```
 
+## kite-nevoa
+
+**Binary Kite · Névoa** · [PNG · 768 × 432](3d/data/kite-nevoa.png) · [Explorar em 3D localmente](http://127.0.0.1:8310/3d/#kite-nevoa)
+
+Os 13.200 cubos de concreto projetam uma sombra sobre o arenito. Com a câmera baixa e o campo de visão horizontal de 104°, a quina mais próxima se destaca enquanto as fitas distantes se dissipam.
+
+<img src="3d/data/kite-nevoa.png" width="768" alt="Um bloco de cubos pretos e brancos flutua sobre o arenito. As fitas curvas desaparecem na névoa clara à esquerda.">
+
+A galeria abre com **Atmosfera · Névoa** em 27%, equivalente a `--fog 0.018225 '#eeeeee'`.
+O exemplo gera `renders/demos/kite-nevoa.png`.
+
+```sh
+sh tools/demos.sh kite-nevoa
+```
+
 ## kite-sandstone
 
 **Kite sobre arenito** · [Abrir PNG em 4K](img/kite-sandstone-4k.png)

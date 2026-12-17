@@ -396,6 +396,21 @@ sh tools/demos.sh kite-curva-charcoal kite-curva-concrete
 sh tools/demos.sh kite-curva-concrete-4k
 ```
 
+## kite-nevoa
+
+**Binary Kite · Fog** · [PNG · 768 × 432](3d/data/kite-nevoa.png) · [Explore in 3D locally](http://127.0.0.1:8310/3d/#kite-nevoa)
+
+The 13,200 concrete cubes cast a shadow on sandstone. The low camera and 104° horizontal field of view keep the nearest corner sharp as the distant ribbons fade.
+
+<img src="3d/data/kite-nevoa.png" width="768" alt="A block of black and white cubes hovers over sandstone. The curling ribbons fade into pale fog on the left.">
+
+The gallery opens with **Atmosphere · Fog** at 27%, equivalent to `--fog 0.018225 '#eeeeee'`.
+The demo writes `renders/demos/kite-nevoa.png`.
+
+```sh
+sh tools/demos.sh kite-nevoa
+```
+
 ## kite-sandstone
 
 **Kite over sandstone** · [Open 4K PNG](img/kite-sandstone-4k.png)

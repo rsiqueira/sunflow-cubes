@@ -14,6 +14,7 @@ const works = [
   ['kite-ss','Binary Kite · Structure Synth',-1],
   ['kite-reflexo',text('Binary Kite · Reflection','Binary Kite · Reflexo'),-1],
   [landscape,text('Binary Kite · Landscape reflection','Binary Kite · Reflexo horizontal'),-1],
+  ['kite-nevoa',text('Binary Kite · Fog','Binary Kite · Névoa'),-1],
   ['stonehenge','Stonehenge',-1],
   [interval,text('Interval in white · Looking up','Intervalo em branco · De baixo para cima'),0]
 ]

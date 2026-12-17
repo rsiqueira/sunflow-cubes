@@ -1,6 +1,6 @@
 import {headset} from './vr.js'
 import scripts from './data/scripts.js'
-import {sculptureMaterial} from './appearance.js'
+import {geometryId,sculptureMaterial} from './appearance.js'
 import * as T from 'three'
 import { OrbitControls } from './node_modules/three/examples/jsm/controls/OrbitControls.js'
 
@@ -167,13 +167,15 @@ export async function openScene(canvas,id,floorIndex,signal) {
   const henge = id==='stonehenge'
   const editorModule = scripts[id] ? await import('./editor.js') : null
   const kite = await import('./kite-camera.js')
-  const response = await fetch('./data/'+id+'.cub',{signal})
+  const response = await fetch('./data/'+geometryId(id)+'.cub',{signal})
   if (!response.ok) throw Error(response.status)
   const buffer = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   signal.throwIfAborted()
   renderer ??= new T.WebGLRenderer({canvas,antialias:true})
   const {scene,bounds,material,eye,target,up,fov,aspect,count} = decode(buffer,floorIndex)
-  const reflection = id.startsWith('kite-reflexo')
+  const reflection = geometryId(id).startsWith('kite-reflexo')
+  const shadows = !reflection || id==='kite-nevoa'
+  if (id==='kite-nevoa') eye.set(-9.50813,25.2985,-1.06103)
   const sculpture = sculptureMaterial()
   for (const mesh of scene.children) if (mesh.name!=='floor') mesh.material = sculpture
   const baked = scene.getObjectByName('floor')
@@ -210,7 +212,7 @@ export async function openScene(canvas,id,floorIndex,signal) {
   const ambient = new T.AmbientLight(0xffffff,interval ? .69 : 1.12)
   scene.add(camera,ambient)
   const studio = studioLight(scene,interval,bounds,ambient)
-  studio.enable(!reflection)
+  studio.enable(shadows)
   if (baked) {
     floor.userData.floorZ = floorZ
     floor.configure = kite.floorSurface(floor, true)
@@ -303,7 +305,7 @@ export async function openScene(canvas,id,floorIndex,signal) {
     } : null)
   }
   return {
-    count,spin,floorOn:floor.visible,shadowsOn:!reflection,
+    count,spin,floorOn:floor.visible,shadowsOn:shadows,
     get pending() { return editor?.pending },
     snapshot() {
       const view = panel.snapshot()

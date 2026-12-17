@@ -2,9 +2,12 @@ import * as T from 'three'
 
 const $ = id => document.getElementById(id)
 
+// The fog study shares the landscape geometry but has its own saved views.
+export const geometryId = id => id==='kite-nevoa' ? 'kite-reflexo-horizontal' : id
+
 export function appearance(id,aspect,refresh) {
   const interval = id==='intervalo-perspectiva', henge = id==='stonehenge'
-  const reflection = id.startsWith('kite-reflexo')
+  const reflection = geometryId(id).startsWith('kite-reflexo')
   const ratio = $('ratio'), finish = $('finish'), lighting = $('lighting')
   const az = $('sun-az'), el = $('sun-el')
   const sky = $('sky'), top = $('sky-top'), bottom = $('sky-bottom')
@@ -40,6 +43,7 @@ export function appearance(id,aspect,refresh) {
     tone:'shared',samples:'16',ratio:closest.value,finish:henge?'grit':'concrete',
     lighting:reflection?'studio':'sun','sun-az':henge?-54:-66,'sun-el':henge?30:50
   }
+  if (id==='kite-nevoa') Object.assign(defaults,{fog:'27',surface:'sandstone',lighting:'sun'})
   for (const color of colors) defaults[color.id] = '#ffffff'
   const inputs = [fog,fogTint,sky,top,bottom,ratio,finish,lighting,az,el,samples,tone,surface,width,depth,...colors]
   $('floor-config').hidden = false

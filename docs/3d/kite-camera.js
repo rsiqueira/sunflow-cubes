@@ -1,5 +1,5 @@
 import {renderPanel} from './render-panel.js'
-import {appearance} from './appearance.js'
+import {appearance,geometryId} from './appearance.js'
 import * as T from 'three'
 import {locale,text} from './language.js'
 
@@ -86,6 +86,7 @@ export function studio(scene,floorZ,reflection) {
 }
 
 export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floorZ,editor,aspect,buffer,floorIndex) {
+  const landscape = geometryId(id)==='kite-reflexo-horizontal'
   const key = 'sunflow-light.'+id+'.angle'
   const height = $('height'), fov = $('fov'), distance = $('distance')
   const azimuth = $('azimuth')
@@ -205,7 +206,7 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
       return 'target/release/sunflow-light render '+source+floorArg+' '+view+
         style.backgroundArgs+style.lightArgs(original)+style.materialArgs+
         size+' -o renders/intervalo-angle.png'
-    } else if (id!=='kite-reflexo-horizontal') {
+    } else if (!landscape) {
       const source = editor ? editor.commandSource
         : 'docs/3d/data/'+id+'.cub'+(floorIndex>=0 ? ' --cub-floor-index '+floorIndex : '')
       const light = style.backgroundArgs+(style.sunlight ? style.lightArgs(false) : ' --studio --ao .75')
@@ -219,10 +220,11 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
       const light = style.sunlight ? style.lightArgs(false)+diffuse : ' --studio --ao .5'
       return 'target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 '+
         '--end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155'+style.materialArgs+
-        ' '+view+floorArgs()+light+style.backgroundArgs+size+' -o renders/kite-angle.png'
+        ' '+view+floorArgs()+light+style.backgroundArgs+size+
+        (id==='kite-nevoa' ? ' -o renders/kite-nevoa.png' : ' -o renders/kite-angle.png')
     }
   }
-  const output = renderPanel(id,settings,()=>editor?.sceneText(originalFloor()) ?? (id==='kite-reflexo-horizontal' ? '' : buffer))
+  const output = renderPanel(id,settings,()=>editor?.sceneText(originalFloor()) ?? (landscape ? '' : buffer))
   $('copy-view').onclick = async () => {
     const value = settings()
     if (!value) return

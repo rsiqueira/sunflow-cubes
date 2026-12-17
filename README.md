@@ -44,7 +44,7 @@ Visitors need only their browser. No terminal or rendering server is required.
 - **Preview quality** has five levels from Fast to Super detailed. Detailed is the default.
   The browser remembers the setting. Higher levels increase resolution and shadow detail,
   with ambient occlusion on compatible GPUs. This slider only affects navigation.
-- **Render PNG** runs Rust in the browser for all 12 examples. Try 256 × 256 for a square
+- **Render PNG** runs Rust in the browser for all 13 examples. Try 256 × 256 for a square
   icon or 3840 × 2160 for a 16:9 image. Larger renders start with a coarse pass, then
   refine tiles from the center out. Click the image to inspect individual pixels.
   **Cancel** keeps the partial view until you return to 3D. Use **Download PNG** before closing.
@@ -67,7 +67,7 @@ python3 tools/package-web.py
 ## Explore in 3D
 
 The local gallery includes Master Cube · Chaos 40, Master Sphere, Spiral Mandala, Spiral Forest,
-Interval, Stonehenge and six views of Binary Kite. The repository includes both the images and the compressed scenes.
+Interval, Stonehenge and seven views of Binary Kite. The repository includes both the images and the compressed scenes.
 With npm and Python 3 installed, run these commands from the repository root.
 
 ```sh
@@ -157,7 +157,7 @@ The copied command carries custom floors through `--floor` and `--floor-size`.
 Choose **Edit .es** and **Apply** on Interval, Stonehenge, Master Cube, Master Sphere,
 Spiral Mandala, Spiral Forest, Binary Kite or [Binary Kite · Structure Synth](http://127.0.0.1:8310/3d/#kite-ss).
 The two editable Kites use `--seed 2`. Structure Synth includes 8,000 cubes and 96,000 grid edges.
-The other four Kite views use Rust generators without corresponding EisenScript files.
+The other five Kite views use Rust generators without corresponding EisenScript files.
 
 The editor accepts `box`, `sphere` and `grid`. Each grid adds 12 edges. Limits are 50,000 source
 objects, 110,000 visible parts, 256 KiB of source and five seconds for generation.
@@ -276,6 +276,16 @@ of `Examples/BinaryKite.es` from [Structure Synth 1.5.0](https://deb.debian.org/
 The [original screenshot](https://structuresynth.sourceforge.net/images/ss1.jpg) shows seed 2.
 I estimated the camera position from the grid corners, widened the field of view slightly and adjusted
 the contrast of the outlines. The cube sequence can vary across interpreter versions.
+
+#### Binary Kite · Fog
+
+[![A block of black and white cubes hovers over sandstone. The curling ribbons fade into pale fog on the left.](docs/3d/data/kite-nevoa.png)](docs/gallery.md#kite-nevoa)
+
+[Explore in 3D locally](http://127.0.0.1:8310/3d/#kite-nevoa) · [Render settings](docs/gallery.md#kite-nevoa)
+
+```sh
+sh tools/demos.sh kite-nevoa
+```
 
 #### Reflection
 

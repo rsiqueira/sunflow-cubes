@@ -2,16 +2,51 @@ import * as T from 'three'
 
 const $ = id => document.getElementById(id)
 
-export function appearance(interval,refresh) {
+export function appearance(id,aspect,refresh) {
+  const interval = id==='intervalo-perspectiva', henge = id==='stonehenge'
+  const reflection = id.startsWith('kite-reflexo')
   const ratio = $('ratio'), finish = $('finish'), lighting = $('lighting')
   const az = $('sun-az'), el = $('sun-el')
   const samples = $('samples'), tone = $('tone')
-  const defaults = {tone:'soft',samples:'16',ratio:interval?'560x644':'768x432',finish:'concrete',
-    lighting:interval?'sun':'studio','sun-az':-66,'sun-el':50}
-  const inputs = [ratio,finish,lighting,az,el,samples,tone]
-  $('light-mode').hidden = interval
-  $('png-light').hidden = !interval
-  finish.querySelector('[value="charcoal"]').disabled = interval
+  const surface = $('surface'), width = $('floor-width'), depth = $('floor-depth')
+  const colors = Array.from(document.querySelectorAll('#colors input'))
+  const closest = Array.from(ratio.options).reduce((best,next)=>{
+    const diff = o=>{ const [w,h]=o.value.split('x'); return Math.abs(w/h-aspect) }
+    return diff(next)<diff(best) ? next : best
+  })
+  const defaults = {
+    surface:reflection?'mirror':henge?'sandstone':'matte',
+    'floor-width':interval?240:360,'floor-depth':interval?240:238,
+    tone:'shared',samples:'16',ratio:closest.value,finish:henge?'grit':'concrete',
+    lighting:reflection?'studio':'sun','sun-az':henge?-54:-66,'sun-el':henge?30:50
+  }
+  for (const color of colors) defaults[color.id] = '#ffffff'
+  const inputs = [ratio,finish,lighting,az,el,samples,tone,surface,width,depth,...colors]
+  $('floor-config').hidden = false
+  $('floor-config').onclick = () => {
+    const panel = $('floor-panel')
+    panel.hidden = !panel.hidden
+    $('floor-config').setAttribute('aria-expanded',String(!panel.hidden))
+  }
+  $('reset-colors').onclick = () => {
+    for (const c of colors) c.value = '#ffffff'
+    refresh()
+  }
+  surface.querySelector('[value="mirror"]').hidden = !reflection
+  const shared = () => lighting.value==='sun' && tone.value==='shared'
+  const tint = id => shared() ? $(id+'-tint').value : '#ffffff'
+  function lights() {
+    return {
+      sun:{az:+az.value,el:+el.value,power:2.15,color:tint('sun')},
+      top:{az:0,el:90,power:1.2,color:tint('top')},
+      side:{az:36.6693,el:8.53077,power:1.03,color:tint('side')},
+      lower:{az:0,el:-90,power:.58,color:tint('lower')},
+      ambient:{power:.69,color:tint('ambient')}
+    }
+  }
+  $('light-mode').hidden = !reflection
+  finish.querySelector('[value="charcoal"]').disabled = interval || henge
+  for (const name of ['grit','shiny']) finish.querySelector('[value="'+name+'"]').disabled = id.startsWith('master-') || id.startsWith('spiral-')
   const formats = Array.from(ratio.options,option=>{
     const button = document.createElement('button')
     const [w,h] = option.value.split('x').map(Number)
@@ -27,7 +62,16 @@ export function appearance(interval,refresh) {
   $('ratio-options').replaceChildren(...formats)
   function sync() {
     formats.forEach((button,i)=>button.ariaPressed = String(i===ratio.selectedIndex))
-    $('light-quality').hidden = $('sun-controls').hidden = lighting.value !== 'sun'
+    $('colors').hidden = !shared()
+    const mirror = surface.value==='mirror'
+    $('mirror-note').hidden = !mirror
+    for (const dim of [width,depth]) {
+      dim.parentElement.hidden = mirror
+      dim.previousElementSibling.textContent = dim.value
+    }
+    $('light-quality').hidden = $('png-light').hidden = lighting.value !== 'sun'
+    $('sun-controls').hidden = false
+    $('sun-hint').hidden = lighting.value==='sun'
     for (const slider of [az,el]) {
       const value = slider.value+'°'
       slider.previousElementSibling.textContent = value
@@ -39,11 +83,21 @@ export function appearance(interval,refresh) {
       input.value = saved[input.id] ?? defaults[input.id]
       if (!input.value) input.value = defaults[input.id]
     }
+    if (reflection && !saved.surface && lighting.value==='sun') surface.value = 'sandstone'
+    if (interval && saved.lighting && !saved.tone) tone.value = 'soft'
     sync()
   }
   restore()
-  for (const input of inputs) input.oninput = () => { sync(); refresh() }
+  for (const input of inputs) input.oninput = () => {
+    if (input===az || input===el) lighting.value='sun'
+    if ((input===lighting || input===az || input===el) && lighting.value==='sun' && surface.value==='mirror') surface.value='sandstone'
+    if (input===surface && surface.value==='mirror') lighting.value='studio'
+    sync()
+    refresh()
+  }
   return {
+    lights,
+    get floor() { return {material:surface.value,width:+width.value,depth:+depth.value} },
     get aspect() { const [x,y] = ratio.value.split('x'); return x/y },
     get size() { return ratio.value },
     get label() { return ratio.selectedOptions[0].textContent.split(' · ')[0]+' · '+finish.selectedOptions[0].textContent },
@@ -52,6 +106,14 @@ export function appearance(interval,refresh) {
     get az() { return +az.value },
     get el() { return +el.value },
     lightArgs(floor) {
+      if (shared()) {
+        const {sun,top,side,lower,ambient} = lights()
+        const fill = l => ' --unshadowed '+[l.az,l.el,l.power].join(' ')+` '${l.color}'`
+        return ` --sun ${sun.az} ${sun.el} --sun-size 26 --sun-power ${sun.power} --sun-color '${sun.color}'`+
+          ` --fill ${top.az} ${top.el} ${top.power} 24 --fill-color '${top.color}'`+fill(side)+fill(lower)+
+          ` --ambient ${ambient.power} '${ambient.color}' --bounces 1 --bounce-gain .24 --neutral-tones --exposure .34`+
+          ' --light-samples '+samples.value+(floor ? " --material '#cecece=diffuse'" : '')
+      }
       if (interval && tone.value==='contrast') {
         return ' --sun '+az.value+' '+el.value+" --sun-size 26 --sun-power 2.15"+
           " --zenith '#ffffff' --horizon '#ffffff' --ground '#dddddd' --sun-color '#ffffff'"+
@@ -67,14 +129,18 @@ export function appearance(interval,refresh) {
       if (kind === 'matte') return ''
       if (kind === 'fine') return ' --texture .09 32'
       if (kind === 'grit' || kind === 'shiny') {
-        const colors = interval ? ['#ffffff'] : ['#121212','#dbdbdb']
-        return colors.map(hex=>" --material '"+hex+'='+(kind==='grit'?'grit:14':'shiny:.24')+"'").join('')
+        const colors = interval ? ['#ffffff'] : henge ? ['#848484'] :
+          id==='kite-ss' ? ['#393939','#efefef'] : id==='binary-kite' ? ['#000000','#b3b3b3'] : ['#121212','#dbdbdb']
+        return colors.map(hex=>" --material '"+hex+'='+(kind==='grit'?(henge?'grit:18':'grit:14'):'shiny:.24')+"'").join('')
       }
       return ' --texture '+kind
     },
     save() { return Object.fromEntries(inputs.map(input=>[input.id,input.value])) },
     restore,
     dispose() {
+      $('floor-config').onclick = $('reset-colors').onclick = null
+      $('floor-panel').hidden = $('floor-config').hidden = true
+      $('floor-config').setAttribute('aria-expanded','false')
       $('ratio-options').replaceChildren()
       for (const input of inputs) input.oninput = null
     }

@@ -2,7 +2,6 @@ import {library} from './library.js'
 import {locale,text} from './language.js'
 const landscape = 'kite-reflexo-horizontal'
 const interval = 'intervalo-perspectiva'
-const hasCamera = id => id === landscape || id === interval
 const studioOnly = document.documentElement.hasAttribute('data-studio')
 const works = [
   ['master-cube-caos-40',text('Master Cube · Chaos 40','Master Cube · Caos 40'),0],
@@ -15,16 +14,20 @@ const works = [
   ['kite-ss','Binary Kite · Structure Synth',-1],
   ['kite-reflexo',text('Binary Kite · Reflection','Binary Kite · Reflexo'),-1],
   [landscape,text('Binary Kite · Landscape reflection','Binary Kite · Reflexo horizontal'),-1],
+  ['stonehenge','Stonehenge',-1],
   [interval,text('Interval in white · Looking up','Intervalo em branco · De baixo para cima'),0]
-].filter(([id])=>!studioOnly || hasCamera(id))
-const imagePath = id => id === interval ? (studioOnly ? './data/' : '../img/')+id+'.png' : './data/'+id+(id.startsWith('kite-') ? '.png' : '.jpg')
+]
+const imagePath = id => id === interval ? (studioOnly ? './data/' : '../img/')+id+'.png' : './data/'+id+(id.startsWith('kite-') || id==='stonehenge' ? '.png' : '.jpg')
 const $ = selector => document.querySelector(selector)
 const canvas = $('canvas'), photo = $('#photo'), mode = $('#mode')
 const detailKey = 'sunflow-light.detailedPreview'
-let quality = 1
+const levels = ['fast','false','true','high','super']
+const labels = text(['Fast','Normal','Detailed','High','Super detailed'],
+  ['Rápida','Normal','Detalhada','Alta','Superdetalhada'])
+let quality = 2
 try {
   const stored = localStorage.getItem(detailKey)
-  quality = stored === 'super' ? 2 : stored === 'false' ? 0 : 1
+  if (levels.includes(stored)) quality = levels.indexOf(stored)
 } catch {}
 let current, active, pending
 function select(i) {
@@ -49,18 +52,18 @@ works.forEach(([id,title],i) => {
   button.onclick = () => {
     history.replaceState(null,'','#'+id)
     select(i)
-    if (hasCamera(id)) mode.click()
+    mode.click()
     $('#viewer').scrollIntoView({block:"nearest"})
   }
   $('nav').append(button)
 })
 const selectHash = () => {
-  select(Math.max(0,works.findIndex(([id]) => id === location.hash.slice(1))))
-  if (hasCamera(works[current][0])) mode.click()
+  select(Math.max(0,works.findIndex(([id]) => id === (location.hash.slice(1) || (studioOnly ? landscape : '')))))
+  if (location.hash || studioOnly) mode.click()
 }
 window.addEventListener("hashchange",selectHash)
 library(()=>active.snapshot(),scene=>{
-  const i = works.findIndex(([id])=>id===scene.id && hasCamera(id))
+  const i = works.findIndex(([id])=>id===scene.id)
   if (i<0) return
   if (active?.pending && !confirm(text('Discard unapplied edits?', 'Descartar edições ainda não aplicadas?'))) return
   history.replaceState(null,'','#'+scene.id)
@@ -79,17 +82,17 @@ async function explore(saved) {
   try {
     const {openScene} = await import('./viewer.js')
     signal.throwIfAborted()
-    active = await openScene(canvas,id,floorIndex,signal,hasCamera(id))
+    active = await openScene(canvas,id,floorIndex,signal)
     $('#render-actions').hidden = canvas.hidden = $('#controls').hidden = false
     mode.disabled = false
     photo.hidden = true
     mode.textContent = text('View render','Ver fotografia')
     $('#number').textContent += ' · '+active.count.toLocaleString(locale)+text(' objects',' peças')
-    $('#floor').hidden = !active.hasFloor
-    $('#render-actions').hidden = $('#camera').hidden = $('#shadows').hidden = !hasCamera(id)
+    $('#floor').hidden = false
+    $('#render-actions').hidden = $('#camera').hidden = $('#shadows').hidden = false
     for (const name of ['spin','floor','wire','shadows']) {
       const button = $('#'+name)
-      button.ariaPressed = String(name==='floor' || (name==='shadows' && id===interval))
+      button.ariaPressed = String((name==='floor' && active.floorOn) || (name==='shadows' && active.shadowsOn))
       button.onclick = () => {
         const enabled = button.ariaPressed !== 'true'
         button.ariaPressed = String(enabled)
@@ -100,33 +103,39 @@ async function explore(saved) {
         active[name](enabled)
       }
     }
-    const buttons = [$('#detail'),$('#super-detail')]
+    const slider = $('#detail')
+    function showQuality(level) {
+      slider.value = level
+      slider.setAttribute('aria-valuetext',labels[level])
+      $('#quality-name').textContent = labels[level]
+    }
     async function setDetail(level) {
-      buttons.forEach((button,i)=>button.ariaPressed = String(level===i+1))
       try {
         await active.detail(level)
       } catch {
         if (signal.aborted || level!==quality) return
-        buttons.forEach(button=>button.ariaPressed='false')
-        await active.detail(0)
+        showQuality(1)
+        await active.detail(1)
         $('#status').textContent = text('Detailed preview unavailable. Using normal quality.','Prévia detalhada indisponível. Usando qualidade normal.')
       }
     }
-    buttons.forEach((button,i)=>{
-      button.ariaPressed = 'false'
-      button.onclick = () => {
-        quality = button.ariaPressed==='true' ? 0 : i+1
-        try { localStorage.setItem(detailKey,['false','true','super'][quality]) } catch {}
-        return setDetail(quality)
-      }
-    })
+    let timer
+    signal.addEventListener('abort',()=>clearTimeout(timer),{once:true})
+    slider.oninput = () => {
+      quality = +slider.value
+      showQuality(quality)
+      try { localStorage.setItem(detailKey,levels[quality]) } catch {}
+      clearTimeout(timer)
+      timer = setTimeout(()=>setDetail(quality),100)
+    }
+    showQuality(quality)
     if (saved) {
       const restored = await active.restore(saved)
       signal.throwIfAborted()
       if (restored) $('h1').textContent = saved.name
       else $('#status').textContent = text('Could not restore the saved script.','Não foi possível restaurar o código salvo.')
     }
-    if (quality) await setDetail(quality)
+    await setDetail(quality)
   } catch (error) {
     if (signal.aborted) return
     console.error(error)

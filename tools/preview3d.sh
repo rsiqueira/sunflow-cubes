@@ -15,3 +15,4 @@ exportar spiral-mandala scenes/sc/spiral-mandala.sc
 exportar spiral-forest scenes/sc/spiral-forest.sc
 exportar binary-kite scenes/es/BinaryKite.es --no-grid --seed 2 --bg "#aaaaaa" --zoom 1.6 --az -50 --el 25
 PREVIEW3D=1 sh tools/demos.sh kite-frontal kite-3x3 kite-ss kite-reflexo kite-reflexo-horizontal intervalo-perspectiva
+exportar stonehenge docs/3d/data/stonehenge.es --eye 4 -26 6.2 --look 0 0 3 --up 0 0 1 --fov 51 --size 768x432

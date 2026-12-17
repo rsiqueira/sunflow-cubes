@@ -3,18 +3,56 @@ import {appearance} from './appearance.js'
 import * as T from 'three'
 import {locale,text} from './language.js'
 
-const floorZ = -5.95
 const $ = id => document.getElementById(id)
 const pretty = new Intl.NumberFormat(locale,{maximumFractionDigits:2})
 const precise = new Intl.NumberFormat(locale,{maximumFractionDigits:5,useGrouping:false})
 const number = n => String(+n.toFixed(5))
 const vector = v => v.toArray().map(number).join(' ')
 
+// Small repeating grain for navigation. Rust samples the actual stone in world space.
+export function floorSurface(mesh,instanced) {
+  const pixels = new Uint8Array(128*128*4)
+  for (let i=0;i<pixels.length;i+=4) {
+    const gray = 180+Math.floor(76*T.MathUtils.seededRandom(i+1))
+    pixels.set([gray,gray,gray,255],i)
+  }
+  const grain = new T.DataTexture(pixels,128,128)
+  grain.wrapS = grain.wrapT = T.RepeatWrapping
+  grain.generateMipmaps = true
+  grain.minFilter = T.LinearMipmapLinearFilter
+  grain.needsUpdate = true
+  let last
+  const configure = ({material,width,depth},sunlight) => {
+    const key = [material,width,depth,sunlight].join('/')
+    if (key===last) return
+    last = key
+    const stone = material==='sandstone'
+    const color = new T.Color(stone ? (sunlight ? 0x928c86 : 0xc9c5c1) : 0xcecece)
+    grain.repeat.set(width/6,depth/6)
+    mesh.material.map = stone ? grain : null
+    mesh.material.needsUpdate = true
+    if (instanced) {
+      const m = new T.Matrix4().makeScale(width,depth,1)
+      m.setPosition(-width/2,-depth/2,mesh.userData.floorZ-1)
+      mesh.setMatrixAt(0,m)
+      mesh.instanceMatrix.needsUpdate = true
+      mesh.setColorAt(0,color)
+      mesh.instanceColor.needsUpdate = true
+      mesh.computeBoundingSphere()
+    } else {
+      mesh.material.color.copy(color)
+      mesh.scale.set(width/5000,depth/5000,1)
+    }
+  }
+  configure.dispose = () => grain.dispose()
+  return configure
+}
+
 // Approximate the studio reflection with mirrored instances under a translucent plane.
-export function studio(scene) {
+export function studio(scene,floorZ,reflection) {
   const floor = new T.Group()
   const boxes = scene.getObjectByName('boxes')
-  const mirror = boxes.clone()
+  const mirror = reflection ? boxes.clone() : new T.Group()
   mirror.scale.z = -1
   mirror.position.z = 2*floorZ
   const surface = new T.Mesh(new T.PlaneGeometry(5000,5000),
@@ -28,14 +66,17 @@ export function studio(scene) {
   stone.position.z = floorZ
   stone.receiveShadow = true
   floor.add(mirror,surface,shadow,stone)
-  floor.sunlight = on => {
-    stone.visible = on
-    mirror.visible = surface.visible = shadow.visible = !on
+  const configure = floorSurface(stone,false)
+  floor.configure = (settings,sunlight) => {
+    stone.visible = settings.material!=='mirror'
+    mirror.visible = surface.visible = shadow.visible = !stone.visible
+    if (stone.visible) configure(settings,sunlight)
   }
+  floor.configure.dispose = configure.dispose
   floor.dispose = () => {
     stone.material.dispose()
     shadow.material.dispose()
-    mirror.dispose()
+    mirror.dispose?.()
     surface.geometry.dispose()
     surface.material.dispose()
   }
@@ -44,12 +85,12 @@ export function studio(scene) {
   return floor
 }
 
-export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floorZ,editor) {
+export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floorZ,editor,aspect,buffer,floorIndex) {
   const key = 'sunflow-light.'+id+'.angle'
   const height = $('height'), fov = $('fov'), distance = $('distance')
   const azimuth = $('azimuth')
   const info = $('camera-info'), values = $('camera-values')
-  info.open = id !== 'intervalo-perspectiva'
+  info.open = id === 'kite-reflexo-horizontal'
   const xyz = v => v.toArray().map(n => precise.format(n)).join('  ')
   const coordinates = v => v.toArray().map(n => pretty.format(n)).join(' · ')
   const status = $('status'), command = $('command')
@@ -65,7 +106,7 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
     status.textContent = ''
     command.hidden = true
   }
-  const style = appearance(id === 'intervalo-perspectiva',()=>{ pause(); resize() })
+  const style = appearance(id,aspect,()=>{ pause(); resize() })
   function setValue(input,value,suffix='') {
     input.max = Math.max(+input.max,Math.ceil(value))
     input.value = value
@@ -136,6 +177,17 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
     controls.update()
     resize()
   }
+  function originalFloor() {
+    const {material,width,depth} = style.floor
+    return id==='intervalo-perspectiva' && floor.visible && material==='matte' && width===240 && depth===240
+  }
+  function floorArgs() {
+    if (!floor.visible) return ''
+    const {material,width,depth} = style.floor
+    if (material==='mirror') return ' --floor '+floorZ
+    const tint = !style.sunlight && material==='sandstone' ? " --floor-color '#c9c5c1'" : ''
+    return ' --floor '+material+':'+number(floorZ)+' --floor-size '+width+' '+depth+tint
+  }
   function settings() {
     pause()
     if (editor?.pending) {
@@ -145,21 +197,29 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
     const view = '--eye '+vector(eye)+' --look '+vector(target)+' --up 0 0 1 --fov '+fov.value
     const size = ' --size '+output.size+' --aa 3'
     if (id === 'intervalo-perspectiva') {
+      const original = originalFloor()
       const source = editor.edited ? 'intervalo-editado.es' :
-        'exemplos/novos/'+(floor.visible ? 'intervalo-branco' : 'intervalo-sem-piso')+'.es'
-      const floorArg = editor.edited ? ' --interval-floor '+(floor.visible ? 'on' : 'off') : ''
+        'exemplos/novos/'+(original ? 'intervalo-branco' : 'intervalo-sem-piso')+'.es'
+      const floorArg = (editor.edited ? ' --interval-floor '+(original ? 'on' : 'off') : '')+(original ? '' : floorArgs())
       return 'target/release/sunflow-light render '+source+floorArg+' '+view+
-        " --bg '#828282' --bg-bottom '#bcbcbc'"+style.lightArgs(floor.visible)+style.materialArgs+
+        " --bg '#828282' --bg-bottom '#bcbcbc'"+style.lightArgs(original)+style.materialArgs+
         size+' -o renders/intervalo-angle.png'
+    } else if (id!=='kite-reflexo-horizontal') {
+      const source = id==='stonehenge' ? (editor.edited ? 'stonehenge-editado.es' : 'docs/3d/data/stonehenge.es')
+        : 'docs/3d/data/'+id+'.cub'+(floorIndex>=0 ? ' --cub-floor-index '+floorIndex : '')
+      const light = style.sunlight ? " --bg '#828282' --bg-bottom '#bcbcbc'"+style.lightArgs(false)
+        : " --linear --bg '#f9f9f9' --ao .75"
+      return 'target/release/sunflow-light render '+source+' '+view+light+style.materialArgs+floorArgs()+
+        size+' -o renders/'+id+'-angle.png'
     } else {
-      const floorArg = floor.visible ? ' --floor '+(style.sunlight ? 'sandstone:' : '')+floorZ : ''
+      const floorArg = floorArgs()
       return 'target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 '+
         '--end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155'+style.materialArgs+
         ' '+view+floorArg+(style.sunlight ? style.lightArgs(floor.visible) : ' --linear')+" --bg '#f9f9f9'"+size+
         ' --ao .5 -o renders/kite-angle.png'
     }
   }
-  const output = renderPanel(id,settings,()=>editor?.sceneText() ?? '')
+  const output = renderPanel(id,settings,()=>editor?.sceneText(originalFloor()) ?? (id==='kite-reflexo-horizontal' ? '' : buffer))
   $('copy-view').onclick = async () => {
     const value = settings()
     if (!value) return
@@ -169,7 +229,8 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
     try {
       await navigator.clipboard.writeText(value)
       if (command.hidden || command.textContent!==value) return
-      status.textContent = editor?.edited ? text('Command copied. Download intervalo-editado.es to the project root.','Comando copiado. Baixe intervalo-editado.es na raiz do projeto.') : text('Render command copied.','Comando de renderização copiado.')
+      const file = id==='stonehenge' ? 'stonehenge-editado.es' : 'intervalo-editado.es'
+      status.textContent = editor?.edited ? text('Command copied. Download '+file+' to the project root.','Comando copiado. Baixe '+file+' na raiz do projeto.') : text('Render command copied.','Comando de renderização copiado.')
     } catch {
       if (command.hidden || command.textContent!==value) return
       command.focus()
@@ -179,7 +240,7 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
   }
   controls.addEventListener('start',pause)
   return {
-    update,style,
+    update,style,originalFloor,
     snapshot() {
       if (!settings()) return
       return {...view(),size:output.size,script:editor?.script}

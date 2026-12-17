@@ -96,7 +96,7 @@ canvas.framed:not([hidden]) + #camera-info { display:block }
 :is(#light-quality,#png-light) { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
 :is(#light-quality,#png-light) span { color:inherit; font:inherit; margin:0 }
 #render-size,#samples,#tone { padding:8px; border:1px solid #bbbab3; border-radius:8px; font:inherit; color:inherit; background:white }
-#render-start,#render-download,:is(#detail,#super-detail)[aria-pressed=true] { background:#b63d12; color:white; border-color:#b63d12 }
+#render-start,#render-download { background:#b63d12; color:white; border-color:#b63d12 }
 #render-dialog { color:inherit; width:min(1100px,96vw); padding:16px; border:none; border-radius:14px; background:#f6f4ef }
 #render-dialog::backdrop { background:#1e1d1bd9 }
 #render-close,#render-cancel,#render-download { margin-left:auto }
@@ -130,3 +130,26 @@ canvas.framed:not([hidden]) + #camera-info { display:block }
 #scene-list button:first-child { display:block; width:100%; padding:0; border:none; text-align:left; border-radius:6px; font-size:15px; overflow-wrap:anywhere; margin-bottom:8px }
 #scene-list button:first-child:hover { color:#a53811 }
 #scene-list img { display:block; width:100%; aspect-ratio:16/10; object-fit:contain; background:#e9e7e1; border-radius:6px; margin-bottom:7px }
+
+#preview-quality { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; width:min(100%,275px) }
+#quality-name { color:#9e380f; text-align:right; font-weight:500 }
+#detail { grid-column:1/-1; width:100%; accent-color:#b63d12; margin:0; cursor:pointer }
+
+#floor-panel,#colors { background:#e9e7e1; padding:12px; border-radius:10px; margin-bottom:12px }
+#floor-panel,#colors>div,#scene-json>div { display:flex; gap:10px 20px; align-items:center; flex-wrap:wrap }
+#floor-panel label { display:grid; grid-template-columns:1fr auto; gap:6px; flex:1 1 180px }
+#floor-panel :is(input,select) { grid-column:1/-1; accent-color:#b63d12; margin:0; min-width:0; font:inherit }
+#floor-panel select { padding:5px; color:inherit; background:white; border:1px solid #bbbab3; border-radius:6px }
+#floor-panel output { color:#9e380f }
+#colors summary { cursor:pointer; font-weight:500 }
+#colors>div { margin-top:10px }
+#colors label { display:flex; gap:6px; align-items:center }
+#colors input { cursor:pointer; width:38px; height:30px; border:1px solid #bbbab3; border-radius:6px; padding:2px; background:white }
+:is(#colors,#floor-panel) b { font-weight:500 }
+#library>button { margin:6px; font-size:13px }
+#scene-list button:not(:first-child) { margin-bottom:5px }
+#scene-json { width:min(680px,94vw); color:inherit; padding:18px; border:none; border-radius:14px; background:#f6f4ef; overflow-wrap:anywhere }
+#scene-json::backdrop { background:#1e1d1bd9 }
+#json-text { padding:14px; max-height:55svh; overflow:auto; background:#292c29; color:#faf9f6; font:13px/1.55 monospace; white-space:pre-wrap }
+#close-json { margin-left:auto }
+#json-status { display:block; margin-top:8px }

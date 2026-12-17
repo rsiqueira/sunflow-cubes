@@ -584,7 +584,7 @@ impl<'a> Ctx<'a> {
         let t = (0.5 - 0.5*y).clamp(0.0, 1.0);
         let c = self.scene.background * (1.0-t) + bottom * t;
         match &self.scene.light {
-            Some(l) => v3(untone(c.x,l.exposure), untone(c.y,l.exposure), untone(c.z,l.exposure)),
+            Some(l) => v3(untone(c.x,l), untone(c.y,l), untone(c.z,l)),
             None => c,
         }
     }
@@ -825,7 +825,13 @@ impl<'a> Ctx<'a> {
         };
         let mut acc = direct(l.sun_dir, l.sun_cos, l.sun);
         if let Some(fill) = l.fill {
-            acc = acc + direct(fill.dir, fill.cos_radius, v3(fill.power, fill.power, fill.power));
+            acc = acc + direct(fill.dir, fill.cos_radius, fill.color * fill.power);
+        }
+        // Artistic fills approximate indirect light. Do not feed them back into the bounce.
+        if bounce == 0 {
+            for &(dir, color) in &l.unshadowed {
+                acc = acc + color * shading_normal.dot(dir).max(0.0);
+            }
         }
         if let Some(point) = l.point {
             let delta = point.position - origin;
@@ -874,7 +880,7 @@ impl<'a> Ctx<'a> {
         if bounce == 0 {
             diffuse + self.shiny(mat, p, d, n, depth, rng)
         } else {
-            diffuse
+            diffuse * l.bounce_gain
         }
     }
 
@@ -906,12 +912,21 @@ const MAX_SPECULAR: u32 = 12;
 
 /// Mapeamento de tons da iluminação com sol (curva filmic ACES, aproximação de Narkowicz):
 /// comprime as luzes fortes sem lavar os meios-tons.
-fn tone(c: f64, exposure: f64) -> f64 {
-    let x = c * exposure;
+fn tone(c: f64, light: &Light) -> f64 {
+    let x = c * light.exposure;
+    // Linear midtones like WebGL, with a smooth shoulder above 80% instead of clipping.
+    if light.neutral_tones {
+        return if x <= 0.8 { x } else { 1.0 - 0.04 / (x - 0.6) };
+    }
     (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)
 }
 
-fn untone(y: f64, exposure: f64) -> f64 {
+fn untone(y: f64, light: &Light) -> f64 {
+    let exposure = light.exposure;
+    if light.neutral_tones {
+        let y = y.clamp(0.0, 0.98);
+        return (if y <= 0.8 { y } else { 0.6 + 0.04 / (1.0 - y) }) / exposure;
+    }
     let y = y.clamp(0.0, 0.98);
     let (a, b, c) = (2.51 - 2.43 * y, 0.03 - 0.59 * y, -0.14 * y);
     ((-b + (b * b - 4.0 * a * c).sqrt()) / (2.0 * a)) / exposure
@@ -970,9 +985,9 @@ pub(crate) fn context<'a>(scene: &'a Scene, cam: &Camera, accel: &'a Accel, opts
     let camera_bg = match (&scene.light, opts.light_bg) {
         // na tela sai tone(L): para mostrar o fundo pedido, L = untone(fundo)
         (Some(l), true) => Some(v3(
-            untone(scene.background.x, l.exposure),
-            untone(scene.background.y, l.exposure),
-            untone(scene.background.z, l.exposure),
+            untone(scene.background.x, l),
+            untone(scene.background.y, l),
+            untone(scene.background.z, l),
         )),
         _ => None,
     };
@@ -994,9 +1009,9 @@ pub(crate) fn tile_rgb(ctx: &Ctx<'_>, x0: i64, y0: i64) -> Vec<u8> {
     let (w, h) = (opts.width as i64, opts.height as i64);
     const R: i64 = 2;
     let side = opts.aa_side.max(1) as i64;
-    let exposure = ctx.scene.light.as_ref().map(|l| l.exposure);
+    let light = ctx.scene.light.as_ref();
     let enc = |c: f64| {
-        let c = match exposure {
+        let c = match light {
             Some(e) => tone(c.max(0.0), e),
             None => c,
         };
@@ -1176,6 +1191,16 @@ mod tests {
         assert_ne!(tone, 1.);
         assert!(normal.dot(n) > 0.9 && normal.dot(n) < 1.);
         assert!((normal.len() - 1.).abs() < 1e-10);
+    }
+
+    #[test]
+    fn neutral_highlights_preserve_the_backdrop() {
+        let mut light = Light::sunsky(v3(0.,0.,1.), v3(0.,0.,1.));
+        light.neutral_tones = true;
+        for y in [0., 0.45, 0.8, 0.9, 0.98] {
+            assert!((tone(untone(y, &light), &light)-y).abs() < 1e-10);
+        }
+        assert!(tone(4., &light) < tone(5., &light));
     }
 
     #[test]

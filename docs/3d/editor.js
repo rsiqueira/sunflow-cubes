@@ -2,7 +2,7 @@ import {text,locale} from './language.js'
 
 const $ = id => document.getElementById(id)
 const floorCode = '\n{ z -6.75 s 240 240 1 color #cecece } box\n'
-let draft
+const drafts = new Map()
 
 function diagnostic(message) {
   if (locale === 'pt-BR') return message
@@ -19,7 +19,9 @@ function diagnostic(message) {
   return token ? 'Unexpected token: '+token : ''
 }
 
-export function sceneEditor(replace,floor) {
+export function sceneEditor(replace,id,originalFloor) {
+  const file = id==='stonehenge' ? 'stonehenge' : 'intervalo-sem-piso'
+  let draft = drafts.get(id)
   const toggle = $('edit-scene'), panel = $('editor'), source = $('source')
   const feedback = $('feedback'), apply = $('apply')
   let original, applied, worker, timer
@@ -33,6 +35,7 @@ export function sceneEditor(replace,floor) {
   }
   const dirty = () => {
     draft = source.value
+    drafts.set(id,draft)
     feedback.textContent = draft === applied ? '' : text('Apply to update the preview.','Aplique para atualizar a prévia.')
   }
   toggle.onclick = async () => {
@@ -46,7 +49,7 @@ export function sceneEditor(replace,floor) {
     if (!original) {
       source.disabled = apply.disabled = $('original').disabled = $('download').disabled = true
       try {
-        const res = await fetch('./data/intervalo-sem-piso.es',{signal:abort.signal})
+        const res = await fetch('./data/'+file+'.es',{signal:abort.signal})
         if (!res.ok) throw Error()
         original = applied = await res.text()
         source.value = draft ?? original
@@ -107,8 +110,8 @@ export function sceneEditor(replace,floor) {
       return
     }
     const link = document.createElement('a')
-    link.href = URL.createObjectURL(new Blob([source.value,floor.visible ? floorCode : ''],{type:'text/plain'}))
-    link.download = 'intervalo-editado.es'
+    link.href = URL.createObjectURL(new Blob([source.value,originalFloor() ? floorCode : ''],{type:'text/plain'}))
+    link.download = id==='stonehenge' ? 'stonehenge-editado.es' : 'intervalo-editado.es'
     link.click()
     setTimeout(()=>URL.revokeObjectURL(link.href),1000)
   }
@@ -122,12 +125,12 @@ export function sceneEditor(replace,floor) {
       if (source.value === applied) return true
       return new Promise(resolve=>build(resolve))
     },
-    async sceneText() {
+    async sceneText(includeFloor) {
       if (this.edited) return applied
-      if (applied !== undefined) return applied+(floor.visible ? floorCode : '')
-      const res = await fetch('./data/intervalo-sem-piso.es')
+      if (applied !== undefined) return applied+(includeFloor ? floorCode : '')
+      const res = await fetch('./data/'+file+'.es')
       if (!res.ok) throw Error()
-      return await res.text()+(floor.visible ? floorCode : '')
+      return await res.text()+(includeFloor ? floorCode : '')
     },
     get edited() { return applied !== original },
     get pending() { return original && applied !== source.value },

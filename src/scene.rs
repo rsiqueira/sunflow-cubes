@@ -86,8 +86,13 @@ pub struct Light {
     pub sun: V3,
     /// Cosseno do raio angular do disco do sol (sombras suaves).
     pub sun_cos: f64,
-    /// Segunda fonte branca: direção, potência e cosseno do raio angular.
+    /// Segunda fonte: direção, potência e cosseno do raio angular.
     pub fill: Option<FillLight>,
+    /// Preenchimentos sem sombra no primeiro ponto difuso.
+    pub unshadowed: Vec<(V3, V3)>,
+    /// Ganho aplicado por rebatida difusa, sem alterar a luz direta.
+    pub bounce_gain: f64,
+    pub neutral_tones: bool,
     pub point: Option<PointLight>,
     pub zenith: V3,
     pub horizon: V3,
@@ -108,6 +113,7 @@ pub fn hex(s: &str) -> V3 {
 
 #[derive(Clone, Copy, Debug)]
 pub struct FillLight {
+    pub color: V3,
     pub dir: V3,
     pub power: f64,
     pub cos_radius: f64,
@@ -127,6 +133,9 @@ impl Light {
             up: up.norm(),
             sun_dir: sun_dir.norm(),
             fill: None,
+            unshadowed: Vec::new(),
+            bounce_gain: 1.0,
+            neutral_tones: false,
             point: None,
             sun: hex("#fff0d8") * 3.0,
             sun_cos: (3.0f64.to_radians() * 0.5).cos(),

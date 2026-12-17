@@ -18,7 +18,7 @@ thread_local! {
 
 #[no_mangle]
 pub extern "C" fn input(size: usize) -> *mut u8 {
-    if size > 300_000 {
+    if size > cub::LIMIT + 8192 {
         return std::ptr::null_mut();
     }
     DATA.with_borrow_mut(|data| {
@@ -27,8 +27,11 @@ pub extern "C" fn input(size: usize) -> *mut u8 {
     })
 }
 
-fn setup(input: &str) -> Result<Job, String> {
-    let (options, source) = input.split_once('\n').ok_or("input")?;
+fn setup(input: &[u8]) -> Result<Job, String> {
+    let split = input.iter().position(|&b| b==b'\n').ok_or("input")?;
+    if split > 8192 { return Err("input".into()); }
+    let options = std::str::from_utf8(&input[..split]).map_err(|_| "UTF-8")?;
+    let source = &input[split+1..];
     let args = Args::parse(options.split_ascii_whitespace().map(String::from).collect());
     let (w, h) = size_arg(&args, (0, 0))?;
     if !(2..=4096).contains(&w) || !(2..=4096).contains(&h) {
@@ -39,7 +42,12 @@ fn setup(input: &str) -> Result<Job, String> {
             let (scene, cam, ..) = kite_scene(&args)?;
             (scene, cam)
         }
+        Some("render") if args.pos.get(1).is_some_and(|file| file.ends_with(".cub")) => {
+            cub::load(source, &args, w, h)?
+        }
         Some("render") => {
+            if source.len() > 300_000 { return Err("source".into()); }
+            let source = std::str::from_utf8(source).map_err(|_| "UTF-8")?;
             let built = render_script(&args, source, 1, None)?;
             if built.objects.is_empty() || built.objects.len() > 50_001 {
                 return Err("objects".into());
@@ -67,7 +75,7 @@ fn setup(input: &str) -> Result<Job, String> {
 
 #[no_mangle]
 pub extern "C" fn start() -> u32 {
-    let result = DATA.with_borrow(|data| setup(std::str::from_utf8(data).map_err(|_| "UTF-8")?));
+    let result = DATA.with_borrow(|data| setup(data));
     match result {
         Ok(job) => {
             JOB.set(Some(job));

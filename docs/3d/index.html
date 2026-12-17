@@ -41,6 +41,7 @@
       <select id="render-size"></select>
       <label id="png-light" hidden><span data-pt="Luz do PNG">PNG lighting</span>
         <select id="tone">
+          <option value="shared" data-pt="Mesmas luzes da prévia">Match preview lights</option>
           <option value="soft" data-pt="Suave">Soft</option>
           <option value="contrast" data-pt="Contraste · como na prévia">Contrast · like preview</option>
         </select>
@@ -70,17 +71,48 @@
       <small id="render-tip" data-pt="Mantenha esta aba aberta. Imagens grandes podem levar vários minutos.">Keep this tab open. Large images may take several minutes.</small>
     </dialog>
     <div id="controls" hidden>
-      <button id="detail" aria-pressed="false" data-pt="Prévia detalhada">Detailed preview</button>
-      <button id="super-detail" aria-pressed="false" data-pt="Prévia superdetalhada">Super detailed preview</button>
+      <div id="preview-quality">
+        <label for="detail" data-pt="Qualidade da prévia">Preview quality</label>
+        <output for="detail" id="quality-name"></output>
+        <input id="detail" type="range" min="0" max="4" step="1" value="2">
+      </div>
       <button id="spin" aria-pressed="false" data-pt="Giro automático">Auto-rotate</button>
       <button id="wire" aria-pressed="false">Wireframe</button>
       <button id="floor" aria-pressed="true" data-pt="Piso">Floor</button>
+      <button id="floor-config" aria-controls="floor-panel" aria-expanded="false" hidden data-pt="Configurar piso">Floor settings</button>
       <button id="shadows" hidden aria-pressed="false" data-pt="Sombras">Shadows</button>
       <button id="edit-scene" aria-controls="editor" aria-expanded="false" hidden data-pt="Editar .es">Edit .es</button>
       <button id="reset" data-pt="Restaurar câmera">Reset camera</button>
       <span data-pt="Arraste para girar · Roda ou pinça para zoom">Drag to orbit · Scroll or pinch to zoom</span>
     </div>
     <div id="camera" hidden>
+      <div id="floor-panel" hidden>
+        <label><b data-pt="Material do piso">Floor material</b>
+          <select id="surface">
+            <option value="matte" data-pt="Branco fosco">Matte white</option>
+            <option value="sandstone" data-pt="Arenito · Tetraminós">Sandstone · Tetrominoes</option>
+            <option value="mirror" data-pt="Reflexo · Estúdio">Reflection · Studio</option>
+          </select>
+        </label>
+        <label><b data-pt="Largura">Width</b><output for="floor-width"></output>
+          <input type="range" id="floor-width" min="1" max="500" step="1">
+        </label>
+        <label><b data-pt="Profundidade">Depth</b><output for="floor-depth"></output>
+          <input type="range" id="floor-depth" min="1" max="500" step="1">
+        </label>
+        <small id="mirror-note" data-pt="O piso refletor é infinito. Escolha outro material para ajustar as dimensões.">The reflective floor is infinite. Choose another material to set dimensions.</small>
+      </div>
+      <details id="colors" hidden>
+        <summary data-pt="Cores das luzes">Light colors</summary>
+        <div>
+          <label><input id="sun-tint" type="color" value="#ffffff"><b data-pt="Sol">Sun</b></label>
+          <label><input id="top-tint" type="color" value="#ffffff"><b data-pt="Superior">Overhead</b></label>
+          <label><input id="side-tint" type="color" value="#ffffff"><b data-pt="Preenchimento">Fill</b></label>
+          <label><input id="lower-tint" type="color" value="#ffffff"><b data-pt="Inferior">Below</b></label>
+          <label><input id="ambient-tint" type="color" value="#ffffff"><b data-pt="Ambiente">Ambient</b></label>
+          <button id="reset-colors" data-pt="Todas brancas">All white</button>
+        </div>
+      </details>
       <div id="appearance">
         <div id="formats">
           <b id="ratio-title" data-pt="Proporção">Aspect ratio</b>
@@ -129,6 +161,7 @@
           <input type="range" id="azimuth" min="-180" max="180" step="0.01">
         </label>
       </div>
+      <small id="sun-hint" hidden data-pt="Ajustar o sol ativa a luz solar e troca o piso refletor por arenito.">Moving the sun enables sunlight and replaces a reflective floor with sandstone.</small>
       <div id="sun-controls" hidden>
         <label><b data-pt="Direção do sol">Sun azimuth</b><output for="sun-az"></output>
           <input type="range" id="sun-az" min="-180" max="180" step="1" value="-66">
@@ -153,6 +186,17 @@
     <section id="library" hidden aria-labelledby="library-title">
       <h2 id="library-title" data-pt="Minhas cenas">My scenes</h2>
       <small data-pt="Salvas só neste navegador">Saved in this browser only</small>
+      <button id="export-library" data-pt="Exportar todas em JSON">Export all as JSON</button>
+      <dialog id="scene-json" aria-labelledby="json-title">
+        <h2 id="json-title"></h2>
+        <pre tabindex="0" id="json-text"></pre>
+        <div>
+          <button id="copy-json" data-pt="Copiar JSON">Copy JSON</button>
+          <button id="download-json" data-pt="Baixar JSON">Download JSON</button>
+          <button id="close-json" data-pt="Fechar">Close</button>
+        </div>
+        <output id="json-status"></output>
+      </dialog>
       <div id="scene-list"></div>
     </section>
   </section>

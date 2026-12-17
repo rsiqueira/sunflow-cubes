@@ -41,18 +41,13 @@ subdirectory. Use HTTP or HTTPS with JavaScript modules, Web Workers, WebGL 2 an
 WebAssembly enabled. Opening the HTML directly from the filesystem may block modules.
 Visitors need only their browser. No terminal or rendering server is required.
 
-- **Detailed preview** starts on. The browser remembers your choice across scenes and visits.
-  Rotation and zoom stay interactive. It increases material
-  and shadow detail, supersamples the frame and adds screen-space ambient occlusion on
-  compatible GPUs. Turn it off if navigation becomes slow.
-- **Super detailed preview** raises the internal resolution and shadow map size.
-  On compatible GPUs it uses 32 ambient occlusion samples instead of 16. Click the
-  active quality again for normal preview. These settings only affect navigation.
-- **Render PNG** runs the Rust engine for Interval and landscape Kite. Choose a resolution
-  up to 3840 × 2160 at 16:9 or 3200 × 3680 at 20:23. The first pass shows the entire frame
-  at low resolution. Final tiles fill in from the center out. Click the image to inspect
-  individual pixels. **Cancel** stops processing and keeps the partial preview until you
-  return to 3D. Once complete, use **Download PNG** before closing.
+- **Preview quality** has five levels from Fast to Super detailed. Detailed is the default.
+  The browser remembers the setting. Higher levels increase resolution and shadow detail,
+  with ambient occlusion on compatible GPUs. This slider only affects navigation.
+- **Render PNG** runs Rust in the browser for all 12 examples. Try 256 × 256 for a square
+  icon or 3840 × 2160 for a 16:9 image. Larger renders start with a coarse pass, then
+  refine tiles from the center out. Click the image to inspect individual pixels.
+  **Cancel** keeps the partial view until you return to 3D. Use **Download PNG** before closing.
 - Keep the tab open. Large images can take minutes and use considerable memory. The scene
   is processed locally. Preview shadows and wireframe are display controls. The render
   uses scene lighting and materials to calculate shading and shadows.
@@ -71,8 +66,8 @@ python3 tools/package-web.py
 
 ## Explore in 3D
 
-The local gallery includes Master Cube · Chaos 40, Master Sphere, Spiral Mandala, Spiral Forest
-and six views of Binary Kite. The repository includes both the images and the compressed scenes.
+The local gallery includes Master Cube · Chaos 40, Master Sphere, Spiral Mandala, Spiral Forest,
+Interval, Stonehenge and six views of Binary Kite. The repository includes both the images and the compressed scenes.
 With npm and Python 3 installed, run these commands from the repository root.
 
 ```sh
@@ -81,7 +76,7 @@ python3 -m http.server 8310 --bind 127.0.0.1 --directory docs
 ```
 
 Open the [local gallery](http://127.0.0.1:8310/3d/) in a WebGL 2 browser.
-Choose an image and click **Explore in 3D**. Drag to orbit, scroll or pinch to zoom,
+Select a thumbnail to open its interactive view. Drag to orbit, scroll or pinch to zoom,
 and drag with the right mouse button or two fingers to pan. Turn off **Floor** to look
 underneath. **Reset camera** stops the rotation and restores the original framing.
 The gallery, Maré and the bestiary follow your browser language. Use the language menu to switch between English and Portuguese.
@@ -101,38 +96,47 @@ Right-drag to move the target. **Save angle** stores one view per scene in this 
 Use **Recall angle** to compare views and **Copy Sunflow command** to render the current view
 from the project root after `cargo build --release`. The preview approximates lighting, texture and reflection.
 
-Use **Save scene** beside **Render PNG** to name a view. **My scenes** shows thumbnails
-for Interval and landscape Kite. Click a thumbnail to reopen the camera, target, lighting,
-material, floor, aspect ratio, PNG resolution and any applied Interval script edits.
-You can rename or delete each entry. Scenes stay in this browser on this site.
-Clearing site data removes them. **Save angle** remains a separate quick shortcut.
+Try [Stonehenge](http://127.0.0.1:8310/3d/#stonehenge), a study of 65 granular stone blocks
+on sandstone. The [EisenScript source](docs/3d/data/stonehenge.es) is editable in the browser.
+For older works, the command reads compressed `.cub` geometry and colors from the gallery.
+These scenes use the studio lighting and materials and may differ from the original photos.
+
+Use **Save scene** to name a view of any work. In **My scenes**, click a thumbnail to restore
+the camera, lights, material, floor, framing, PNG settings and applied edits. Rename or delete
+entries, inspect or copy their JSON, or download one scene or the whole list as JSON.
+Exports omit thumbnails. There is no import yet. Clearing site data removes saved scenes.
+**Save angle** remains a separate shortcut.
 
 **Copy Sunflow command** also displays the full command below the button.
 Choose a frame by its shape under **Aspect ratio**. Changing it preserves horizontal field of view and changes how much fits above and below the scene.
-**Sculpture material** defaults to **Concrete** in both scenes and exports `--texture concrete`.
+**Sculpture material** defaults to **Concrete** except in Stonehenge and exports `--texture concrete`.
 Use **Fine grain** to reproduce `--texture .09 32`. Polished and granular stone finishes
 use the original sculpture colors as material selectors. If you change the colors in the code,
 update the `--material` selectors in the command. The preview is approximate.
-In Interval and Kite’s **Sun · Sandstone** mode, adjust the sun azimuth relative to the camera
+In sunlight mode, adjust the sun azimuth relative to the camera
 and its elevation. **Save angle** also stores those settings, material and aspect ratio.
 The copied command uses the selected PNG resolution. With sunlight, **Light samples**
 defaults to 16. Choose **64 · Lower noise** for smoother shadows and indirect light.
 The extra samples increase render time. This setting is saved with the scene.
 
-For Interval, **PNG lighting** defaults to **Soft**. Choose **Contrast · like preview**
-to separate white faces with an overhead fill, lower exposure and no diffuse bounces.
-The PNG retains ray-traced shadows. This affects the render and copied command only.
-With the floor enabled, the diffuse finish also applies to edited objects matching
-the floor color `#cecece`. Sunlit concrete now reserves room for grain on white surfaces.
+**Match preview lights** is the sunlight default. The preview, PNG and copied command
+share four directional lights and ambient light. Set each color independently. The sun
+and overhead light cast shadows. The PNG uses ray tracing and one diffuse bounce at reduced
+strength, so shadows and contrast can still differ. Interval also offers **Soft** and **Contrast**.
+
+In **Floor settings**, choose matte white or the sandstone used for the tetrominoes.
+Adjust width and depth with the floor visible. Both reflection views of Kite start in Studio
+with an infinite mirror. Moving the sun switches to sunlight and sandstone.
+The copied command carries custom floors through `--floor` and `--floor-size`.
 
 #### EisenScript editor
 
-In Interval, choose **Edit .es**, change the sculpture and click **Apply**.
+In Interval or Stonehenge, choose **Edit .es**, change the sculpture and click **Apply**.
 The floor and camera are separate. The editor supports boxes and spheres, up to 50,000 objects
 and 256 KiB of source. The browser stops generation after five seconds.
 On error, the last valid preview stays on screen. To keep your code, click **Download .es**
-before leaving. Save `intervalo-editado.es` in the project root to use the copied command.
-The file includes the floor if visible at download time. For edited scenes the copied
+before leaving. Save `stonehenge-editado.es` or `intervalo-editado.es` in the project root to use the copied command.
+Only the original Interval floor is included when visible. For edited Interval scenes the copied
 command uses `--interval-floor on` or `--interval-floor off`. This works both with the
 script pasted from the editor and with the standalone download. It recognizes only
 the exact final floor line exported by the editor. Rebuild older binaries with

@@ -40,18 +40,13 @@ em uma subpasta. Use HTTP ou HTTPS, com JavaScript em módulos, Web Workers, Web
 WebAssembly habilitados. Abrir o HTML diretamente pelo sistema de arquivos pode bloquear
 os módulos. O visitante usa o navegador, sem terminal ou servidor de renderização.
 
-- **Prévia detalhada** começa ativada. O navegador guarda sua escolha entre cenas e visitas.
-  O giro e o zoom continuam interativos. Aumenta a definição dos
-  materiais e das sombras, usa mais amostras por pixel e, nas GPUs compatíveis,
-  acrescenta oclusão de ambiente em espaço de tela. Desative se a navegação ficar lenta.
-- **Prévia superdetalhada** aumenta a resolução interna e a dos mapas de sombra.
-  Em GPUs compatíveis, usa 32 amostras de oclusão de ambiente em vez de 16. Clique
-  de novo no modo ativo para voltar à prévia normal. Isso só afeta a navegação.
-- **Renderizar PNG** usa o motor Rust no Intervalo e no Kite horizontal. Escolha a
-  resolução, até 3840 × 2160 em 16:9 ou 3200 × 3680 em 20:23. A primeira passagem mostra
-  o quadro inteiro em baixa resolução. Os blocos finais aparecem do centro para as bordas.
-  Clique na imagem para inspecionar os pixels. **Cancelar** interrompe o cálculo e mantém
-  a prévia parcial até voltar ao 3D. Ao concluir, use **Baixar PNG** antes de fechar.
+- **Qualidade da prévia** tem cinco níveis, de Rápida a Superdetalhada. O padrão é Detalhada.
+  O navegador lembra a escolha. Os níveis mais altos aumentam a resolução e o detalhe das
+  sombras, com oclusão de ambiente em GPUs compatíveis. O ajuste só afeta a navegação.
+- **Renderizar PNG** usa Rust no navegador nos 12 exemplos. Experimente 256 × 256 para um ícone
+  quadrado ou 3840 × 2160 para uma imagem em 16:9. Imagens maiores começam com uma prévia
+  rápida e ganham detalhes do centro para as bordas. Clique para examinar os pixels.
+  **Cancelar** mantém a imagem parcial até voltar ao 3D. Use **Baixar PNG** antes de fechar.
 - Mantenha a aba aberta. Imagens grandes podem levar minutos e exigir bastante memória.
   A cena é processada localmente. Sombras da prévia e wireframe são controles de visualização.
   O render usa a luz e os materiais da cena, inclusive para calcular sombras.
@@ -70,8 +65,8 @@ python3 tools/package-web.py
 
 ## Explorar em 3D
 
-A galeria local contém Master Cube · Caos 40, Master Sphere, Spiral Mandala, Spiral Forest
-e seis vistas do Binary Kite. As fotos e as cenas compactadas já estão no Git. Para abrir a galeria,
+A galeria local contém Master Cube · Caos 40, Master Sphere, Spiral Mandala, Spiral Forest,
+Intervalo, Stonehenge e seis vistas do Binary Kite. As fotos e as cenas compactadas já estão no Git. Para abrir a galeria,
 rode na raiz do projeto com npm e Python 3 instalados:
 
 ```sh
@@ -80,7 +75,7 @@ python3 -m http.server 8310 --bind 127.0.0.1 --directory docs
 ```
 
 Abra [a galeria local](http://127.0.0.1:8310/3d/) em um navegador com WebGL 2.
-Selecione uma foto e clique em **Explorar em 3D**. Arraste para girar, use a roda ou
+Selecione uma miniatura para abrir a vista interativa. Arraste para girar, use a roda ou
 a pinça para aproximar e arraste com o botão direito ou dois dedos para deslocar.
 Desative **Piso** para olhar por baixo. **Restaurar câmera** interrompe o giro
 e volta ao enquadramento inicial.
@@ -101,38 +96,47 @@ Arraste com o botão direito para mudar o alvo. **Guardar ângulo** salva uma po
 Use **Recuperar ângulo** para comparar e **Copiar comando do Sunflow** para renderizar a vista
 na raiz do projeto após `cargo build --release`. A prévia aproxima a luz, a textura e o reflexo.
 
-Use **Salvar cena** ao lado de **Renderizar PNG** para dar um nome à vista. **Minhas cenas**
-mostra miniaturas do Intervalo e do Kite horizontal. Clique em uma para recuperar câmera,
-alvo, iluminação, material, piso, proporção, resolução do PNG e as edições aplicadas ao código
-do Intervalo. Dá para renomear ou excluir cada cena. Elas ficam neste navegador e neste site.
-Limpar os dados do site apaga a lista. **Guardar ângulo** continua como atalho independente.
+Experimente [Stonehenge](http://127.0.0.1:8310/3d/#stonehenge), um estudo de 65 blocos de pedra
+granulada sobre arenito. O [código EisenScript](docs/3d/data/stonehenge.es) é editável no navegador.
+Nas obras antigas, o comando lê a geometria e as cores dos arquivos compactados `.cub` da galeria.
+Essas cenas usam luzes e materiais do estúdio e podem diferir das fotos originais.
+
+Use **Salvar cena** para nomear uma vista de qualquer obra. Em **Minhas cenas**, clique na miniatura
+para recuperar câmera, luzes, material, piso, enquadramento, opções do PNG e edições aplicadas.
+Dá para renomear ou excluir cenas, ver ou copiar o JSON e baixar uma cena ou a lista toda em JSON.
+A exportação omite miniaturas. Ainda não há importação. Limpar os dados do site apaga as cenas.
+**Guardar ângulo** continua como atalho independente.
 
 **Copiar comando do Sunflow** também mostra o comando completo abaixo do botão.
 Escolha o formato pelo desenho em **Proporção**. A mudança mantém o campo de visão horizontal e muda o espaço acima e abaixo da cena.
-**Material da escultura** começa em **Concreto** nas duas cenas e exporta `--texture concrete`.
+**Material da escultura** começa em **Concreto** exceto em Stonehenge e exporta `--texture concrete`.
 Use **Grão fino** para reproduzir `--texture .09 32`. O acabamento polido e a pedra granulada
 usam as cores originais da escultura como seletores de material. Se mudar as cores no código,
 ajuste os seletores `--material` no comando. A prévia é aproximada.
-No Intervalo e no modo **Sol · Arenito** do Kite, ajuste a direção relativa à câmera e a elevação
+No modo de luz solar, ajuste a direção relativa à câmera e a elevação
 do sol. **Guardar ângulo** também guarda essas opções, o material e a proporção.
 O comando copiado usa a resolução selecionada para o PNG. Com luz solar, **Amostras de luz**
 começa em 16. Escolha **64 · Menos ruído** para suavizar as sombras e a luz indireta.
 As amostras extras aumentam o tempo de renderização. A escolha fica salva com a cena.
 
-No Intervalo, **Luz do PNG** começa em **Suave**. Escolha **Contraste · como na prévia**
-para distinguir as faces brancas com uma luz alta, exposição menor e sem rebatidas difusas.
-O PNG mantém as sombras por traçado de raios. A opção afeta apenas o render e o comando copiado.
-Com o piso ligado, o acabamento difuso também se aplica a objetos editados com a cor
-do piso `#cecece`. O concreto sob luz solar agora preserva o grão nas superfícies brancas.
+**Mesmas luzes da prévia** é o padrão com luz solar. A prévia, o PNG e o comando copiado
+compartilham quatro luzes direcionais e uma ambiente. Ajuste cada cor separadamente.
+O sol e a luz superior projetam sombras. O PNG usa traçado de raios e uma rebatida difusa
+atenuada, por isso sombras e contraste ainda podem variar. O Intervalo também oferece **Suave** e **Contraste**.
+
+Em **Configurar piso**, escolha branco fosco ou o arenito dos tetraminós.
+Ajuste a largura e a profundidade com o piso visível. As duas vistas com reflexo do Kite
+começam em Estúdio com espelho infinito. Mover o sol ativa a luz solar e o arenito.
+O comando copiado leva o piso personalizado em `--floor` e `--floor-size`.
 
 #### Editor de EisenScript
 
-No Intervalo, escolha **Editar .es**, altere a escultura e clique em **Aplicar**.
+No Intervalo ou em Stonehenge, escolha **Editar .es**, altere a escultura e clique em **Aplicar**.
 O piso e a câmera ficam separados. O editor aceita caixas e esferas, até 50 mil objetos
 e 256 KiB de código. O navegador interrompe a geração após cinco segundos.
 Se houver erro, a última prévia válida fica na tela. Para preservar o código, clique em
-**Baixar .es** antes de sair. Salve `intervalo-editado.es` na raiz do projeto para usar o comando
-copiado. O arquivo inclui o piso se estiver visível no momento do download. Para cenas
+**Baixar .es** antes de sair. Salve `stonehenge-editado.es` ou `intervalo-editado.es` na raiz do projeto para usar o comando
+copiado. Só o piso original do Intervalo é incluído quando visível. Para cenas do Intervalo
 editadas, o comando copiado usa `--interval-floor on` ou `--interval-floor off`. Funciona
 tanto com o código colado do editor quanto com o arquivo baixado. O programa reconhece
 apenas a linha final exata do piso exportado pelo editor. Para usar essa opção com uma

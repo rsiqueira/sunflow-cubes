@@ -11,6 +11,9 @@ export function decode(buffer, floorIndex) {
       buffer.byteLength <= 48 || (buffer.byteLength-48)%52) throw Error('CUB1 inválido')
   const floats = new Float32Array(buffer)
   const vector = offset => new T.Vector3().fromArray(floats, offset)
+  const axis = vector(7)
+  const orient = axis.z<0 ? new T.Matrix4().makeScale(1,-1,-1)
+    : axis.y===1 && axis.z===0 ? new T.Matrix4().makeRotationX(Math.PI/2) : new T.Matrix4()
   const groups = { boxes: [], spheres: [], floor: [] }
   for (let i=48; i<bytes.length; i+=52) {
     const group = i === 48+52*floorIndex ? 'floor' : bytes[i+51] ? 'spheres' : 'boxes'
@@ -33,6 +36,7 @@ export function decode(buffer, floorIndex) {
           matrix.elements[column*4+row] = floats[i/4+column*3+row]
         }
       }
+      matrix.premultiply(orient)
       mesh.setMatrixAt(index,matrix)
       color.setRGB(bytes[i+48]/255,bytes[i+49]/255,bytes[i+50]/255,T.SRGBColorSpace)
       mesh.setColorAt(index,color)
@@ -40,17 +44,17 @@ export function decode(buffer, floorIndex) {
     })
     scene.add(mesh)
   }
-  return {scene,bounds,material,eye:vector(1),target:vector(4),up:vector(7),
+  return {scene,bounds,material,eye:vector(1).applyMatrix4(orient),target:vector(4).applyMatrix4(orient),up:vector(7).applyMatrix4(orient),
     fov:floats[10],aspect:floats[11],count:(bytes.length-48)/52}
 }
 
 // The Sunflow azimuth is relative to the camera, in the horizontal plane.
-function studioLight(scene,interval,bounds) {
+function studioLight(scene,interval,bounds,ambient,reflection) {
   function cast() {
     for (const obj of scene.children) {
       if (obj.name !== 'boxes' && obj.name !== 'spheres') continue
       obj.castShadow = true
-      obj.receiveShadow = interval
+      obj.receiveShadow = true
     }
   }
   const sun = new T.DirectionalLight(0xffffff,interval ? 2.15 : 0)
@@ -63,22 +67,16 @@ function studioLight(scene,interval,bounds) {
   shadow.normalBias = .024
   shadow.radius = interval ? 5 : 3
   shadow.bias = -.0002
-  let fill
-  if (interval) {
-    scene.getObjectByName('floor').receiveShadow = true
-    // Approximate skylight and the bounce from the large pale floor.
-    fill = new T.DirectionalLight(0xffffff,1.03)
-    const bounce = new T.DirectionalLight(0xffffff,.58)
-    bounce.position.set(0,0,-1)
-    scene.add(fill,bounce)
-    const up = new T.DirectionalLight(0xffffff,1.2)
-    up.position.set(0,-.01,24)
-    up.castShadow = true
-    Object.assign(up.shadow.camera,{left:-8,right:8,bottom:-8,top:8,far:42})
-    up.shadow.camera.updateProjectionMatrix()
-    up.shadow.radius = 13
-    up.shadow.normalBias = .025
-    scene.add(up)
+  const baked = scene.getObjectByName('floor')
+  if (baked) baked.receiveShadow = true
+  const fill = new T.DirectionalLight()
+  const bounce = new T.DirectionalLight()
+  const up = new T.DirectionalLight()
+  up.castShadow = true
+  up.shadow.radius = 13
+  up.shadow.normalBias = .025
+  scene.add(fill,bounce,up,up.target)
+  if (!reflection) {
     const bg = new T.DataTexture(new Uint8Array([188,188,188,255,130,130,130,255]),1,2)
     bg.colorSpace = T.SRGBColorSpace
     bg.minFilter = bg.magFilter = T.LinearFilter
@@ -89,31 +87,46 @@ function studioLight(scene,interval,bounds) {
   function fit(next) {
     cast()
     next.getCenter(center)
-    sun.target.position.copy(center)
     radius = Math.max(1,next.getSize(new T.Vector3()).length()*.56)
-    Object.assign(shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,far:radius*6})
-    shadow.camera.updateProjectionMatrix()
+    for (const light of [sun,up]) {
+      light.target.position.copy(center)
+      Object.assign(light.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,far:radius*6})
+      light.shadow.camera.updateProjectionMatrix()
+    }
   }
   fit(bounds)
   return {
     fit,
     update(eye,target,style) {
-      sun.intensity = style.sunlight ? 2.15 : 0
-      const az = T.MathUtils.degToRad(style.az), el = T.MathUtils.degToRad(style.el)
+      const lights = style.lights()
       const angle = Math.atan2(eye.y-target.y,eye.x-target.x)
-      fill?.position.set(Math.cos(angle+.64),Math.sin(angle+.64),.15)
-      const a = angle+az
-      sun.position.set(Math.cos(a)*Math.cos(el),Math.sin(a)*Math.cos(el),Math.sin(el))
-        .multiplyScalar(radius*3).add(center)
+      function set(light,spec) {
+        light.color.set(spec.color)
+        light.intensity = spec.power
+        if (spec.az===undefined) return
+        const a = angle+T.MathUtils.degToRad(spec.az), el = T.MathUtils.degToRad(spec.el)
+        light.position.set(Math.cos(a)*Math.cos(el),Math.sin(a)*Math.cos(el),Math.sin(el))
+      }
+      set(sun,lights.sun)
+      if (!style.sunlight) sun.intensity = 0
+      sun.position.multiplyScalar(radius*3).add(center)
+      fill.visible = bounce.visible = up.visible = style.sunlight
+      if (style.sunlight) {
+        set(fill,lights.side)
+        set(bounce,lights.lower)
+        set(up,lights.top)
+        up.position.multiplyScalar(radius*3).add(center)
+        set(ambient,lights.ambient)
+      } else { ambient.color.set(0xffffff); ambient.intensity=1.12 }
     },
     detail(level) {
       for (const light of scene.children.filter(o=>o.shadow)) {
-        const size = Math.min(renderer.capabilities.maxTextureSize,(light === sun ? 1024 : 512)*2**level)
+        const size = Math.min(renderer.capabilities.maxTextureSize,(light === sun ? 1024 : 512)*[.5,1,2,2,4][level])
         const map = light.shadow
         if (map.mapSize.x === size) continue
         map.map?.dispose()
         map.map = null
-        map.radius = (light === sun ? (interval ? 5 : 3) : 13)*[1,2.4,4.8][level]
+        map.radius = (light === sun ? (interval ? 5 : 3) : 13)*[.5,1,2.4,2.4,4.8][level]
         map.mapSize.set(size,size)
       }
     },
@@ -128,31 +141,34 @@ function studioLight(scene,interval,bounds) {
   }
 }
 
-export async function openScene(canvas,id,floorIndex,signal,framed=false) {
+export async function openScene(canvas,id,floorIndex,signal) {
   const interval = id === 'intervalo-perspectiva'
-  const editorModule = interval ? await import('./editor.js') : null
-  const kite = framed ? await import('./kite-camera.js') : null
+  const henge = id==='stonehenge'
+  const editorModule = interval || henge ? await import('./editor.js') : null
+  const kite = await import('./kite-camera.js')
   const response = await fetch('./data/'+id+'.cub',{signal})
   if (!response.ok) throw Error(response.status)
   const buffer = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   signal.throwIfAborted()
   renderer ??= new T.WebGLRenderer({canvas,antialias:true})
   const {scene,bounds,material,eye,target,up,fov,aspect,count} = decode(buffer,floorIndex)
-  const reflection = framed && !interval
-  const sculpture = framed ? sculptureMaterial() : material
-  if (framed) scene.getObjectByName('boxes').material = sculpture
-  const floor = reflection ? kite.studio(scene) : scene.getObjectByName('floor')
+  const reflection = id.startsWith('kite-reflexo')
+  const sculpture = sculptureMaterial()
+  for (const mesh of scene.children) if (mesh.name!=='floor') mesh.material = sculpture
+  const baked = scene.getObjectByName('floor')
+  const floorZ = baked ? new T.Box3().setFromObject(baked).max.z :
+    henge ? 0 : id==='kite-reflexo' ? -9 : reflection ? -5.95 : bounds.min.z-.1
+  const floor = baked ?? kite.studio(scene,floorZ,reflection)
+  floor.visible = Boolean(baked || reflection || henge)
   const camera = new T.PerspectiveCamera()
   camera.position.copy(eye)
-  camera.up.copy(up).normalize()
+  camera.up.set(0,0,1)
   const controls = new OrbitControls(camera,canvas)
   controls.rotateSpeed = .6
   controls.panSpeed = .7
-  // Mantém a direção do render, mas aproxima o pivô da obra.
-  if (framed) {
-    controls.target.copy(target)
-  } else {
-    const ray = new T.Ray(eye,target.sub(eye).normalize())
+  controls.target.copy(target)
+  if (!interval && !reflection && !henge) {
+    const ray = new T.Ray(eye,target.clone().sub(eye).normalize())
     ray.closestPointToPoint(bounds.getCenter(new T.Vector3()),controls.target)
   }
   const distance = eye.distanceTo(controls.target)
@@ -167,17 +183,21 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
   renderer.setClearColor(id === 'binary-kite' ? 0xd5d5d5 : id === 'kite-ss' ? 0xaaaaaa :
     id.startsWith('kite-reflexo') ? 0xf2f2f2 : id.startsWith('kite-') ? 0xc4cad0 : 0xe9e7e1)
   let key
-  if (!interval) {
-    key = new T.DirectionalLight(framed ? 0xffffff : 0xfff9ef,2.35)
+  if (reflection) {
+    key = new T.DirectionalLight(0xffffff,2.35)
     key.position.set(-4,7,4)
     camera.add(key)
   }
-  scene.add(camera,new T.AmbientLight(0xffffff,interval ? .69 : 1.12))
-  const studio = framed ? studioLight(scene,interval,bounds) : null
-  studio?.enable(interval)
-  const floorZ = interval ? new T.Box3().setFromObject(floor).max.z : floor?.userData.floorZ
-  const editor = editorModule?.sceneEditor(replace,floor)
-  const panel = framed ? kite.cameraPanel(camera,controls,floor,fov,resize,spin,id,floorZ,editor) : null
+  const ambient = new T.AmbientLight(0xffffff,interval ? .69 : 1.12)
+  scene.add(camera,ambient)
+  const studio = studioLight(scene,interval,bounds,ambient,reflection)
+  studio.enable(!reflection)
+  if (baked) {
+    floor.userData.floorZ = floorZ
+    floor.configure = kite.floorSurface(floor, true)
+  }
+  const editor = editorModule?.sceneEditor(replace,id,()=>panel.originalFloor())
+  const panel = kite.cameraPanel(camera,controls,floor,fov,resize,spin,id,floorZ,editor,aspect,buffer,floorIndex)
   function replace(bytes) {
     if (bytes.byteLength > 48+50000*52) throw Error()
     const next = decode(bytes,-1)
@@ -197,17 +217,17 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
     draw()
     return next.count
   }
-  canvas.classList.toggle('framed',framed)
-  let quality = 0, ao
+  canvas.classList.add('framed')
+  let quality = 1, ao
   const draw = () => {
     panel?.update()
-    if (panel) {
+    {
       const style = panel.style
       studio.update(camera.position,controls.target,style)
       sculpture.setFinish(style.finish)
+      floor.configure(style.floor,style.sunlight)
       if (reflection) {
-        floor.sunlight(style.sunlight)
-        key.intensity = style.sunlight ? .65 : 2.35
+        key.intensity = style.sunlight ? 0 : 2.35
       }
     }
     renderer.render(scene,camera)
@@ -215,21 +235,23 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
   }
   function resize() {
     const frame = panel?.style.aspect ?? aspect
-    canvas.classList.toggle('portrait',framed && frame <= 1)
+    canvas.classList.toggle('portrait',frame <= 1)
     const {clientWidth:w,clientHeight:h} = canvas.parentElement
     if (!w || !h) return
-    const width = framed ? Math.min(w,h*frame) : w
-    const height = framed ? width/frame : h
-    if (framed) {
+    const width = Math.min(w,h*frame)
+    const height = width/frame
+    {
       canvas.style.width = width+'px'
       canvas.style.height = height+'px'
       panel.place((w-width)/2,(h-height)/2)
     }
     // Keep supersampling within a practical GPU budget on large screens.
-    const ratio = quality===2 ? Math.min(4,Math.max(3,devicePixelRatio*2),
-      Math.sqrt(6000000/(width*height)),renderer.capabilities.maxTextureSize/Math.max(width,height))
-      : quality===1 ? Math.min(3,Math.max(1.8,devicePixelRatio*1.5),
-      Math.sqrt(3500000/(width*height))) : Math.min(devicePixelRatio,1.6)
+    const dpr = devicePixelRatio
+    const desired = [.8,Math.min(dpr,1.6),Math.min(3,Math.max(1.8,dpr*1.5)),
+      Math.min(3.5,Math.max(2.4,dpr*1.75)),Math.min(4,Math.max(3,dpr*2))][quality]
+    const budget = [1,2,3.5,4.75,6][quality]*1e6
+    const ratio = Math.min(desired,Math.sqrt(budget/(width*height)),
+      renderer.capabilities.maxTextureSize/Math.max(width,height))
     renderer.setPixelRatio(ratio)
     renderer.setSize(width,height,false)
     camera.aspect = width/height
@@ -253,7 +275,7 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
     } : null)
   }
   return {
-    count,spin,hasFloor:Boolean(floor),
+    count,spin,floorOn:floor.visible,shadowsOn:!reflection,
     get pending() { return editor?.pending },
     snapshot() {
       const view = panel.snapshot()
@@ -276,12 +298,12 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
       quality = level
       ao?.dispose()
       ao = null
-      if (level) {
+      if (level>=2) {
         const {occlusion} = await import('./quality.js')
         if (signal.aborted || level!==quality || ao) return
-        ao = occlusion(renderer,scene,camera,level===2 ? 32 : 16)
+        ao = occlusion(renderer,scene,camera,[16,24,32][level-2])
       }
-      sculpture.detailed?.(level>0)
+      sculpture.detailed?.(level>=2)
       if (studio) studio.detail(level)
       resize()
     },
@@ -294,10 +316,11 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
       ao?.dispose()
       editor?.dispose()
       panel?.dispose()
-      if (framed) {
+      {
         studio.dispose()
         sculpture.dispose()
-        if (reflection) floor.dispose()
+        floor.configure.dispose()
+        if (!baked) floor.dispose()
         canvas.classList.remove('framed','portrait')
         canvas.style.width = canvas.style.height = ''
       }

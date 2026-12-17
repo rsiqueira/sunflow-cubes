@@ -5,6 +5,35 @@ const $ = id => document.getElementById(id)
 const message = value => { $('status').textContent = value }
 
 export function library(snapshot,open) {
+  const dialog = $('scene-json')
+  function serialize(scenes) {
+    return JSON.stringify({format:'sunflow-light',version:1,
+      scenes:scenes.map(({thumbnail,...scene})=>scene)},null,2)
+  }
+  function download(scenes,name) {
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([serialize(scenes)],{type:'application/json'}))
+    link.download = name+'.json'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  }
+  function inspect(scene) {
+    $('json-title').textContent = scene.name
+    $('json-status').textContent = ''
+    $('json-text').textContent = serialize([scene])
+    $('download-json').onclick = ()=>download([scene],scene.name.replace(/[^a-zA-Z0-9_-]+/g,'-'))
+    dialog.showModal()
+  }
+  $('close-json').onclick = ()=>dialog.close()
+  $('copy-json').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('json-text').textContent)
+      $('json-status').textContent = text('Copied.','Copiado.')
+    } catch {
+      window.getSelection()?.selectAllChildren($('json-text'))
+      $('json-status').textContent = text('Copy the selected text.','Copie o texto selecionado.')
+    }
+  }
   function store(key,scene) {
     try {
       if (scene) localStorage.setItem(key,JSON.stringify(scene))
@@ -38,7 +67,8 @@ export function library(snapshot,open) {
     const remove = action(text('Delete','Excluir'),()=>{
       if (confirm(text('Delete “','Excluir “')+scene.name+'”?')) store(key,null)
     })
-    for (const button of [rename,remove]) button.setAttribute('aria-label',button.textContent+' '+scene.name)
+    const json = action(text('View JSON','Ver JSON'),()=>inspect(scene))
+    for (const button of [rename,remove,json]) button.setAttribute('aria-label',button.textContent+' '+scene.name)
     return item
   }
   function refresh() {
@@ -53,6 +83,7 @@ export function library(snapshot,open) {
       }
     } catch { return }
     entries.sort((a,b)=>b[1].created-a[1].created)
+    $('export-library').onclick = ()=>download(entries.map(([,scene])=>scene),'sunflow-light')
     $('scene-list').replaceChildren(...entries.map(card))
     $('library').hidden = !entries.length
   }

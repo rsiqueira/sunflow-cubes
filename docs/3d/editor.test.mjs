@@ -30,3 +30,15 @@ test('edits can mix spheres and boxes and reject invalid rules',()=>{
   assert.throws(()=>compile('unknownRule'))
   assert.throws(()=>compile('line'))
 })
+
+test('Stonehenge editor reproduces the 65 stones in the gallery',()=>{
+  const edited=compile(read('./data/stonehenge.es'))
+  assert.equal(edited.length,48+65*52)
+  const native=gunzipSync(read('./data/stonehenge.cub'))
+  assert.equal(native.length,edited.length)
+  // Native and Wasm trigonometry can round rotated stones differently.
+  for (let i=48;i<edited.length;i+=52) {
+    for (let j=i;j<i+48;j+=4) assert(Math.abs(edited.readFloatLE(j)-native.readFloatLE(j))<1e-5)
+    assert.equal(edited.readUInt32LE(i+48),native.readUInt32LE(i+48))
+  }
+})

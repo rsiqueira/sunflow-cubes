@@ -1,20 +1,8 @@
 import {locale,text} from './language.js'
-import {prepareJob,tiles} from './render-core.js'
+import {prepareJob,tiles,sizes} from './render-core.js'
 
 const $ = id => document.getElementById(id)
 let compiled
-
-function sizes(base) {
-  if (base==='560x644') return [base,'1000x1150','1600x1840','3200x3680']
-  const [w,h] = base.split('x').map(Number)
-  const gcd = (a,b) => b ? gcd(b,a%b) : a
-  const unit = gcd(w,h)
-  const x = w/unit, y = h/unit
-  return [base,...[1280,1920,3840].map(limit=>{
-    const factor = Math.floor(limit/Math.max(x,y))
-    return x*factor+'x'+y*factor
-  })]
-}
 
 export function renderPanel(id,settings,source) {
   const dialog=$('render-dialog'), image=$('render-image'), status=$('render-status')
@@ -105,7 +93,7 @@ export function renderPanel(id,settings,source) {
       compiled = module
       const {input} = prepareJob(command,await source(),size)
       if (running !== job) return
-      const coarse = Math.max(2,Math.ceil(Math.max(width,height)/288))
+      const coarse = Math.ceil(Math.max(width,height)/288)
       const scratch = document.createElement('canvas')
       const preview = scratch.getContext('2d')
       let scale=coarse, queue, remaining, total
@@ -175,7 +163,7 @@ export function renderPanel(id,settings,source) {
     get size() { return resolution.value },
     update(size) {
       if (size===baseSize) return
-      const index = Math.max(0,resolution.selectedIndex)
+      const index = resolution.selectedIndex < 0 ? 1 : resolution.selectedIndex
       baseSize = size
       resolution.replaceChildren(...sizes(size).map(value=>new Option(value.replace('x',' × '),value)))
       resolution.selectedIndex = index

@@ -1,4 +1,4 @@
-"""Bundle the two interactive studios for a static site, with no external imports."""
+"""Bundle the interactive gallery for a static site, with no external imports."""
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -29,10 +29,13 @@ with ZipFile(out.with_suffix('.tmp'), 'w') as archive:
     for name in ('appearance', 'editor', 'editor-worker', 'gallery', 'kite-camera', 'language', 'library',
                  'quality', 'render-core', 'render-panel', 'render-worker', 'viewer'):
         put(name+'.js', bundled(gallery / (name+'.js')))
-    for name in ('render.wasm', 'editor.wasm', 'style.css', 'data/intervalo-sem-piso.es',
-                 'data/intervalo-perspectiva.cub', 'data/kite-reflexo-horizontal.cub',
-                 'data/kite-reflexo-horizontal.png'):
+    for name in ('render.wasm', 'editor.wasm', 'style.css', 'data/intervalo-sem-piso.es', 'data/stonehenge.es'):
         put(name, (gallery / name).read_bytes())
+    for cub in sorted((gallery / 'data').glob('*.cub')):
+        put('data/'+cub.name, cub.read_bytes())
+        if cub.stem != 'intervalo-perspectiva':
+            photo = cub.with_suffix('.png' if cub.stem.startswith('kite-') or cub.stem=='stonehenge' else '.jpg')
+            put('data/'+photo.name, photo.read_bytes())
     put('data/intervalo-perspectiva.png', (root/'docs/img/intervalo-perspectiva.png').read_bytes())
     for name in ('LICENSE', 'build/three.module.min.js', 'build/three.core.min.js',
                  'examples/jsm/controls/OrbitControls.js', 'examples/jsm/math/SimplexNoise.js',

@@ -2,6 +2,7 @@
 #[cfg(target_arch = "wasm32")]
 mod web;
 mod build;
+mod cub;
 mod es;
 mod kite;
 mod math;
@@ -24,7 +25,7 @@ const HELP: &str = "\
 Sunflow Light: renderiza cenas do Structure Synth e do Sunflow
 
 USO
-  sunflow-light render <cena.sc | cena.es> [opções]   renderiza uma cena
+  sunflow-light render <cena.sc | cena.es | cena.cub> [opções]   renderiza uma cena
   sunflow-light kite [opções]                         gera e renderiza um \"binary kite\"
   sunflow-light compare <a.png> <b.png> [--diff d.png] compara duas imagens
   sunflow-light es-vs-sc <cena.es> <cena.sc> [--seed N] confere a geometria gerada com a exportada
@@ -45,6 +46,8 @@ OPÇÕES DE RENDER
   --bg-bottom #rrggbb   degradê vertical de --bg até esta cor
   --interval-floor on|off piso claro do editor do Intervalo em arquivos .es
   --floor sandstone[:Z] piso padrão de arenito fosco, em Z=0 se omitido (também: --floor default)
+  --floor matte[:Z]     piso fosco claro
+  --floor-size X Y      largura e profundidade do arenito ou piso fosco
   --floor-color #rrggbb cor do arenito (padrão #575451)
   --floor Z             piso horizontal com reflexo suave no modo de oclusão de ambiente
   --sky K               céu com gradiente: o horizonte escurece K (0..1)
@@ -54,10 +57,15 @@ LUZ, MATERIAIS E LENTE
                         da câmera, 90 = à direita, 180 = contraluz; EL = altura em graus
   --point X Y Z P R     luz local branca com --sun; potência P e raio R em unidades da cena
   --fill AZ EL P D      fonte branca adicional com --sun; potência P, diâmetro D em graus
+  --fill-color #rrggbb  cor da segunda fonte (padrão branco)
+  --unshadowed AZ EL P COR  preenchimento sem sombra na superfície visível (pode repetir)
+  --ambient P COR       céu uniforme com intensidade P em unidades lineares
+  --bounce-gain X       ganho por rebatida difusa (0 a 1, padrão 1)
   --sun-size GRAUS      diâmetro do sol (padrão 3; menor = sombra mais dura)
   --sun-power X         força do sol (padrão 3)      --sun-color #rrggbb
   --zenith #rrggbb --horizon #rrggbb --ground #rrggbb   cores do céu
   --bounces N           rebatidas da luz (padrão 2)  --light-samples N  raios de luz por ponto (16)
+  --neutral-tones       resposta linear nos meios-tons com compressão das altas luzes
   --exposure X          exposição (padrão 0.6)
   --material #rrggbb=glass[:índice]   objetos dessa cor viram vidro (índice padrão 1.5)
   --material #rrggbb=diffuse   acabamento fosco com cor sRGB
@@ -96,15 +104,15 @@ struct Args {
 impl Args {
     fn parse(raw: Vec<String>) -> Args {
         let takes: &[(&str, usize)] = &[
-            ("--texture", 2), ("--bg-bottom", 1), ("--interval-floor", 1),
-            ("--grain", 1), ("--floor", 1), ("--floor-color", 1), ("-o", 1), ("--size", 1), ("--aa", 1), ("--ao", 1), ("--bg", 1), ("--sky", 1),
+            ("--cub-floor-index", 1), ("--texture", 2), ("--bg-bottom", 1), ("--interval-floor", 1),
+            ("--grain", 1), ("--floor", 1), ("--floor-size", 2), ("--floor-color", 1), ("-o", 1), ("--size", 1), ("--aa", 1), ("--ao", 1), ("--bg", 1), ("--sky", 1),
             ("--camera-from", 1), ("--view", 1), ("--az", 1), ("--el", 1), ("--zoom", 1),
             ("--target-shift", 3), ("--fov", 1), ("--seed", 1), ("--max-objects", 1), ("--grid", 1),
             ("--length", 1), ("--twist", 1), ("--end-scale", 1), ("--ramp", 1), ("--white", 1),
             ("--cube", 1), ("--freq-along", 1), ("--freq-across", 1), ("--diff", 1), ("--pixel-offset", 2),
             ("--eye", 3), ("--look", 3), ("--up", 3),
             ("--aperture", 1), ("--focus", 1), ("--sun", 2), ("--fill", 4), ("--point", 5), ("--sun-size", 1), ("--sun-power", 1),
-            ("--sun-color", 1), ("--zenith", 1), ("--horizon", 1), ("--ground", 1), ("--bounces", 1),
+            ("--fill-color", 1), ("--unshadowed", 4), ("--ambient", 2), ("--bounce-gain", 1), ("--sun-color", 1), ("--zenith", 1), ("--horizon", 1), ("--ground", 1), ("--bounces", 1),
             ("--exposure", 1), ("--light-samples", 1), ("--material", 1), ("--dof", 1),
         ];
         let mut pos = Vec::new();
@@ -317,7 +325,11 @@ fn apply_materials(a: &Args, scene: &mut Scene) -> Result<(), String> {
 
 /// --sun AZ EL: sol e céu com luz rebatida. AZ 0 = sol atrás da câmera, 90 = à direita, 180 = contraluz.
 fn apply_light(a: &Args, scene: &mut Scene, cam: &Camera) -> Result<(), String> {
+    if a.has("--fill-color") && !a.has("--fill") { return Err("--fill-color requer --fill".into()); }
     let Some(v) = a.vals("--sun") else {
+        for flag in ["--unshadowed", "--ambient", "--bounce-gain", "--neutral-tones"] {
+            if a.has(flag) { return Err(format!("{flag} requer --sun")); }
+        }
         if a.has("--point") { return Err("--point requer --sun".into()); }
         if a.vals("--fill").is_some() {
             return Err("--fill requer --sun".into());
@@ -349,8 +361,33 @@ fn apply_light(a: &Args, scene: &mut Scene, cam: &Camera) -> Result<(), String> 
             return Err("--fill requer valores finitos, potência não negativa e diâmetro de 0 a 180 graus".into());
         }
         l.fill = Some(scene::FillLight {
+            color: hex_linear(a.get("--fill-color").unwrap_or("#ffffff"))?,
             dir: direction(az, el), power, cos_radius: (diameter.to_radians() * 0.5).cos(),
         });
+    }
+    l.neutral_tones = a.has("--neutral-tones");
+    for (_, values) in a.flags.iter().filter(|(key, _)| key == "--unshadowed") {
+        let usage = "--unshadowed espera AZ EL POTÊNCIA COR";
+        let [az, el, power, color] = values.as_slice() else { return Err(usage.into()); };
+        let number = |s: &str| s.parse::<f64>().ok().filter(|v| v.is_finite()).ok_or(usage);
+        let power = number(power)?;
+        if power < 0.0 { return Err(usage.into()); }
+        l.unshadowed.push((direction(number(az)?, number(el)?), hex_linear(color)? * power));
+    }
+    if let Some(values) = a.vals("--ambient") {
+        if ["--zenith", "--horizon", "--ground"].iter().any(|flag| a.has(flag)) {
+            return Err("--ambient substitui --zenith, --horizon e --ground".into());
+        }
+        let usage = "--ambient espera intensidade não negativa e cor";
+        let [power, color] = values.as_slice() else { return Err(usage.into()); };
+        let p = power.parse::<f64>().ok().filter(|p| p.is_finite() && *p >= 0.).ok_or(usage)?;
+        l.zenith = hex_linear(color)? * p;
+        l.horizon = l.zenith;
+        l.ground = l.zenith;
+    }
+    if a.has("--bounce-gain") {
+        l.bounce_gain = a.f("--bounce-gain")?.filter(|p| (0.0..=1.0).contains(p))
+            .ok_or("--bounce-gain espera um valor entre 0 e 1")?;
     }
     if let Some(values) = a.vals("--point") {
         let usage = "--point espera X Y Z POTÊNCIA RAIO";
@@ -429,7 +466,8 @@ fn parse_texture(a: &Args) -> Result<Texture, String> {
 fn add_studio_floor(a: &Args, scene: &mut Scene, eye_z: f64) -> Result<bool, String> {
     let spec = a.get("--floor").unwrap_or("");
     let (name, height) = spec.split_once(':').unwrap_or((spec, "0"));
-    if !matches!(name, "sandstone" | "default") {
+    if !matches!(name, "sandstone" | "default" | "matte") {
+        if a.has("--floor-size") { return Err("--floor-size requer piso de arenito ou fosco".into()); }
         if a.has("--floor-color") { return Err("--floor-color requer --floor sandstone ou default".into()); }
         return Ok(false);
     }
@@ -438,9 +476,17 @@ fn add_studio_floor(a: &Args, scene: &mut Scene, eye_z: f64) -> Result<bool, Str
         return Err("o piso precisa ficar abaixo da câmera".into());
     }
     let mat = scene.materials.len();
-    let color = hex_linear(a.get("--floor-color").unwrap_or("#575451"))?;
-    scene.materials.push(Material::Grit { color, frequency: 14.0 });
-    let m = math::M4::translation(-180., -119., z - 1.).mul(&math::M4::scale(360., 238., 1.));
+    let (width, depth) = if let Some(values) = a.vals("--floor-size") {
+        let usage = "--floor-size espera largura e profundidade positivas";
+        let [x, y] = values.as_slice() else { return Err(usage.into()); };
+        let dimension = |s: &str| s.parse::<f64>().ok()
+            .filter(|v| v.is_finite() && *v > 0.).ok_or(usage);
+        (dimension(x)?, dimension(y)?)
+    } else { (360., 238.) };
+    let matte = name == "matte";
+    let color = hex_linear(a.get("--floor-color").unwrap_or(if matte { "#cecece" } else { "#575451" }))?;
+    scene.materials.push(if matte { Material::Diffuse { color } } else { Material::Grit { color, frequency: 14.0 } });
+    let m = math::M4::translation(-width/2., -depth/2., z - 1.).mul(&math::M4::scale(width, depth, 1.));
     scene.prims.push(scene::Prim { shape: scene::Shape::Box { m }, mat });
     Ok(true)
 }
@@ -574,6 +620,11 @@ fn cmd_render(a: &Args) -> Result<(), String> {
     let path = Path::new(input);
     let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     let out = a.get("-o").map(PathBuf::from).unwrap_or_else(|| default_out(input));
+    if ext == "cub" {
+        let (w,h) = size_arg(a, (1920,1080))?;
+        let (scene,cam) = cub::load(&cub::read(path)?, a, w, h)?;
+        return do_render(a, scene, cam, w, h, &out, input);
+    }
     let src = read_text(path)?;
     if ext == "sc" {
         let parsed = sc::parse(&src)?;
@@ -880,6 +931,21 @@ mod light_tests {
         let fill = both.fill.unwrap();
         assert!((fill.dir - v3(0., 1., 0.)).len() < 1e-10);
         assert_eq!(fill.power, 1.8);
+        let rig = light("--sun 0 30 --fill 0 90 1.2 24 --fill-color #0000ff --unshadowed 90 0 1.03 #ff0000 --unshadowed 0 -90 .58 #00ff00 --ambient .69 #ff0000 --bounce-gain .25").unwrap();
+        assert_eq!(rig.unshadowed.len(), 2);
+        assert!((rig.unshadowed[0].0 - v3(1., 0., 0.)).len() < 1e-10);
+        assert!((rig.unshadowed[1].0 - v3(0., 0., -1.)).len() < 1e-10);
+        assert_eq!(rig.fill.unwrap().color.z, 1.);
+        assert_eq!(rig.unshadowed[0].1.x, 1.03);
+        assert_eq!(rig.unshadowed[1].1.y, 0.58);
+        assert_eq!(rig.sky(camera.up).y, 0.);
+        assert_eq!(rig.sky(camera.up).x, 0.69);
+        assert_eq!(rig.sky(-camera.up).x, 0.69);
+        assert_eq!(rig.bounce_gain, 0.25);
+        for invalid in ["--ambient -1 #ffffff", "--ambient .5 #ffffff --ground #000000", "--unshadowed 1 2",
+                        "--unshadowed 1 NaN .2 #ffffff", "--bounce-gain 2"] {
+            assert!(light(&format!("--sun 0 30 {invalid}")).is_err());
+        }
         assert!(light("--fill 180 0 1 3").is_err());
         assert!(light("--sun 0 30 --fill 180 0 -1 3").is_err());
     }
@@ -906,6 +972,20 @@ mod texture_tests {
         assert!(add("sandstone:1").is_err());
         assert!(add("sandstone:NaN").is_err());
         assert!(add("-5.95").unwrap().prims.is_empty());
+    }
+
+    #[test]
+    fn finite_studio_floor_matches_selected_dimensions() {
+        let build = |dims: &str| {
+            let args = Args::parse(format!("--floor matte:-5.75 --floor-size {dims}").split_whitespace().map(String::from).collect());
+            let mut scene = Scene::default();
+            add_studio_floor(&args, &mut scene, 1.)?;
+            Ok::<_, String>(scene)
+        };
+        let scene = build("24 12").unwrap();
+        let scene::Shape::Box { m } = scene.prims[0].shape else { panic!() };
+        assert!((m.point(v3(1., 1., 1.)) - v3(12., 6., -5.75)).len() < 1e-9);
+        for dims in ["12", "NaN 2", "0 2", "1 -1"] { assert!(build(dims).is_err()); }
     }
 
     #[test]

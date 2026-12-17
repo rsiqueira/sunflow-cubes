@@ -1,7 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {prepareJob,renderer,tiles} from './render-core.js'
+import {gunzipSync} from 'node:zlib'
+import {prepareJob,renderer,tiles,sizes} from './render-core.js'
 const module = new WebAssembly.Module(readFileSync(new URL('./render.wasm',import.meta.url)))
 const source = readFileSync(new URL('./data/intervalo-sem-piso.es',import.meta.url),'utf8')
 const options = " --eye 8.1 -9.5 -5.64 --look 0 0 2 --up 0 0 1 --fov 78 --texture concrete --bg '#828282' --size 560x644 --aa 2"
@@ -67,5 +68,21 @@ test('Interval floor toggle reproduces the standalone export and manual script',
   for (const script of [bare,exported]) {
     assert.deepEqual(pixels(script,' --interval-floor on'),withFloor)
     assert.deepEqual(pixels(script,' --interval-floor off'),without)
+  }
+})
+
+test('icon sizes preserve framing and retain the previous resolutions',()=>{
+  assert.deepEqual(sizes('560x644'),['220x253','560x644','1000x1150','1600x1840','3200x3680'])
+  assert.equal(sizes('640x640')[0],'256x256')
+  assert.equal(sizes('768x432')[0],'256x144')
+  assert.equal(sizes('432x768')[0],'144x256')
+})
+
+test('gallery CUB1 scenes render directly in WebAssembly',()=>{
+  for(const name of ['master-sphere','kite-reflexo','kite-frontal']) {
+    const data=gunzipSync(readFileSync(new URL('./data/'+name+'.cub',import.meta.url)))
+    const {input}=prepareJob('sunflow render '+name+'.cub --size 12x12 --aa 1 --ao .25',Uint8Array.from(data).buffer,'12x12')
+    const w=renderer(module,input)
+    assert.equal(w.tile(tiles(12,12,w.side,1)[0]).length,12*12*4)
   }
 })

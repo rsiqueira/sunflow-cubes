@@ -1,3 +1,4 @@
+import {appearance} from './appearance.js'
 import * as T from 'three'
 import {locale,text} from './language.js'
 
@@ -12,20 +13,6 @@ const vector = v => v.toArray().map(number).join(' ')
 export function studio(scene) {
   const floor = new T.Group()
   const boxes = scene.getObjectByName('boxes')
-  // Keep the grain attached to each face as the camera moves. Light cubes stay smooth.
-  boxes.material.onBeforeCompile = shader => {
-    shader.vertexShader = 'varying vec3 blockPoint;\n'+shader.vertexShader.replace(
-      '#include <begin_vertex>',
-      '#include <begin_vertex>\nblockPoint = (instanceMatrix * vec4(position,1.0)).xyz;')
-    shader.fragmentShader = 'varying vec3 blockPoint;\n'+shader.fragmentShader.replace(
-      '#include <color_fragment>', `#include <color_fragment>
-      if (diffuseColor.r < 0.1) {
-        vec3 cell = floor(blockPoint * 12.0);
-        float speckle = fract(sin(dot(cell,vec3(12.9898,78.233,37.719))) * 43758.5453);
-        float fade = 1.0 - smoothstep(0.04,0.18,length(fwidth(blockPoint)));
-        diffuseColor.rgb *= 0.84 + fade * (speckle - 0.5) * 0.86;
-      }`)
-  }
   const mirror = boxes.clone()
   mirror.scale.z = -1
   mirror.position.z = 2*floorZ
@@ -36,8 +23,16 @@ export function studio(scene) {
   shadow.position.z = floorZ
   shadow.renderOrder = 1
   shadow.receiveShadow = true
-  floor.add(mirror,surface,shadow)
+  const stone = new T.Mesh(surface.geometry,new T.MeshLambertMaterial({color:0xada69e}))
+  stone.position.z = floorZ
+  stone.receiveShadow = true
+  floor.add(mirror,surface,shadow,stone)
+  floor.sunlight = on => {
+    stone.visible = on
+    mirror.visible = surface.visible = shadow.visible = !on
+  }
   floor.dispose = () => {
+    stone.material.dispose()
     shadow.material.dispose()
     mirror.dispose()
     surface.geometry.dispose()
@@ -48,7 +43,7 @@ export function studio(scene) {
   return floor
 }
 
-export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floorZ) {
+export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floorZ,editor) {
   const key = 'sunflow-light.'+id+'.angle'
   const height = $('height'), fov = $('fov'), distance = $('distance')
   const azimuth = $('azimuth')
@@ -69,6 +64,7 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
     status.textContent = ''
     command.hidden = true
   }
+  const style = appearance(id === 'intervalo-perspectiva',()=>{ pause(); resize() })
   function setValue(input,value,suffix='') {
     input.max = Math.max(+input.max,Math.ceil(value))
     input.value = value
@@ -92,6 +88,7 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
     $('eye-position').textContent = coordinates(eye)
     $('look-position').textContent = coordinates(target)
     values.textContent = [
+      style.label,
       text('Height','Altura')+' '+pretty.format(eye.z-floorZ)+' · '+text('Distance','Distância')+' '+pretty.format(radius),
       'FOV '+fov.value+'° · '+text('Floor','Piso')+' '+(floor.visible ? precise.format(floorZ) : text('off','desligado')),
       text('Azimuth','Giro')+' '+azimuth.getAttribute('aria-valuetext')+' · '+text('Pitch','Inclinação')+' '+$('pitch').textContent,
@@ -115,7 +112,7 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
   azimuth.oninput = () => orbit(T.MathUtils.degToRad(+azimuth.value),Math.hypot(eye.x-target.x,eye.y-target.y))
   $('save-view').onclick = () => {
     pause()
-    saved = {eye:eye.toArray(),target:target.toArray(),fov:+fov.value,floor:floor.visible}
+    saved = {eye:eye.toArray(),target:target.toArray(),fov:+fov.value,floor:floor.visible,style:style.save()}
     $('load-view').disabled = false
     try {
       localStorage.setItem(key,JSON.stringify(saved))
@@ -128,6 +125,7 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
     pause()
     eye.fromArray(saved.eye)
     target.fromArray(saved.target)
+    style.restore(saved.style)
     fov.value = saved.fov
     floor.visible = saved.floor
     $('floor').ariaPressed = String(saved.floor)
@@ -136,23 +134,28 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
   }
   $('copy-view').onclick = async () => {
     pause()
-    const floorArg = floor.visible ? ' --floor '+floorZ : ''
+    if (editor?.pending) {
+      status.textContent = text('Apply your changes before copying.','Aplique as mudanças antes de copiar.')
+      return
+    }
     const view = '--eye '+vector(eye)+' --look '+vector(target)+' --up 0 0 1 --fov '+fov.value
+    const size = ' --size '+style.size+' --aa 3'
     if (id === 'intervalo-perspectiva') {
-      const source = floor.visible ? 'intervalo-branco' : 'intervalo-sem-piso'
-      command.value = 'target/release/sunflow-light render exemplos/novos/'+source+'.es '+view+
-        " --bg '#828282' --bg-bottom '#bcbcbc' --sun -66 50 --sun-size 34 --sun-power 2.5"+
-        " --zenith '#ffffff' --horizon '#ffffff' --ground '#929292' --sun-color '#ffffff'"+
-        ' --exposure .44 --texture .09 32 --bounces 1 --light-samples 16'+
-        ' --size 560x644 --aa 3 -o renders/intervalo-angle.png'
+      const source = editor.edited ? 'intervalo-editado.es' :
+        'exemplos/novos/'+(floor.visible ? 'intervalo-branco' : 'intervalo-sem-piso')+'.es'
+      command.value = 'target/release/sunflow-light render '+source+' '+view+
+        " --bg '#828282' --bg-bottom '#bcbcbc'"+style.lightArgs+style.materialArgs+
+        size+' -o renders/intervalo-angle.png'
     } else {
+      const floorArg = floor.visible ? ' --floor '+(style.sunlight ? 'sandstone:' : '')+floorZ : ''
       command.value = 'target/release/sunflow-light kite --grid 10 --length 132 --seed 70 --cube .89 --white .46 '+
-        '--end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155 --texture concrete '+
-        view+floorArg+" --linear --bg '#f9f9f9' --size 768x432 --aa 3 --ao .5 -o renders/kite-angle.png"
+        '--end-scale .045 --ramp 1 --twist 7.5 --freq-along .081 --freq-across .155'+style.materialArgs+
+        ' '+view+floorArg+(style.sunlight ? style.lightArgs : ' --linear')+" --bg '#f9f9f9'"+size+
+        ' --ao .5 -o renders/kite-angle.png'
     }
     try {
       await navigator.clipboard.writeText(command.value)
-      status.textContent = text('Render command copied.','Comando de renderização copiado.')
+      status.textContent = editor?.edited ? text('Command copied. Download intervalo-editado.es to the project root.','Comando copiado. Baixe intervalo-editado.es na raiz do projeto.') : text('Render command copied.','Comando de renderização copiado.')
     } catch {
       command.hidden = false
       command.focus()
@@ -162,14 +165,15 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
   }
   controls.addEventListener('start',pause)
   return {
-    update,
+    update,style,
     place(x,y) {
       info.style.left = (x+8)+'px'
       info.style.top = (y+8)+'px'
     },
     get fov() { return +fov.value },
-    reset() { pause(); fov.value = initialFov },
+    reset() { pause(); fov.value = initialFov; style.restore() },
     dispose() {
+      style.dispose()
       controls.removeEventListener('start',pause)
       height.oninput = azimuth.oninput = distance.oninput = fov.oninput = null
       $('save-view').onclick = $('load-view').onclick = $('copy-view').onclick = null

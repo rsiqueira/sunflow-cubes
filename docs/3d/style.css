@@ -51,14 +51,18 @@ canvas.framed:not([hidden]) + #camera-info { display:block }
   #camera-values { font-size:10px }
 }
 #camera { border-top:1px solid #cfcdc5; padding:14px 0; font-size:14px }
+#appearance { display:flex; flex-wrap:wrap; align-items:center; gap:10px 22px; margin-bottom:14px }
+#appearance label { display:flex; align-items:center; gap:8px }
+#appearance b { font-weight:500 }
+#appearance select { font:inherit; color:inherit; background:white; border:1px solid #bbbab3; border-radius:6px; padding:6px }
 #sliders { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px }
 #pose { display:flex; flex-wrap:wrap; gap:6px 24px; margin-top:12px }
 #pose b { font-weight:500 }
 #pose span span { font:14px monospace; color:#9e380f }
-#sliders label { display:grid; grid-template-columns:1fr auto; align-items:center; gap:6px }
-#sliders b { font-weight:500 }
-#sliders output { font:14px monospace; color:#9e380f }
-#sliders input { grid-column:1/-1; width:100%; margin:0; accent-color:#b63d12; cursor:pointer }
+:is(#sliders,#sun-controls) label { display:grid; grid-template-columns:1fr auto; align-items:center; gap:6px }
+:is(#sliders,#sun-controls) b { font-weight:500 }
+:is(#sliders,#sun-controls) output { font:14px monospace; color:#9e380f }
+:is(#sliders,#sun-controls) input { grid-column:1/-1; width:100%; margin:0; accent-color:#b63d12; cursor:pointer }
 #camera-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px }
 #load-view:disabled { opacity:.5; cursor:default }
 #copy-view { margin-left:auto; background:#30332d; color:white }
@@ -72,3 +76,17 @@ canvas.framed:not([hidden]) + #camera-info { display:block }
 }
 #viewer:has(canvas.portrait) #stage { height:min(68svh,850px,108vw) }
 #viewer:has(canvas.portrait) #camera-info { max-width:calc(100% - 72px) }
+
+#sun-controls { display:grid; grid-template-columns:1fr 1fr; gap:12px 22px; margin-top:15px }
+#editor { display:flex; flex-direction:column; gap:10px; padding:16px; background:#e9e7e1; border-radius:10px }
+#editor label { font-weight:600 }
+#editor small { color:#595952; font:13px system-ui,sans-serif }
+#editor textarea { flex:1; width:100%; min-height:175px; resize:vertical; padding:12px; font:14px/1.55 monospace; color:#faf9f6; background:#292c29; border:0; border-radius:6px }
+#editor button { font-size:13px; padding:7px 12px; margin-bottom:4px }
+#apply,#edit-scene[aria-expanded=true] { background:#b63d12; color:white; border-color:#b63d12 }
+#feedback { overflow-wrap:anywhere; font-size:13px }
+#workspace:has(#editor:not([hidden])) { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(340px,1fr); gap:14px }
+@media(max-width:760px) {
+  #workspace:has(#editor:not([hidden])) { grid-template-columns:minmax(0,1fr) }
+  #sun-controls { grid-template-columns:1fr }
+}

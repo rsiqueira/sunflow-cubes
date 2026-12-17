@@ -54,7 +54,7 @@ Open [Interval looking up](http://127.0.0.1:8310/3d/#intervalo-perspectiva)
 or the [landscape Kite](http://127.0.0.1:8310/3d/#kite-reflexo-horizontal).
 **Shadows** toggles approximate floor shadows in the 3D preview. It starts on for Interval and off for Kite.
 Sunflow calculates the final lighting. In Interval, try height 5 and distance 21 to see more of the floor.
-The Interval command keeps the portrait framing at 560 × 644. For the original resolution, use `--size 1600x1840 --aa 4`.
+By default, the Interval command keeps the portrait framing at 560 × 644. For the original resolution, use `--size 1600x1840 --aa 4`.
 
 Adjust the height above the floor, horizontal field of view and horizontal distance to the target.
 Left-drag to orbit or adjust **Azimuth** (the angle from +X to the camera around the target).
@@ -63,9 +63,34 @@ Positive pitch means the camera looks up. The panel shows both eye and target co
 Click the heading to hide or show the values before taking a screenshot.
 Right-drag to move the target. **Save angle** stores one view per scene in this browser.
 Use **Recall angle** to compare views and **Copy Sunflow command** to render the current view
-from the project root after `cargo build --release`. The 16:9 Kite preview approximates lighting, texture and reflection.
-The Kite command uses `--texture concrete` to keep the grain fine in close-ups.
-To render in 4K, replace `--size 768x432 --aa 3` with `--size 3840x2160 --aa 4`.
+from the project root after `cargo build --release`. The preview approximates lighting, texture and reflection.
+
+**Aspect ratio** preserves horizontal field of view and changes how much fits above and below the scene.
+**Sculpture material** defaults to **Concrete** in both scenes and exports `--texture concrete`.
+Use **Fine grain** to reproduce `--texture .09 32`. Polished and granular stone finishes
+use the original sculpture colors as material selectors. If you change the colors in the code,
+update the `--material` selectors in the command. The preview is approximate.
+In Interval and Kite’s **Sun · Sandstone** mode, adjust the sun azimuth relative to the camera
+and its elevation. **Save angle** also stores those settings, material and aspect ratio.
+For a 16:9 Kite in 4K, replace `--size 768x432 --aa 3` with `--size 3840x2160 --aa 4`.
+
+#### EisenScript editor
+
+In Interval, choose **Edit .es**, change the sculpture and click **Apply**.
+The floor and camera are separate. The editor supports boxes and spheres, up to 50,000 objects
+and 256 KiB of source. The browser stops generation after five seconds.
+On error, the last valid preview stays on screen. To keep your code, click **Download .es**
+before leaving. Save `intervalo-editado.es` in the project root to use the copied command.
+The file includes the floor if visible at download time.
+The landscape Kite uses a Rust generator and has no EisenScript editor.
+
+The gallery includes the WebAssembly interpreter. To rebuild it and verify the geometry:
+
+```sh
+rustup target add wasm32-unknown-unknown
+sh tools/editor.sh
+node --test docs/3d/editor.test.mjs
+```
 
 Three.js loads on demand and draws instanced geometry with simple lighting.
 For the two EisenScript views of Binary Kite, the preview keeps all 8,000 cubes

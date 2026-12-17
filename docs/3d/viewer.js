@@ -1,3 +1,4 @@
+import {sculptureMaterial} from './appearance.js'
 import * as T from 'three'
 import { OrbitControls } from './node_modules/three/examples/jsm/controls/OrbitControls.js'
 
@@ -45,17 +46,19 @@ export function decode(buffer, floorIndex) {
 
 // The Sunflow azimuth is relative to the camera, in the horizontal plane.
 function studioLight(scene,interval,bounds) {
-  const boxes = scene.getObjectByName('boxes')
-  boxes.castShadow = true
-  boxes.receiveShadow = interval
+  function cast() {
+    for (const obj of scene.children) {
+      if (obj.name !== 'boxes' && obj.name !== 'spheres') continue
+      obj.castShadow = true
+      obj.receiveShadow = interval
+    }
+  }
   const sun = new T.DirectionalLight(0xffffff,interval ? 2.15 : 0)
   const center = bounds.getCenter(new T.Vector3())
-  const radius = bounds.getSize(new T.Vector3()).length()*.56
-  sun.target.position.copy(center)
+  let radius
   scene.add(sun,sun.target)
   const shadow = sun.shadow
-  Object.assign(shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:.1,far:radius*6})
-  shadow.camera.updateProjectionMatrix()
+  shadow.camera.near = .1
   shadow.mapSize.set(1024,1024)
   shadow.normalBias = .024
   shadow.radius = interval ? 5 : 3
@@ -82,9 +85,21 @@ function studioLight(scene,interval,bounds) {
     bg.needsUpdate = true
     scene.background = bg
   }
-  const az = T.MathUtils.degToRad(-66), el = T.MathUtils.degToRad(50)
+
+  function fit(next) {
+    cast()
+    next.getCenter(center)
+    sun.target.position.copy(center)
+    radius = Math.max(1,next.getSize(new T.Vector3()).length()*.56)
+    Object.assign(shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,far:radius*6})
+    shadow.camera.updateProjectionMatrix()
+  }
+  fit(bounds)
   return {
-    update(eye,target) {
+    fit,
+    update(eye,target,style) {
+      sun.intensity = style.sunlight ? 2.15 : 0
+      const az = T.MathUtils.degToRad(style.az), el = T.MathUtils.degToRad(style.el)
       const angle = Math.atan2(eye.y-target.y,eye.x-target.x)
       fill?.position.set(Math.cos(angle+.64),Math.sin(angle+.64),.15)
       const a = angle+az
@@ -103,6 +118,8 @@ function studioLight(scene,interval,bounds) {
 }
 
 export async function openScene(canvas,id,floorIndex,signal,framed=false) {
+  const interval = id === 'intervalo-perspectiva'
+  const editorModule = interval ? await import('./editor.js') : null
   const kite = framed ? await import('./kite-camera.js') : null
   const response = await fetch('./data/'+id+'.cub',{signal})
   if (!response.ok) throw Error(response.status)
@@ -110,8 +127,9 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
   signal.throwIfAborted()
   renderer ??= new T.WebGLRenderer({canvas,antialias:true})
   const {scene,bounds,material,eye,target,up,fov,aspect,count} = decode(buffer,floorIndex)
-  const interval = id === 'intervalo-perspectiva'
   const reflection = framed && !interval
+  const sculpture = framed ? sculptureMaterial() : material
+  if (framed) scene.getObjectByName('boxes').material = sculpture
   const floor = reflection ? kite.studio(scene) : scene.getObjectByName('floor')
   const camera = new T.PerspectiveCamera()
   camera.position.copy(eye)
@@ -135,8 +153,9 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
 
   renderer.setClearColor(id === 'binary-kite' ? 0xd5d5d5 : id === 'kite-ss' ? 0xaaaaaa :
     id.startsWith('kite-reflexo') ? 0xf2f2f2 : id.startsWith('kite-') ? 0xc4cad0 : 0xe9e7e1)
+  let key
   if (!interval) {
-    const key = new T.DirectionalLight(framed ? 0xffffff : 0xfff9ef,2.35)
+    key = new T.DirectionalLight(framed ? 0xffffff : 0xfff9ef,2.35)
     key.position.set(-4,7,4)
     camera.add(key)
   }
@@ -144,20 +163,49 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
   const studio = framed ? studioLight(scene,interval,bounds) : null
   studio?.enable(interval)
   const floorZ = interval ? new T.Box3().setFromObject(floor).max.z : floor?.userData.floorZ
-  const panel = framed ? kite.cameraPanel(camera,controls,floor,fov,resize,spin,id,floorZ) : null
-  canvas.classList.toggle('portrait',interval)
+  const editor = editorModule?.sceneEditor(replace,floor)
+  const panel = framed ? kite.cameraPanel(camera,controls,floor,fov,resize,spin,id,floorZ,editor) : null
+  function replace(bytes) {
+    if (bytes.byteLength > 48+50000*52) throw Error()
+    const next = decode(bytes,-1)
+    next.material.dispose()
+    if (!Number.isFinite(next.bounds.getSize(new T.Vector3()).length())) throw Error()
+    for (const obj of [...scene.children]) {
+      if (!obj.isInstancedMesh || obj === floor) continue
+      scene.remove(obj)
+      obj.geometry.dispose()
+      obj.dispose()
+    }
+    for (const obj of [...next.scene.children]) {
+      obj.material = sculpture
+      scene.add(obj)
+    }
+    studio.fit(next.bounds)
+    draw()
+    return next.count
+  }
   canvas.classList.toggle('framed',framed)
   const draw = () => {
     panel?.update()
-    studio?.update(camera.position,controls.target)
+    if (panel) {
+      const style = panel.style
+      studio.update(camera.position,controls.target,style)
+      sculpture.setFinish(style.finish)
+      if (reflection) {
+        floor.sunlight(style.sunlight)
+        key.intensity = style.sunlight ? .65 : 2.35
+      }
+    }
     renderer.render(scene,camera)
   }
   function resize() {
+    const frame = panel?.style.aspect ?? aspect
+    canvas.classList.toggle('portrait',framed && frame <= 1)
     const {clientWidth:w,clientHeight:h} = canvas.parentElement
     if (!w || !h) return
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))
-    const width = framed ? Math.min(w,h*aspect) : w
-    const height = framed ? width/aspect : h
+    const width = framed ? Math.min(w,h*frame) : w
+    const height = framed ? width/frame : h
     if (framed) {
       canvas.style.width = width+'px'
       canvas.style.height = height+'px'
@@ -166,7 +214,7 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
     renderer.setSize(width,height,false)
     camera.aspect = width/height
     const half = Math.tan(T.MathUtils.degToRad((panel?.fov ?? fov)/2))
-    camera.fov = T.MathUtils.radToDeg(2*Math.atan(half/Math.min(aspect,camera.aspect)))
+    camera.fov = T.MathUtils.radToDeg(2*Math.atan(half/Math.min(frame,camera.aspect)))
     camera.updateProjectionMatrix()
     draw()
   }
@@ -187,14 +235,16 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
     count,spin,hasFloor:Boolean(floor),
     reset() { panel?.reset(); controls.reset(); resize() },
     shadows(on) { studio.enable(on); draw() },
-    wire(on) { material.wireframe = on; draw() },
+    wire(on) { sculpture.wireframe = on; draw() },
     floor(on) { floor.visible = on; draw() },
     dispose() {
       spin(false)
       observer.disconnect()
+      editor?.dispose()
       panel?.dispose()
       if (framed) {
         studio.dispose()
+        sculpture.dispose()
         if (reflection) floor.dispose()
         canvas.classList.remove('framed','portrait')
         canvas.style.width = canvas.style.height = ''

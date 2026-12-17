@@ -54,7 +54,7 @@ Abra o [Intervalo em perspectiva](http://127.0.0.1:8310/3d/#intervalo-perspectiv
 ou o [Kite horizontal](http://127.0.0.1:8310/3d/#kite-reflexo-horizontal).
 **Sombras** alterna a projeção aproximada no piso da prévia 3D. Começa ligada no Intervalo e desligada no Kite.
 A iluminação final é calculada pelo Sunflow. No Intervalo, experimente altura 5 e distância 21 para ver mais piso.
-O comando do Intervalo preserva o formato vertical em 560 × 644. Para a resolução original, use `--size 1600x1840 --aa 4`.
+Por padrão, o comando do Intervalo preserva o formato vertical em 560 × 644. Para a resolução original, use `--size 1600x1840 --aa 4`.
 
 Ajuste a altura sobre o piso, o campo de visão horizontal e a distância horizontal até o alvo.
 Arraste com o botão esquerdo para orbitar ou ajuste **Giro horizontal** (ângulo do alvo até a câmera a partir de +X).
@@ -63,9 +63,34 @@ O quadro **Dados da câmera** acompanha os movimentos no canto superior esquerdo
 Clique no título para recolher ou expandir os dados antes de tirar um print.
 Arraste com o botão direito para mudar o alvo. **Guardar ângulo** salva uma posição por cena neste navegador.
 Use **Recuperar ângulo** para comparar e **Copiar comando do Sunflow** para renderizar a vista
-na raiz do projeto após `cargo build --release`. A prévia do Kite em 16:9 aproxima a luz, a textura e o reflexo.
-O comando do Kite usa `--texture concrete` para manter o grão fino nas vistas de perto.
-Para renderizar em 4K, substitua `--size 768x432 --aa 3` por `--size 3840x2160 --aa 4`.
+na raiz do projeto após `cargo build --release`. A prévia aproxima a luz, a textura e o reflexo.
+
+**Proporção** mantém o campo de visão horizontal e muda o espaço acima e abaixo da cena.
+**Material da escultura** começa em **Concreto** nas duas cenas e exporta `--texture concrete`.
+Use **Grão fino** para reproduzir `--texture .09 32`. O acabamento polido e a pedra granulada
+usam as cores originais da escultura como seletores de material. Se mudar as cores no código,
+ajuste os seletores `--material` no comando. A prévia é aproximada.
+No Intervalo e no modo **Sol · Arenito** do Kite, ajuste a direção relativa à câmera e a elevação
+do sol. **Guardar ângulo** também guarda essas opções, o material e a proporção.
+No Kite em 16:9, substitua `--size 768x432 --aa 3` por `--size 3840x2160 --aa 4` para renderizar em 4K.
+
+#### Editor de EisenScript
+
+No Intervalo, escolha **Editar .es**, altere a escultura e clique em **Aplicar**.
+O piso e a câmera ficam separados. O editor aceita caixas e esferas, até 50 mil objetos
+e 256 KiB de código. O navegador interrompe a geração após cinco segundos.
+Se houver erro, a última prévia válida fica na tela. Para preservar o código, clique em
+**Baixar .es** antes de sair. Salve `intervalo-editado.es` na raiz do projeto para usar o comando
+copiado. O arquivo inclui o piso se estiver visível no momento do download.
+O Kite horizontal usa um gerador Rust e não oferece edição de EisenScript.
+
+O interpretador WebAssembly já acompanha a galeria. Para recompilá-lo e conferir a geometria:
+
+```sh
+rustup target add wasm32-unknown-unknown
+sh tools/editor.sh
+node --test docs/3d/editor.test.mjs
+```
 
 O Three.js carrega sob demanda e desenha as instâncias com iluminação simples.
 Nas duas vistas geradas por EisenScript, a prévia do Binary Kite omite as 96 mil barras de contorno e mantém os 8 mil cubos.

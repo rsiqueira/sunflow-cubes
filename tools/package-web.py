@@ -26,7 +26,7 @@ with ZipFile(out.with_suffix('.tmp'), 'w') as archive:
     start, end = html.index('<header>'), html.index('<select id="language"')
     html = html[:start] + '<header><strong>Sunflow Light</strong><a href="https://github.com/rsiqueira/sunflow-light">GitHub</a>' + html[end:]
     put('index.html', html)
-    for name in ('appearance', 'editor', 'editor-worker', 'gallery', 'kite-camera', 'language',
+    for name in ('appearance', 'editor', 'editor-worker', 'gallery', 'kite-camera', 'language', 'library',
                  'quality', 'render-core', 'render-panel', 'render-worker', 'viewer'):
         put(name+'.js', bundled(gallery / (name+'.js')))
     for name in ('render.wasm', 'editor.wasm', 'style.css', 'data/intervalo-sem-piso.es',

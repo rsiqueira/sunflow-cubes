@@ -39,6 +39,10 @@ export function sceneEditor(replace,floor) {
     panel.hidden = !panel.hidden
     toggle.setAttribute('aria-expanded',String(!panel.hidden))
     if (panel.hidden) return
+    await load()
+    source.focus({preventScroll:true})
+  }
+  async function load() {
     if (!original) {
       source.disabled = apply.disabled = $('original').disabled = $('download').disabled = true
       try {
@@ -52,20 +56,22 @@ export function sceneEditor(replace,floor) {
         feedback.textContent = text('Could not open the scene.','Não foi possível abrir a cena.')
       }
     }
-    source.focus({preventScroll:true})
   }
   source.oninput = dirty
   $('original').onclick = () => { source.value = original; dirty() }
-  apply.onclick = () => {
+  apply.onclick = () => build()
+  function build(done = ()=>{}) {
     const script = source.value
     const data = new TextEncoder().encode(script)
     if (data.length > 262144) {
+      done(false)
       feedback.textContent = text('Source exceeds 256 KiB.','O código ultrapassa 256 KiB.')
       return
     }
     apply.disabled = true
     feedback.textContent = text('Building…','Gerando…')
     const fail = error => {
+      done(false)
       stop()
       const reason = {
         count:text('Use 1 to 50,000 objects.','Use de 1 a 50 mil objetos.'),
@@ -90,6 +96,7 @@ export function sceneEditor(replace,floor) {
         feedback.textContent = count.toLocaleString(locale)+text(' objects applied.',' objetos aplicados.')
         if (source.value !== applied) dirty()
         stop()
+        done(true)
       } catch { fail('count') }
     }
     worker.postMessage(data,[data.buffer])
@@ -106,6 +113,15 @@ export function sceneEditor(replace,floor) {
     setTimeout(()=>URL.revokeObjectURL(link.href),1000)
   }
   return {
+    get script() { return applied === original ? undefined : applied },
+    async restore(script) {
+      await load()
+      if (!original || abort.signal.aborted) return false
+      source.value = script ?? original
+      dirty()
+      if (source.value === applied) return true
+      return new Promise(resolve=>build(resolve))
+    },
     async sceneText() {
       if (applied !== undefined) return applied+(floor.visible ? floorCode : '')
       const res = await fetch('./data/intervalo-sem-piso.es')

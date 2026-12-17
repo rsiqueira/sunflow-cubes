@@ -112,9 +112,10 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
   }
   distance.oninput = () => orbit(Math.atan2(eye.y-target.y,eye.x-target.x),+distance.value)
   azimuth.oninput = () => orbit(T.MathUtils.degToRad(+azimuth.value),Math.hypot(eye.x-target.x,eye.y-target.y))
+  const view = () => ({eye:eye.toArray(),target:target.toArray(),fov:+fov.value,floor:floor.visible,style:style.save()})
   $('save-view').onclick = () => {
     pause()
-    saved = {eye:eye.toArray(),target:target.toArray(),fov:+fov.value,floor:floor.visible,style:style.save()}
+    saved = view()
     $('load-view').disabled = false
     try {
       localStorage.setItem(key,JSON.stringify(saved))
@@ -123,7 +124,8 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
       status.textContent = text('Angle saved for this session.','Ângulo guardado nesta sessão.')
     }
   }
-  $('load-view').onclick = () => {
+  $('load-view').onclick = () => restoreView(saved)
+  function restoreView(saved) {
     pause()
     eye.fromArray(saved.eye)
     target.fromArray(saved.target)
@@ -160,20 +162,31 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
   $('copy-view').onclick = async () => {
     const value = settings()
     if (!value) return
-    command.value = value
+    command.textContent = value
+    command.hidden = false
+    command.scrollIntoView({block:'nearest'})
     try {
-      await navigator.clipboard.writeText(command.value)
+      await navigator.clipboard.writeText(value)
+      if (command.hidden || command.textContent!==value) return
       status.textContent = editor?.edited ? text('Command copied. Download intervalo-editado.es to the project root.','Comando copiado. Baixe intervalo-editado.es na raiz do projeto.') : text('Render command copied.','Comando de renderização copiado.')
     } catch {
-      command.hidden = false
+      if (command.hidden || command.textContent!==value) return
       command.focus()
-      command.select()
+      window.getSelection()?.selectAllChildren(command)
       status.textContent = text('Copy the selected command.','Copie o comando selecionado.')
     }
   }
   controls.addEventListener('start',pause)
   return {
     update,style,
+    snapshot() {
+      if (!settings()) return
+      return {...view(),size:output.size,script:editor?.script}
+    },
+    restore(saved) {
+      restoreView(saved)
+      $('render-size').value = saved.size
+    },
     place(x,y) {
       info.style.left = (x+8)+'px'
       info.style.top = (y+8)+'px'

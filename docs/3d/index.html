@@ -40,6 +40,7 @@
       <label for="render-size" data-pt="Resolução do PNG">PNG resolution</label>
       <select id="render-size"></select>
       <button id="render-start" data-pt="Renderizar PNG">Render PNG</button>
+      <button id="save-scene" data-pt="Salvar cena">Save scene</button>
     </div>
     <dialog id="render-dialog" aria-labelledby="render-title">
       <div class="render-head">
@@ -58,6 +59,7 @@
     </dialog>
     <div id="controls" hidden>
       <button id="detail" aria-pressed="false" data-pt="Prévia detalhada">Detailed preview</button>
+      <button id="super-detail" aria-pressed="false" data-pt="Prévia superdetalhada">Super detailed preview</button>
       <button id="spin" aria-pressed="false" data-pt="Giro automático">Auto-rotate</button>
       <button id="wire" aria-pressed="false">Wireframe</button>
       <button id="floor" aria-pressed="true" data-pt="Piso">Floor</button>
@@ -68,8 +70,10 @@
     </div>
     <div id="camera" hidden>
       <div id="appearance">
-        <label><b data-pt="Proporção">Aspect ratio</b>
-          <select id="ratio">
+        <div id="formats">
+          <b id="ratio-title" data-pt="Proporção">Aspect ratio</b>
+          <div id="ratio-options" role="group" aria-labelledby="ratio-title"></div>
+          <select id="ratio" hidden aria-labelledby="ratio-title">
             <option value="560x644" data-pt="20:23 · Intervalo">20:23 · Interval</option>
             <option value="640x640" data-pt="1:1 · Quadrada">1:1 · Square</option>
             <option value="640x800">4:5</option>
@@ -81,7 +85,7 @@
             <option value="768x432">16:9</option>
             <option value="840x360">21:9</option>
           </select>
-        </label>
+        </div>
         <label><b data-pt="Material da escultura">Sculpture material</b>
           <select id="finish">
             <option value="fine" data-pt="Grão fino">Fine grain</option>
@@ -131,9 +135,14 @@
         <button id="load-view" data-pt="Recuperar ângulo">Recall angle</button>
         <button id="copy-view" data-pt="Copiar comando do Sunflow">Copy Sunflow command</button>
       </div>
-      <textarea id="command" readonly hidden aria-label="Sunflow command" data-pt-aria-label="Comando do Sunflow"></textarea>
+      <pre id="command" tabindex="0" hidden aria-label="Sunflow command" data-pt-aria-label="Comando do Sunflow"></pre>
     </div>
     <div id="status" role="status"></div>
+    <section id="library" hidden aria-labelledby="library-title">
+      <h2 id="library-title" data-pt="Minhas cenas">My scenes</h2>
+      <small data-pt="Salvas só neste navegador">Saved in this browser only</small>
+      <div id="scene-list"></div>
+    </section>
   </section>
   <nav aria-label="Works" data-pt-aria-label="Obras"></nav>
 </main>

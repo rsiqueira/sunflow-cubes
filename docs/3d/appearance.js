@@ -10,7 +10,21 @@ export function appearance(interval,refresh) {
   const inputs = [ratio,finish,lighting,az,el]
   $('light-mode').hidden = interval
   finish.querySelector('[value="charcoal"]').disabled = interval
+  const formats = Array.from(ratio.options,option=>{
+    const button = document.createElement('button')
+    const [w,h] = option.value.split('x').map(Number)
+    const scale = 32/Math.max(w,h)
+    button.style.setProperty('--w',w*scale+'px')
+    button.style.setProperty('--h',h*scale+'px')
+    button.textContent = option.textContent.split(' · ')[0]
+    button.title = option.textContent
+    button.setAttribute('aria-label',option.textContent)
+    button.onclick = () => { ratio.value = option.value; ratio.oninput() }
+    return button
+  })
+  $('ratio-options').replaceChildren(...formats)
   function sync() {
+    formats.forEach((button,i)=>button.ariaPressed = String(i===ratio.selectedIndex))
     $('sun-controls').hidden = lighting.value !== 'sun'
     for (const slider of [az,el]) {
       const value = slider.value+'°'
@@ -52,7 +66,10 @@ export function appearance(interval,refresh) {
     },
     save() { return Object.fromEntries(inputs.map(input=>[input.id,input.value])) },
     restore,
-    dispose() { for (const input of inputs) input.oninput = null }
+    dispose() {
+      $('ratio-options').replaceChildren()
+      for (const input of inputs) input.oninput = null
+    }
   }
 }
 

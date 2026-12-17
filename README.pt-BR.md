@@ -44,6 +44,9 @@ os módulos. O visitante usa o navegador, sem terminal ou servidor de renderiza�
   O giro e o zoom continuam interativos. Aumenta a definição dos
   materiais e das sombras, usa mais amostras por pixel e, nas GPUs compatíveis,
   acrescenta oclusão de ambiente em espaço de tela. Desative se a navegação ficar lenta.
+- **Prévia superdetalhada** aumenta a resolução interna e a dos mapas de sombra.
+  Em GPUs compatíveis, usa 32 amostras de oclusão de ambiente em vez de 16. Clique
+  de novo no modo ativo para voltar à prévia normal. Isso só afeta a navegação.
 - **Renderizar PNG** usa o motor Rust no Intervalo e no Kite horizontal. Escolha a
   resolução, até 3840 × 2160 em 16:9 ou 3200 × 3680 em 20:23. A primeira passagem mostra
   o quadro inteiro em baixa resolução. Os blocos finais aparecem do centro para as bordas.
@@ -98,7 +101,14 @@ Arraste com o botão direito para mudar o alvo. **Guardar ângulo** salva uma po
 Use **Recuperar ângulo** para comparar e **Copiar comando do Sunflow** para renderizar a vista
 na raiz do projeto após `cargo build --release`. A prévia aproxima a luz, a textura e o reflexo.
 
-**Proporção** mantém o campo de visão horizontal e muda o espaço acima e abaixo da cena.
+Use **Salvar cena** ao lado de **Renderizar PNG** para dar um nome à vista. **Minhas cenas**
+mostra miniaturas do Intervalo e do Kite horizontal. Clique em uma para recuperar câmera,
+alvo, iluminação, material, piso, proporção, resolução do PNG e as edições aplicadas ao código
+do Intervalo. Dá para renomear ou excluir cada cena. Elas ficam neste navegador e neste site.
+Limpar os dados do site apaga a lista. **Guardar ângulo** continua como atalho independente.
+
+**Copiar comando do Sunflow** também mostra o comando completo abaixo do botão.
+Escolha o formato pelo desenho em **Proporção**. A mudança mantém o campo de visão horizontal e muda o espaço acima e abaixo da cena.
 **Material da escultura** começa em **Concreto** nas duas cenas e exporta `--texture concrete`.
 Use **Grão fino** para reproduzir `--texture .09 32`. O acabamento polido e a pedra granulada
 usam as cores originais da escultura como seletores de material. Se mudar as cores no código,

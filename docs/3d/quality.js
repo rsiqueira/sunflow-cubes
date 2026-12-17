@@ -2,9 +2,9 @@ import {SSAOPass} from './node_modules/three/examples/jsm/postprocessing/SSAOPas
 
 // Draw contact shading over the already rendered canvas. No post-processing
 // buffers are allocated until the interactive detail option is selected.
-export function occlusion(renderer,scene,camera) {
+export function occlusion(renderer,scene,camera,samples) {
   if (!renderer.extensions.has('EXT_color_buffer_float')) return null
-  const pass = new SSAOPass(scene,camera,1,1,16)
+  const pass = new SSAOPass(scene,camera,1,1,samples)
   pass.renderToScreen = true
   pass.kernelRadius = 1.45
   pass.minDistance = .025/camera.far

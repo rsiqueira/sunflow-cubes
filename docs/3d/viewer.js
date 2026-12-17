@@ -106,15 +106,15 @@ function studioLight(scene,interval,bounds) {
       sun.position.set(Math.cos(a)*Math.cos(el),Math.sin(a)*Math.cos(el),Math.sin(el))
         .multiplyScalar(radius*3).add(center)
     },
-    detail(on) {
+    detail(level) {
       for (const light of scene.children.filter(o=>o.shadow)) {
-        const size = (light === sun ? 1024 : 512)*(on ? 2 : 1)
+        const size = Math.min(renderer.capabilities.maxTextureSize,(light === sun ? 1024 : 512)*2**level)
         const map = light.shadow
         if (map.mapSize.x === size) continue
         map.map?.dispose()
         map.map = null
+        map.radius = (light === sun ? (interval ? 5 : 3) : 13)*[1,2.4,4.8][level]
         map.mapSize.set(size,size)
-        map.radius *= on ? 2.4 : 1/2.4
       }
     },
     enable(on) {
@@ -146,6 +146,8 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
   camera.position.copy(eye)
   camera.up.copy(up).normalize()
   const controls = new OrbitControls(camera,canvas)
+  controls.rotateSpeed = .6
+  controls.panSpeed = .7
   // Mantém a direção do render, mas aproxima o pivô da obra.
   if (framed) {
     controls.target.copy(target)
@@ -196,7 +198,7 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
     return next.count
   }
   canvas.classList.toggle('framed',framed)
-  let detailed = false, ao
+  let quality = 0, ao
   const draw = () => {
     panel?.update()
     if (panel) {
@@ -224,7 +226,9 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
       panel.place((w-width)/2,(h-height)/2)
     }
     // Keep supersampling within a practical GPU budget on large screens.
-    const ratio = detailed ? Math.min(3,Math.max(1.8,devicePixelRatio*1.5),
+    const ratio = quality===2 ? Math.min(4,Math.max(3,devicePixelRatio*2),
+      Math.sqrt(6000000/(width*height)),renderer.capabilities.maxTextureSize/Math.max(width,height))
+      : quality===1 ? Math.min(3,Math.max(1.8,devicePixelRatio*1.5),
       Math.sqrt(3500000/(width*height))) : Math.min(devicePixelRatio,1.6)
     renderer.setPixelRatio(ratio)
     renderer.setSize(width,height,false)
@@ -250,18 +254,35 @@ export async function openScene(canvas,id,floorIndex,signal,framed=false) {
   }
   return {
     count,spin,hasFloor:Boolean(floor),
+    get pending() { return editor?.pending },
+    snapshot() {
+      const view = panel.snapshot()
+      if (!view) return
+      draw()
+      const thumb = document.createElement('canvas')
+      const scale = 320/Math.max(canvas.width,canvas.height)
+      thumb.width = Math.round(canvas.width*scale)
+      thumb.height = Math.round(canvas.height*scale)
+      thumb.getContext('2d').drawImage(canvas,0,0,thumb.width,thumb.height)
+      return {...view,id,thumbnail:thumb.toDataURL('image/jpeg',.84)}
+    },
+    async restore(saved) {
+      panel.restore(saved)
+      if (editor && !await editor.restore(saved.script)) return false
+      return true
+    },
     reset() { panel?.reset(); controls.reset(); resize() },
-    async detail(on) {
-      detailed = on
+    async detail(level) {
+      quality = level
       ao?.dispose()
       ao = null
-      if (on) {
+      if (level) {
         const {occlusion} = await import('./quality.js')
-        if (signal.aborted || !detailed || ao) return
-        ao = occlusion(renderer,scene,camera)
+        if (signal.aborted || level!==quality || ao) return
+        ao = occlusion(renderer,scene,camera,level===2 ? 32 : 16)
       }
-      sculpture.detailed?.(on)
-      if (studio) studio.detail(on)
+      sculpture.detailed?.(level>0)
+      if (studio) studio.detail(level)
       resize()
     },
     shadows(on) { studio.enable(on); draw() },

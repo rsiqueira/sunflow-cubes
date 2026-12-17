@@ -45,6 +45,9 @@ Visitors need only their browser. No terminal or rendering server is required.
   Rotation and zoom stay interactive. It increases material
   and shadow detail, supersamples the frame and adds screen-space ambient occlusion on
   compatible GPUs. Turn it off if navigation becomes slow.
+- **Super detailed preview** raises the internal resolution and shadow map size.
+  On compatible GPUs it uses 32 ambient occlusion samples instead of 16. Click the
+  active quality again for normal preview. These settings only affect navigation.
 - **Render PNG** runs the Rust engine for Interval and landscape Kite. Choose a resolution
   up to 3840 × 2160 at 16:9 or 3200 × 3680 at 20:23. The first pass shows the entire frame
   at low resolution. Final tiles fill in from the center out. Click the image to inspect
@@ -98,7 +101,14 @@ Right-drag to move the target. **Save angle** stores one view per scene in this 
 Use **Recall angle** to compare views and **Copy Sunflow command** to render the current view
 from the project root after `cargo build --release`. The preview approximates lighting, texture and reflection.
 
-**Aspect ratio** preserves horizontal field of view and changes how much fits above and below the scene.
+Use **Save scene** beside **Render PNG** to name a view. **My scenes** shows thumbnails
+for Interval and landscape Kite. Click a thumbnail to reopen the camera, target, lighting,
+material, floor, aspect ratio, PNG resolution and any applied Interval script edits.
+You can rename or delete each entry. Scenes stay in this browser on this site.
+Clearing site data removes them. **Save angle** remains a separate quick shortcut.
+
+**Copy Sunflow command** also displays the full command below the button.
+Choose a frame by its shape under **Aspect ratio**. Changing it preserves horizontal field of view and changes how much fits above and below the scene.
 **Sculpture material** defaults to **Concrete** in both scenes and exports `--texture concrete`.
 Use **Fine grain** to reproduce `--texture .09 32`. Polished and granular stone finishes
 use the original sculpture colors as material selectors. If you change the colors in the code,

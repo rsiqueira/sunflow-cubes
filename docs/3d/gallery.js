@@ -1,3 +1,4 @@
+import {library} from './library.js'
 import {locale,text} from './language.js'
 const landscape = 'kite-reflexo-horizontal'
 const interval = 'intervalo-perspectiva'
@@ -20,8 +21,11 @@ const imagePath = id => id === interval ? (studioOnly ? './data/' : '../img/')+i
 const $ = selector => document.querySelector(selector)
 const canvas = $('canvas'), photo = $('#photo'), mode = $('#mode')
 const detailKey = 'sunflow-light.detailedPreview'
-let preferDetail = true
-try { preferDetail = localStorage.getItem(detailKey) !== 'false' } catch {}
+let quality = 1
+try {
+  const stored = localStorage.getItem(detailKey)
+  quality = stored === 'super' ? 2 : stored === 'false' ? 0 : 1
+} catch {}
 let current, active, pending
 function select(i) {
   pending?.abort()
@@ -55,7 +59,17 @@ const selectHash = () => {
   if (hasCamera(works[current][0])) mode.click()
 }
 window.addEventListener("hashchange",selectHash)
-mode.onclick = async () => {
+library(()=>active.snapshot(),scene=>{
+  const i = works.findIndex(([id])=>id===scene.id && hasCamera(id))
+  if (i<0) return
+  if (active?.pending && !confirm(text('Discard unapplied edits?', 'Descartar edições ainda não aplicadas?'))) return
+  history.replaceState(null,'','#'+scene.id)
+  select(i)
+  explore(scene)
+  $('#viewer').scrollIntoView({block:'start'})
+})
+mode.onclick = () => explore()
+async function explore(saved) {
   if (active) return select(current)
   mode.disabled = true
   mode.textContent = text('Loading…','Carregando…')
@@ -79,28 +93,40 @@ mode.onclick = async () => {
       button.onclick = () => {
         const enabled = button.ariaPressed !== 'true'
         button.ariaPressed = String(enabled)
+        if (name==='floor' || name==='spin') {
+          $('#command').hidden = true
+          $('#status').textContent = ''
+        }
         active[name](enabled)
       }
     }
-    const detail = $('#detail')
-    async function setDetail(enabled) {
-      detail.ariaPressed = String(enabled)
+    const buttons = [$('#detail'),$('#super-detail')]
+    async function setDetail(level) {
+      buttons.forEach((button,i)=>button.ariaPressed = String(level===i+1))
       try {
-        await active.detail(enabled)
+        await active.detail(level)
       } catch {
-        if (signal.aborted) return
-        detail.ariaPressed = 'false'
-        await active.detail(false)
+        if (signal.aborted || level!==quality) return
+        buttons.forEach(button=>button.ariaPressed='false')
+        await active.detail(0)
         $('#status').textContent = text('Detailed preview unavailable. Using normal quality.','Prévia detalhada indisponível. Usando qualidade normal.')
       }
     }
-    detail.onclick = () => {
-      preferDetail = detail.ariaPressed !== 'true'
-      try { localStorage.setItem(detailKey,String(preferDetail)) } catch {}
-      return setDetail(preferDetail)
+    buttons.forEach((button,i)=>{
+      button.ariaPressed = 'false'
+      button.onclick = () => {
+        quality = button.ariaPressed==='true' ? 0 : i+1
+        try { localStorage.setItem(detailKey,['false','true','super'][quality]) } catch {}
+        return setDetail(quality)
+      }
+    })
+    if (saved) {
+      const restored = await active.restore(saved)
+      signal.throwIfAborted()
+      if (restored) $('h1').textContent = saved.name
+      else $('#status').textContent = text('Could not restore the saved script.','Não foi possível restaurar o código salvo.')
     }
-    detail.ariaPressed = 'false'
-    if (preferDetail) await setDetail(true)
+    if (quality) await setDetail(quality)
   } catch (error) {
     if (signal.aborted) return
     console.error(error)

@@ -43,6 +43,7 @@ OPÇÕES DE RENDER
   --texture I F         ruído no material difuso (intensidade 0..1, frequência por unidade)
   --bg #rrggbb          cor de fundo
   --bg-bottom #rrggbb   degradê vertical de --bg até esta cor
+  --interval-floor on|off piso claro do editor do Intervalo em arquivos .es
   --floor sandstone[:Z] piso padrão de arenito fosco, em Z=0 se omitido (também: --floor default)
   --floor-color #rrggbb cor do arenito (padrão #575451)
   --floor Z             piso horizontal com reflexo suave no modo de oclusão de ambiente
@@ -95,7 +96,7 @@ struct Args {
 impl Args {
     fn parse(raw: Vec<String>) -> Args {
         let takes: &[(&str, usize)] = &[
-            ("--texture", 2), ("--bg-bottom", 1),
+            ("--texture", 2), ("--bg-bottom", 1), ("--interval-floor", 1),
             ("--grain", 1), ("--floor", 1), ("--floor-color", 1), ("-o", 1), ("--size", 1), ("--aa", 1), ("--ao", 1), ("--bg", 1), ("--sky", 1),
             ("--camera-from", 1), ("--view", 1), ("--az", 1), ("--el", 1), ("--zoom", 1),
             ("--target-shift", 3), ("--fov", 1), ("--seed", 1), ("--max-objects", 1), ("--grid", 1),
@@ -551,6 +552,22 @@ fn do_render(a: &Args, mut scene: Scene, cam: Camera, w: u32, h: u32, out: &Path
     Ok(())
 }
 
+// The editor exports a standalone .es, but users can also paste just the sculpture.
+// Only replace the exact footer produced by the Interval editor.
+fn render_script(a: &Args, src: &str, seed: u32, limit: Option<i64>) -> Result<es::BuildResult, String> {
+    const FLOOR: &str = "{ z -6.75 s 240 240 1 color #cecece } box";
+    if !a.has("--interval-floor") {
+        return es::build(src, seed, limit);
+    }
+    let body = src.trim_end().strip_suffix(FLOOR)
+        .filter(|prefix| prefix.ends_with('\n')).unwrap_or(src);
+    match a.get("--interval-floor") {
+        Some("on") => es::build(&format!("{body}\n{FLOOR}\n"), seed, limit),
+        Some("off") => es::build(body, seed, limit),
+        _ => Err("--interval-floor espera on ou off".into()),
+    }
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn cmd_render(a: &Args) -> Result<(), String> {
     let input = a.pos.get(1).ok_or("faltou o arquivo da cena")?;
@@ -574,7 +591,7 @@ fn cmd_render(a: &Args) -> Result<(), String> {
     } else {
         let seed = a.f("--seed")?.map(|v| v as u32).unwrap_or(1);
         let t0 = Instant::now();
-        let built = es::build(&src, seed, a.f("--max-objects")?.map(|v| v as i64))?;
+        let built = render_script(a, &src, seed, a.f("--max-objects")?.map(|v| v as i64))?;
         let mut warnings = built.warnings.clone();
         let conv = build::ConvertOpts {
             grids: !a.has("--no-grid"),

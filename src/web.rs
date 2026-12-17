@@ -40,7 +40,7 @@ fn setup(input: &str) -> Result<Job, String> {
             (scene, cam)
         }
         Some("render") => {
-            let built = es::build(source, 1, None)?;
+            let built = render_script(&args, source, 1, None)?;
             if built.objects.is_empty() || built.objects.len() > 50_001 {
                 return Err("objects".into());
             }

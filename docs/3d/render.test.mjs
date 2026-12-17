@@ -51,3 +51,21 @@ test('light samples reduce direct sunlight noise without changing mean brightnes
   assert(multi.variance<single.variance/10)
   assert(Math.abs(single.mean-multi.mean)<6)
 })
+
+test('Interval floor toggle reproduces the standalone export and manual script',()=>{
+  const bare = 'set background #000000\n{ x -3 z -6 color #ffffee } box\n'
+  const exported = bare+'\n{ z -6.75 s 240 240 1 color #cecece } box\r\n'
+  const command = 'sunflow render edited.es --eye 4 -5 1 --look 0 0 -5 --up 0 0 1 --fov 65'+
+    ' --sun -66 50 --sun-size 34 --light-samples 4 --bounces 1 --aa 2 --size 32x32'
+  const pixels = (script,flag='')=>{
+    const {input}=prepareJob(command+flag,script,'32x32')
+    const wasm=renderer(module,input)
+    return wasm.tile(tiles(32,32,wasm.side,1)[0])
+  }
+  const withFloor=pixels(exported), without=pixels(bare)
+  assert.notDeepEqual(withFloor,without)
+  for (const script of [bare,exported]) {
+    assert.deepEqual(pixels(script,' --interval-floor on'),withFloor)
+    assert.deepEqual(pixels(script,' --interval-floor off'),without)
+  }
+})

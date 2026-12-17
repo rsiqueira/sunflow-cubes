@@ -5,9 +5,10 @@ const $ = id => document.getElementById(id)
 export function appearance(interval,refresh) {
   const ratio = $('ratio'), finish = $('finish'), lighting = $('lighting')
   const az = $('sun-az'), el = $('sun-el')
-  const defaults = {ratio:interval?'560x644':'768x432',finish:'concrete',
+  const samples = $('samples')
+  const defaults = {samples:'16',ratio:interval?'560x644':'768x432',finish:'concrete',
     lighting:interval?'sun':'studio','sun-az':-66,'sun-el':50}
-  const inputs = [ratio,finish,lighting,az,el]
+  const inputs = [ratio,finish,lighting,az,el,samples]
   $('light-mode').hidden = interval
   finish.querySelector('[value="charcoal"]').disabled = interval
   const formats = Array.from(ratio.options,option=>{
@@ -25,7 +26,7 @@ export function appearance(interval,refresh) {
   $('ratio-options').replaceChildren(...formats)
   function sync() {
     formats.forEach((button,i)=>button.ariaPressed = String(i===ratio.selectedIndex))
-    $('sun-controls').hidden = lighting.value !== 'sun'
+    $('light-quality').hidden = $('sun-controls').hidden = lighting.value !== 'sun'
     for (const slider of [az,el]) {
       const value = slider.value+'°'
       slider.previousElementSibling.textContent = value
@@ -52,7 +53,7 @@ export function appearance(interval,refresh) {
     get lightArgs() {
       return ' --sun '+az.value+' '+el.value+" --sun-size 34 --sun-power 2.5"+
         " --zenith '#ffffff' --horizon '#ffffff' --ground '#929292' --sun-color '#ffffff'"+
-        ' --exposure .44 --bounces 1 --light-samples 16'
+        ' --exposure .44 --bounces 1 --light-samples '+samples.value
     },
     get materialArgs() {
       const kind = finish.value

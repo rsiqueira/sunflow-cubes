@@ -147,7 +147,8 @@ export function cameraPanel(camera,controls,floor,initialFov,resize,spin,id,floo
     if (id === 'intervalo-perspectiva') {
       const source = editor.edited ? 'intervalo-editado.es' :
         'exemplos/novos/'+(floor.visible ? 'intervalo-branco' : 'intervalo-sem-piso')+'.es'
-      return 'target/release/sunflow-light render '+source+' '+view+
+      const floorArg = editor.edited ? ' --interval-floor '+(floor.visible ? 'on' : 'off') : ''
+      return 'target/release/sunflow-light render '+source+floorArg+' '+view+
         " --bg '#828282' --bg-bottom '#bcbcbc'"+style.lightArgs+style.materialArgs+
         size+' -o renders/intervalo-angle.png'
     } else {

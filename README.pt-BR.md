@@ -115,7 +115,9 @@ usam as cores originais da escultura como seletores de material. Se mudar as cor
 ajuste os seletores `--material` no comando. A prévia é aproximada.
 No Intervalo e no modo **Sol · Arenito** do Kite, ajuste a direção relativa à câmera e a elevação
 do sol. **Guardar ângulo** também guarda essas opções, o material e a proporção.
-O comando copiado usa a resolução selecionada para o PNG.
+O comando copiado usa a resolução selecionada para o PNG. Com luz solar, **Amostras de luz**
+começa em 16. Escolha **64 · Menos ruído** para suavizar as sombras e a luz indireta.
+As amostras extras aumentam o tempo de renderização. A escolha fica salva com a cena.
 
 #### Editor de EisenScript
 
@@ -124,7 +126,11 @@ O piso e a câmera ficam separados. O editor aceita caixas e esferas, até 50 mi
 e 256 KiB de código. O navegador interrompe a geração após cinco segundos.
 Se houver erro, a última prévia válida fica na tela. Para preservar o código, clique em
 **Baixar .es** antes de sair. Salve `intervalo-editado.es` na raiz do projeto para usar o comando
-copiado. O arquivo inclui o piso se estiver visível no momento do download.
+copiado. O arquivo inclui o piso se estiver visível no momento do download. Para cenas
+editadas, o comando copiado usa `--interval-floor on` ou `--interval-floor off`. Funciona
+tanto com o código colado do editor quanto com o arquivo baixado. O programa reconhece
+apenas a linha final exata do piso exportado pelo editor. Para usar essa opção com uma
+instalação antiga, recompile com `cargo build --release`.
 O Kite horizontal usa um gerador Rust e não oferece edição de EisenScript.
 
 O interpretador WebAssembly já acompanha a galeria. Para recompilá-lo e conferir a geometria:

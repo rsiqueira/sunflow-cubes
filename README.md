@@ -115,7 +115,9 @@ use the original sculpture colors as material selectors. If you change the color
 update the `--material` selectors in the command. The preview is approximate.
 In Interval and Kite’s **Sun · Sandstone** mode, adjust the sun azimuth relative to the camera
 and its elevation. **Save angle** also stores those settings, material and aspect ratio.
-The copied command uses the selected PNG resolution.
+The copied command uses the selected PNG resolution. With sunlight, **Light samples**
+defaults to 16. Choose **64 · Lower noise** for smoother shadows and indirect light.
+The extra samples increase render time. This setting is saved with the scene.
 
 #### EisenScript editor
 
@@ -124,7 +126,11 @@ The floor and camera are separate. The editor supports boxes and spheres, up to 
 and 256 KiB of source. The browser stops generation after five seconds.
 On error, the last valid preview stays on screen. To keep your code, click **Download .es**
 before leaving. Save `intervalo-editado.es` in the project root to use the copied command.
-The file includes the floor if visible at download time.
+The file includes the floor if visible at download time. For edited scenes the copied
+command uses `--interval-floor on` or `--interval-floor off`. This works both with the
+script pasted from the editor and with the standalone download. It recognizes only
+the exact final floor line exported by the editor. Rebuild older binaries with
+`cargo build --release` before using this option.
 The landscape Kite uses a Rust generator and has no EisenScript editor.
 
 The gallery includes the WebAssembly interpreter. To rebuild it and verify the geometry:

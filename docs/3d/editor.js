@@ -123,6 +123,7 @@ export function sceneEditor(replace,floor) {
       return new Promise(resolve=>build(resolve))
     },
     async sceneText() {
+      if (this.edited) return applied
       if (applied !== undefined) return applied+(floor.visible ? floorCode : '')
       const res = await fetch('./data/intervalo-sem-piso.es')
       if (!res.ok) throw Error()

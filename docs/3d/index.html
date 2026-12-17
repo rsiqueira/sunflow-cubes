@@ -39,6 +39,12 @@
     <div id="render-actions" hidden>
       <label for="render-size" data-pt="Resolução do PNG">PNG resolution</label>
       <select id="render-size"></select>
+      <label id="light-quality"><span data-pt="Amostras de luz">Light samples</span>
+        <select id="samples">
+          <option value="16" data-pt="16 · Padrão">16 · Standard</option>
+          <option value="64" data-pt="64 · Menos ruído">64 · Lower noise</option>
+        </select>
+      </label>
       <button id="render-start" data-pt="Renderizar PNG">Render PNG</button>
       <button id="save-scene" data-pt="Salvar cena">Save scene</button>
     </div>

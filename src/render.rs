@@ -3,7 +3,9 @@
 
 use crate::math::{hash, v3, M4, V3};
 use crate::scene::{linear_to_srgb, Camera, Light, Material, Scene, Shape};
+#[cfg(not(target_arch = "wasm32"))]
 use rayon::prelude::*;
+#[cfg(not(target_arch = "wasm32"))]
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 #[derive(Clone, Copy)]
@@ -486,7 +488,7 @@ pub struct RenderOpts {
     pub light_bg: bool,
 }
 
-struct Ctx<'a> {
+pub(crate) struct Ctx<'a> {
     scene: &'a Scene,
     accel: &'a Accel,
     cam: CamBasis,
@@ -937,7 +939,9 @@ impl Image {
     }
 }
 
-pub fn render(scene: &Scene, cam: &Camera, accel: &Accel, opts: &RenderOpts, progress: bool) -> Image {
+pub(crate) const TILE: i64 = 32;
+
+pub(crate) fn context<'a>(scene: &'a Scene, cam: &Camera, accel: &'a Accel, opts: &'a RenderOpts) -> Ctx<'a> {
     let lens = scene.lens.map(|l| {
         let f = l.focus.or_else(|| auto_focus(cam, accel)).unwrap_or((cam.target - cam.eye).len());
         (l.radius, f)
@@ -951,7 +955,7 @@ pub fn render(scene: &Scene, cam: &Camera, accel: &Accel, opts: &RenderOpts, pro
         )),
         _ => None,
     };
-    let ctx = Ctx {
+    Ctx {
         scene,
         accel,
         cam: CamBasis::new(cam),
@@ -959,61 +963,85 @@ pub fn render(scene: &Scene, cam: &Camera, accel: &Accel, opts: &RenderOpts, pro
         lens,
         has_clear: accel.has_clear(),
         camera_bg,
-    };
+    }
+}
+
+// Both the native renderer and the browser use global pixel coordinates for
+// sampling and the full filter border, independent of tile order.
+pub(crate) fn tile_rgb(ctx: &Ctx<'_>, x0: i64, y0: i64) -> Vec<u8> {
+    let opts = ctx.opts;
     let (w, h) = (opts.width as i64, opts.height as i64);
-    const TILE: i64 = 32;
     const R: i64 = 2;
+    let side = opts.aa_side.max(1) as i64;
+    let exposure = ctx.scene.light.as_ref().map(|l| l.exposure);
+    let enc = |c: f64| {
+        let c = match exposure {
+            Some(e) => tone(c.max(0.0), e),
+            None => c,
+        };
+        let c = c.clamp(0.0, 1.0);
+        let c = if opts.srgb_output { linear_to_srgb(c) } else { c };
+        (c * 255.0 + 0.5).floor().clamp(0.0, 255.0) as u8
+    };
+    let x1 = (x0 + TILE).min(w);
+    let y1 = (y0 + TILE).min(h);
+    // amostras dos pixels do bloco + borda do filtro
+    let bx0 = (x0 - R).max(0);
+    let by0 = (y0 - R).max(0);
+    let bx1 = (x1 + R).min(w);
+    let by1 = (y1 + R).min(h);
+    let bw = (bx1 - bx0) as usize;
+    let per = (side * side) as usize;
+    let mut samples: Vec<(f64, f64, V3)> = Vec::with_capacity(bw * (by1 - by0) as usize * per);
+    for py in by0..by1 {
+        for px in bx0..bx1 {
+            let mut rng = Rng(hash((py as u64) << 32 | px as u64));
+            for s in 0..per as i64 {
+                let sx = px as f64 + ((s % side) as f64 + rng.next()) / side as f64;
+                let sy = py as f64 + ((s / side) as f64 + rng.next()) / side as f64;
+                let c = ctx.sample(sx, sy, &mut rng);
+                samples.push((sx, sy, c));
+            }
+        }
+    }
+    let mut out = Vec::with_capacity(((x1 - x0) * (y1 - y0) * 3) as usize);
+    for py in y0..y1 {
+        for px in x0..x1 {
+            let (cx, cy) = (px as f64 + 0.5, py as f64 + 0.5);
+            let mut acc = v3(0.0, 0.0, 0.0);
+            let mut wsum = 0.0;
+            for ny in (py - R).max(by0)..(py + R + 1).min(by1) {
+                for nx in (px - R).max(bx0)..(px + R + 1).min(bx1) {
+                    let base = (((ny - by0) as usize) * bw + (nx - bx0) as usize) * per;
+                    for &(sx, sy, c) in &samples[base..base + per] {
+                        let wgt = mitchell(sx - cx) * mitchell(sy - cy);
+                        if wgt != 0.0 {
+                            acc = acc + c * wgt;
+                            wsum += wgt;
+                        }
+                    }
+                }
+            }
+            let c = if wsum != 0.0 { acc / wsum } else { v3(0.0, 0.0, 0.0) };
+            out.extend_from_slice(&[enc(c.x), enc(c.y), enc(c.z)]);
+        }
+    }
+    out
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn render(scene: &Scene, cam: &Camera, accel: &Accel, opts: &RenderOpts, progress: bool) -> Image {
+    let ctx = context(scene, cam, accel, opts);
+    let (w, h) = (opts.width as i64, opts.height as i64);
     let tiles: Vec<(i64, i64)> = (0..(h + TILE - 1) / TILE)
         .flat_map(|ty| (0..(w + TILE - 1) / TILE).map(move |tx| (tx * TILE, ty * TILE)))
         .collect();
-    let side = opts.aa_side.max(1) as i64;
     let done = AtomicUsize::new(0);
     let total = tiles.len();
-    let results: Vec<((i64, i64), Vec<V3>)> = tiles
+    let results: Vec<((i64, i64), Vec<u8>)> = tiles
         .par_iter()
         .map(|&(x0, y0)| {
-            let x1 = (x0 + TILE).min(w);
-            let y1 = (y0 + TILE).min(h);
-            // amostras dos pixels do bloco + borda do filtro
-            let bx0 = (x0 - R).max(0);
-            let by0 = (y0 - R).max(0);
-            let bx1 = (x1 + R).min(w);
-            let by1 = (y1 + R).min(h);
-            let bw = (bx1 - bx0) as usize;
-            let per = (side * side) as usize;
-            let mut samples: Vec<(f64, f64, V3)> = Vec::with_capacity(bw * (by1 - by0) as usize * per);
-            for py in by0..by1 {
-                for px in bx0..bx1 {
-                    let mut rng = Rng(hash((py as u64) << 32 | px as u64));
-                    for s in 0..per as i64 {
-                        let sx = px as f64 + ((s % side) as f64 + rng.next()) / side as f64;
-                        let sy = py as f64 + ((s / side) as f64 + rng.next()) / side as f64;
-                        let c = ctx.sample(sx, sy, &mut rng);
-                        samples.push((sx, sy, c));
-                    }
-                }
-            }
-            let mut out = Vec::with_capacity(((x1 - x0) * (y1 - y0)) as usize);
-            for py in y0..y1 {
-                for px in x0..x1 {
-                    let (cx, cy) = (px as f64 + 0.5, py as f64 + 0.5);
-                    let mut acc = v3(0.0, 0.0, 0.0);
-                    let mut wsum = 0.0;
-                    for ny in (py - R).max(by0)..(py + R + 1).min(by1) {
-                        for nx in (px - R).max(bx0)..(px + R + 1).min(bx1) {
-                            let base = (((ny - by0) as usize) * bw + (nx - bx0) as usize) * per;
-                            for &(sx, sy, c) in &samples[base..base + per] {
-                                let wgt = mitchell(sx - cx) * mitchell(sy - cy);
-                                if wgt != 0.0 {
-                                    acc = acc + c * wgt;
-                                    wsum += wgt;
-                                }
-                            }
-                        }
-                    }
-                    out.push(if wsum != 0.0 { acc / wsum } else { v3(0.0, 0.0, 0.0) });
-                }
-            }
+            let out = tile_rgb(&ctx, x0, y0);
             if progress {
                 let k = done.fetch_add(1, Ordering::Relaxed) + 1;
                 if k % (total / 20).max(1) == 0 || k == total {
@@ -1027,28 +1055,11 @@ pub fn render(scene: &Scene, cam: &Camera, accel: &Accel, opts: &RenderOpts, pro
         eprintln!();
     }
     let mut rgb = vec![0u8; (w * h * 3) as usize];
-    let exposure = scene.light.as_ref().map(|l| l.exposure);
-    let enc = |c: f64| {
-        let c = match exposure {
-            Some(e) => tone(c.max(0.0), e),
-            None => c,
-        };
-        let c = c.clamp(0.0, 1.0);
-        let c = if opts.srgb_output { linear_to_srgb(c) } else { c };
-        (c * 255.0 + 0.5).floor().clamp(0.0, 255.0) as u8
-    };
     for ((x0, y0), out) in results {
-        let x1 = (x0 + TILE).min(w);
-        let mut k = 0;
-        for py in y0..(y0 + TILE).min(h) {
-            for px in x0..x1 {
-                let c = out[k];
-                k += 1;
-                let o = ((py * w + px) * 3) as usize;
-                rgb[o] = enc(c.x);
-                rgb[o + 1] = enc(c.y);
-                rgb[o + 2] = enc(c.z);
-            }
+        let stride = (TILE.min(w - x0) * 3) as usize;
+        for (dy, row) in out.chunks_exact(stride).enumerate() {
+            let offset = (((y0 + dy as i64) * w + x0) * 3) as usize;
+            rgb[offset..offset + stride].copy_from_slice(row);
         }
     }
     Image {
@@ -1058,6 +1069,7 @@ pub fn render(scene: &Scene, cam: &Camera, accel: &Accel, opts: &RenderOpts, pro
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub fn write_png(img: &Image, path: &std::path::Path) -> Result<(), String> {
     let f = std::fs::File::create(path).map_err(|e| format!("{}: {}", path.display(), e))?;
     let mut enc = png::Encoder::new(std::io::BufWriter::new(f), img.width, img.height);
@@ -1068,6 +1080,7 @@ pub fn write_png(img: &Image, path: &std::path::Path) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub fn read_png(path: &std::path::Path) -> Result<Image, String> {
     let f = std::fs::File::open(path).map_err(|e| format!("{}: {}", path.display(), e))?;
     let mut dec = png::Decoder::new(std::io::BufReader::new(f));

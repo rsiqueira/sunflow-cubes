@@ -1,0 +1,34 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {prepareJob,renderer,tiles} from './render-core.js'
+const module = new WebAssembly.Module(readFileSync(new URL('./render.wasm',import.meta.url)))
+const source = readFileSync(new URL('./data/intervalo-sem-piso.es',import.meta.url),'utf8')
+const options = " --eye 8.1 -9.5 -5.64 --look 0 0 2 --up 0 0 1 --fov 78 --texture concrete --bg '#828282' --size 560x644 --aa 2"
+const interval = 'sunflow render scene.es --sun -66 50 --bounces 1 --light-samples 4'+options
+const kite = 'sunflow kite --grid 10 --length 132 --floor -5.95 --linear --ao .5'+options
+
+test('partial tiles cover every output pixel exactly once, center first',()=>{
+  for (const scale of [1,4]) {
+    const covered = new Uint8Array(Math.ceil(137/scale)*Math.ceil(113/scale))
+    const queue = tiles(137,113,32,scale)
+    if (scale===1) assert.equal(queue.at(-1).x,64)
+    for(const t of queue) {
+      for(let y=t.y;y<t.y+t.height;y++) for(let x=t.x;x<t.x+t.width;x++) covered[y*Math.ceil(137/scale)+x]++
+    }
+    assert(covered.every(v=>v===1))
+  }
+})
+
+for (const command of [interval,kite]) {
+  test(command.split(' ')[1]+' gives the same pixels after a coarse pass and a fresh start',()=>{
+    const job=prepareJob(command,source,'65x47')
+    const a=renderer(module,job.input), b=renderer(module,job.input)
+    const blocks=tiles(job.width,job.height,a.side,1)
+    const reference=blocks.map(t=>a.tile(t))
+    for (const t of tiles(job.width,job.height,b.side,4)) b.tile(t)
+    const pixels=blocks.reverse().map(t=>b.tile(t)).reverse()
+    assert.deepEqual(pixels,reference)
+    assert(pixels.flatMap(v=>Array.from(v)).some(v=>v<100))
+  })
+}

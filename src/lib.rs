@@ -1,3 +1,6 @@
+#![cfg_attr(target_arch = "wasm32", allow(dead_code))]
+#[cfg(target_arch = "wasm32")]
+mod web;
 mod build;
 mod es;
 mod kite;
@@ -6,12 +9,15 @@ mod mt;
 mod render;
 mod sc;
 mod scene;
+#[cfg(not(target_arch = "wasm32"))]
 mod preview;
 
 use math::{v3, V3};
 use render::{Accel, RenderOpts, Texture};
 use scene::{srgb_to_linear, Camera, Lens, Light, Material, Scene};
+#[cfg(not(target_arch = "wasm32"))]
 use std::path::{Path, PathBuf};
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
 
 const HELP: &str = "\
@@ -153,11 +159,13 @@ fn parse_hex(s: &str) -> Result<V3, String> {
     ))
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn read_text(path: &Path) -> Result<String, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("{}: {}", path.display(), e))?;
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn default_out(name: &str) -> PathBuf {
     let stem = Path::new(name).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or("saida".into());
     PathBuf::from("renders").join(format!("{}.png", stem))
@@ -175,6 +183,7 @@ fn size_arg(a: &Args, default: (u32, u32)) -> Result<(u32, u32), String> {
 
 fn camera_for_generated(a: &Args, scene: &Scene, view: &es::ViewSettings, w: u32, h: u32, has_ss_view: bool) -> Result<Camera, String> {
     let aspect = w as f64 / h as f64;
+    #[cfg(not(target_arch = "wasm32"))]
     if let Some(p) = a.get("--camera-from") {
         let out = sc::parse(&read_text(Path::new(p))?)?;
         let mut c = out.scene.camera.ok_or(format!("{} não tem câmera", p))?;
@@ -435,21 +444,23 @@ fn add_studio_floor(a: &Args, scene: &mut Scene, eye_z: f64) -> Result<bool, Str
     Ok(true)
 }
 
-fn do_render(a: &Args, mut scene: Scene, cam: Camera, w: u32, h: u32, out: &Path, label: &str) -> Result<(), String> {
+fn prepare(a: &Args, scene: &mut Scene, cam: &Camera, w: u32, h: u32) -> Result<Option<(RenderOpts, f64)>, String> {
     if let Some(bg) = a.get("--bg") {
         scene.background = hex_linear(bg)?;
     }
-    apply_materials(a, &mut scene)?;
-    let studio_floor = add_studio_floor(a, &mut scene, cam.eye.z)?;
+    apply_materials(a, scene)?;
+    let studio_floor = add_studio_floor(a, scene, cam.eye.z)?;
     let texture = parse_texture(a)?;
     if matches!(texture, Texture::Charcoal(_) | Texture::Concrete) {
-        apply_charcoal(&mut scene);
+        apply_charcoal(scene);
     }
+    #[cfg(not(target_arch = "wasm32"))]
     if a.has("--preview3d") {
         let path = a.get("-o").ok_or("--preview3d requer -o arquivo.cub")?;
-        return preview::write(&scene, &cam, Path::new(path)).map_err(|e| e.to_string());
+        preview::write(scene, cam, Path::new(path)).map_err(|e| e.to_string())?;
+        return Ok(None);
     }
-    apply_light(a, &mut scene, &cam)?;
+    apply_light(a, scene, cam)?;
     let focus = match a.get("--focus") {
         None | Some("auto") => None,
         Some(f) => Some(f.parse::<f64>().map_err(|_| format!("--focus espera distância ou auto: {}", f))?),
@@ -461,8 +472,8 @@ fn do_render(a: &Args, mut scene: Scene, cam: Camera, w: u32, h: u32, out: &Path
             let f = match focus {
                 Some(f) => f,
                 None => {
-                    let (accel, _) = Accel::build(&scene);
-                    render::auto_focus(&cam, &accel).unwrap_or((cam.target - cam.eye).len())
+                    let (accel, _) = Accel::build(scene);
+                    render::auto_focus(cam, &accel).unwrap_or((cam.target - cam.eye).len())
                 }
             };
             Some(f * pct / 100.0)
@@ -505,6 +516,12 @@ fn do_render(a: &Args, mut scene: Scene, cam: Camera, w: u32, h: u32, out: &Path
         },
         light_bg: a.has("--bg"),
     };
+    Ok(Some((opts, grain)))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn do_render(a: &Args, mut scene: Scene, cam: Camera, w: u32, h: u32, out: &Path, label: &str) -> Result<(), String> {
+    let Some((opts, grain)) = prepare(a, &mut scene, &cam, w, h)? else { return Ok(()) };
     let t0 = Instant::now();
     let (accel, skipped) = Accel::build(&scene);
     if skipped > 0 {
@@ -534,6 +551,7 @@ fn do_render(a: &Args, mut scene: Scene, cam: Camera, w: u32, h: u32, out: &Path
     Ok(())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn cmd_render(a: &Args) -> Result<(), String> {
     let input = a.pos.get(1).ok_or("faltou o arquivo da cena")?;
     let path = Path::new(input);
@@ -586,7 +604,7 @@ fn cmd_render(a: &Args) -> Result<(), String> {
     }
 }
 
-fn cmd_kite(a: &Args) -> Result<(), String> {
+fn kite_scene(a: &Args) -> Result<(Scene, Camera, kite::KiteParams, u32, u32), String> {
     let mut p = kite::KiteParams::default();
     if let Some(v) = a.f("--grid")? {
         p.grid = v as u32;
@@ -644,6 +662,12 @@ fn cmd_kite(a: &Args) -> Result<(), String> {
         apply_camera_overrides(a, &mut c)?;
         c
     };
+    Ok((scene, cam, p, w, h))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn cmd_kite(a: &Args) -> Result<(), String> {
+    let (scene, cam, p, w, h) = kite_scene(a)?;
     let out = a
         .get("-o")
         .map(PathBuf::from)
@@ -652,6 +676,7 @@ fn cmd_kite(a: &Args) -> Result<(), String> {
     do_render(a, scene, cam, w, h, &out, "kite")
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn cmd_compare(a: &Args) -> Result<(), String> {
     let pa = a.pos.get(1).ok_or("faltou a primeira imagem")?;
     let pb = a.pos.get(2).ok_or("faltou a segunda imagem")?;
@@ -730,6 +755,7 @@ fn cmd_compare(a: &Args) -> Result<(), String> {
 }
 
 /// Confere se o interpretador de .es gera as mesmas caixas (matriz e cor) que o .sc exportado.
+#[cfg(not(target_arch = "wasm32"))]
 fn cmd_es_vs_sc(a: &Args) -> Result<(), String> {
     let pe = a.pos.get(1).ok_or("faltou o .es")?;
     let ps = a.pos.get(2).ok_or("faltou o .sc")?;
@@ -793,6 +819,7 @@ fn cmd_es_vs_sc(a: &Args) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub fn run() {
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let a = Args::parse(raw);
